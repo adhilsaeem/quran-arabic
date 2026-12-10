@@ -1,4 +1,5 @@
 // Builds public/data/*.json from the corpus morphology + quran.com word-by-word data.
+// Afterwards run: npm run illustrate (pictures), npm run duas, npm run curriculum (the course).
 import fs from 'node:fs'
 import { ROOT_EMOJI } from './emoji-map.mjs'
 import { SVGS } from './svg-map.mjs'

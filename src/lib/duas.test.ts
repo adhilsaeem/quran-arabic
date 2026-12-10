@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { skel } from '../../scripts/skel.mjs'
 import type { DuaData, Root, Unit, Word } from './data'
-import { buildData, isUnlocked, nextLesson, type Data } from './DataContext'
-import { buildLesson, isGraded } from './exercises'
-import { awardDhikr, canListen, dayKey, fresh, migrate } from './game'
+import { buildData, isUnlocked, nextLesson, syncCourse, type Data } from './DataContext'
+import { buildLesson, isGraded, isReview, itemWords } from './exercises'
+import { awardDhikr, canListen, DAY, dayKey, fresh, migrate } from './game'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
 let d: Data
@@ -14,14 +14,11 @@ beforeAll(() => {
 })
 
 describe('listening switch', () => {
-  it('is off while muted or paused, and back after the pause', () => {
-    const s = fresh(), now = Date.now()
-    expect(canListen(s, now)).toBe(true)
-    s.settings.noListenUntil = now + 1000
-    expect(canListen(s, now)).toBe(false)
-    expect(canListen(s, now + 2000)).toBe(true)
+  it('is off only while muted (per-lesson audio-off is handled in the lesson)', () => {
+    const s = fresh()
+    expect(canListen(s)).toBe(true)
     s.settings.muted = true
-    expect(canListen(s, now + 2000)).toBe(false)
+    expect(canListen(s)).toBe(false)
   })
 })
 
@@ -34,9 +31,9 @@ describe('dhikr XP', () => {
     expect(awardDhikr(s, 'tasbih', t + 864e5)).toBe(5)
     expect(s.xp).toBe(15); expect(s.dhikr.tasbih).toBe(dayKey(t + 864e5))
   })
-  it('keeps the Quran course as main for people who started before duas existed', () => {
-    expect(migrate({ v: 2, lessons: { u1l1: { crowns: 1, best: 90 } }, settings: { sound: true } }).settings.focus).toBe('quran')
-    expect(migrate({ v: 2, settings: {} }).settings.focus).toBe('dua')
+  it('marks old saved progress for matching to the one course', () => {
+    expect(migrate({ v: 2, lessons: { u1l1: { crowns: 1, best: 90 } }, settings: { sound: true } }).course).toBe(1)
+    expect(fresh().course).toBe(2)
   })
 })
 
@@ -53,37 +50,71 @@ describe('duas course', () => {
   it('has every lesson word and item resolvable', () => {
     expect(d.duas.length).toBeGreaterThan(50)
     for (const x of d.duas) for (const l of x.lines) for (const id of l.w) expect(d.byId.has(id), `${x.id} word ${id}`).toBe(true)
-    for (const u of d.duaUnits) for (const l of u.lessons) for (const it of l.items ?? []) expect(d.duaById.has(it.split(':')[0]), it).toBe(true)
+    for (const l of d.lessons) for (const it of l.items ?? []) expect(d.duaById.has(it.split(':')[0]), it).toBe(true)
   })
   it('links dua words to the same Quran word', () => {
     const al = d.duaPool.find(w => w.form === 'الْحَمْدُ' || w.form === 'ٱلْحَمْدُ')
     if (al && d.linkOf.has(al.id)) expect(d.byId.get(d.linkOf.get(al.id)!)!.en.toLowerCase()).toContain('praise')
     expect(d.linkOf.size).toBeGreaterThan(200)
   })
-  it('unlocks each track on its own', () => {
+  it('is one course: nouns first, then little words, nouns, verbs, with prayer lessons in between', () => {
+    const [u1, u2, u3, u4] = d.units
+    expect([u1.title, u2.title, u3.title, u4.title]).toEqual(['First nouns', 'Little words', 'More nouns', 'First verbs'])
+    const posOf = (u: Unit) => u.lessons.filter(l => l.kind === 'lesson').flatMap(l => l.words).map(id => d.byId.get(id)!.pos)
+    expect(posOf(u1).every(p => p === 'N' || p === 'PN')).toBe(true)
+    expect(posOf(u4).every(p => p === 'V')).toBe(true)
+    const ids = d.units.flatMap(u => u.lessons).map(l => l.id)
+    expect(ids[0]).toBe('c1l1')
+    expect(ids.filter(id => /^d\d+$/.test(id))).toHaveLength(31)
+    expect(ids.indexOf('d17')).toBeLessThan(ids.indexOf('d1')) // everyday phrases before the prayer
+    expect(ids.indexOf('d1')).toBeLessThan(ids.indexOf('d2'))
+    // never two prayer lessons in a row
+    for (let i = 1; i < ids.length; i++) expect(/^d/.test(ids[i]) && /^d/.test(ids[i - 1])).toBe(false)
+  })
+  it('unlocks the course in order and the letters on their own', () => {
     const s = fresh()
-    expect(nextLesson(d, s, 'dua')?.id).toBe('d1')
-    expect(nextLesson(d, s, 'quran')?.id).toBe('u1l1')
-    expect(isUnlocked(d, s, 'd2')).toBe(false)
-    s.lessons.d1 = { crowns: 1, best: 100 }
-    expect(nextLesson(d, s, 'dua')?.id).toBe('d2')
+    expect(nextLesson(d, s, 'course')?.id).toBe('c1l1')
+    expect(nextLesson(d, s, 'letters')?.id).toBe('a1')
+    expect(isUnlocked(d, s, 'c1l2')).toBe(false)
+    s.lessons.c1l1 = { crowns: 1, best: 100 }; s.lessons.c1l2 = { crowns: 1, best: 100 }
+    expect(nextLesson(d, s, 'course')?.id).toBe('d17')
   })
   it('builds every dua lesson with a card first and graded exercises', async () => {
     const s = fresh()
-    for (const u of d.duaUnits) for (const l of u.lessons) {
+    for (const l of d.lessons.filter(x => x.kind === 'dua')) {
       const items = await buildLesson(d, s, l)
       expect(items[0].t, l.id).toBe('dua')
       expect(items.filter(isGraded).length, l.id).toBeGreaterThanOrEqual(4)
       for (const it of items) if (it.t === 'order') expect(it.tiles.slice().sort()).toEqual(it.words.map((_, i) => i))
     }
   })
-  it('has no listening exercises when listening is paused', async () => {
-    const s = fresh(); s.settings.noListenUntil = Date.now() + 60e3
-    const { setState } = await import('./store').then(m => ({ setState: (x: typeof s) => m.commit(y => Object.assign(y, x)) }))
-    setState(s)
-    for (const l of [...d.duaUnits[0].lessons, ...d.units[0].lessons]) {
+  it('mixes due review words into a lesson', async () => {
+    const s = fresh(), old = d.units[0].lessons[0].words.slice(0, 3)
+    for (const id of old) s.cards[id] = { box: 2, due: Date.now() - DAY, seen: 2, wrong: 0, last: 0 }
+    const lesson = d.lessons.find(l => l.id === 'c3l1')!
+    const items = await buildLesson(d, s, lesson)
+    const rev = items.filter(isReview)
+    expect(rev.map(i => itemWords(i)[0]).sort()).toEqual([...old].sort())
+    expect(items.indexOf(rev[0])).toBeGreaterThanOrEqual(3) // not before the first teaching cards
+  })
+  it('has no listening exercises while muted', async () => {
+    const s = fresh(); s.settings.muted = true
+    for (const l of [...d.units[0].lessons.slice(0, 3), d.lessonById.get('d1')!.lesson]) {
       const items = await buildLesson(d, s, l)
       expect(items.some(i => i.t === 'choice' && i.kind === 'listen'), l.id).toBe(false)
     }
+  })
+  it('matches old progress to the one course once', () => {
+    const s = migrate({ v: 2, onboarded: true, lessons: { u1l1: { crowns: 1, best: 90 } }, cards: {} })
+    const first = d.units[0].lessons[0]
+    for (const id of first.words) s.cards[id] = { box: 1, due: 0, seen: 1, wrong: 0, last: 0 }
+    const dw = [...d.linkOf.keys()][0], q = d.linkOf.get(dw)!
+    delete s.cards[q]; s.cards[dw] = { box: 3, due: 0, seen: 3, wrong: 0, last: 0 }
+    expect(syncCourse(d, s)).toBe(true)
+    expect(s.lessons[first.id].crowns).toBe(1)
+    expect(s.cards[dw]).toBeUndefined()
+    expect(s.cards[q].box).toBe(3)
+    expect(s.course).toBe(2)
+    expect(syncCourse(d, s)).toBe(false)
   })
 })

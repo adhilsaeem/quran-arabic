@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { clipUrl, isMuted, playSequence, playWord, stopAudio, usePlaying, verseUrl } from '../lib/audio'
+import { clipUrl, isMuted, playSequence, playWord, stopAudio, useLessonQuiet, usePlaying, verseUrl } from '../lib/audio'
 import { gloss, translit, type Dua } from '../lib/data'
 import { useData } from '../lib/DataContext'
 import { useStore } from '../lib/store'
@@ -10,6 +10,7 @@ import { Ar } from './bits'
 export function useDuaPlayer(dua: Dua, lines: number[]) {
   const d = useData()
   const playing = usePlaying()
+  const quiet = useLessonQuiet()
   const [step, setStep] = useState<{ line: number; word: number } | null>(null)
   const sel = lines.map(i => dua.lines[i])
   const byVerse = sel.every(l => l.verse)
@@ -26,7 +27,7 @@ export function useDuaPlayer(dua: Dua, lines: number[]) {
     playSequence(items, i => setStep(i < 0 ? null : { line: items[i].line, word: items[i].word }), byVerse ? 200 : 60)
   }
   useEffect(() => () => stopAudio(), [])
-  return { play, active, step, byVerse, canPlay: items.length > 0, missing }
+  return { play, active, step, byVerse, canPlay: items.length > 0 && !quiet, missing }
 }
 
 export default function DuaText({ dua, lines, step, showTr = true, compact }: { dua: Dua; lines: number[]; step?: { line: number; word: number } | null; showTr?: boolean; compact?: boolean }) {

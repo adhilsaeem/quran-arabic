@@ -17,8 +17,8 @@ function useCountUp(to: number, ms = 900) {
 const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 2 : 1) + '%'
 const time = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
-export default function SessionEnd({ reward, ms, bestCombo, onNext, nextLabel, onRetry, practice }: {
-  reward: SessionReward; ms: number; bestCombo: number; onNext: () => void; nextLabel: string; onRetry?: () => void; practice?: boolean
+export default function SessionEnd({ reward, refreshed = 0, ms, bestCombo, onNext, nextLabel, onRetry, practice }: {
+  reward: SessionReward; refreshed?: number; ms: number; bestCombo: number; onNext: () => void; nextLabel: string; onRetry?: () => void; practice?: boolean
 }) {
   const xp = useCountUp(reward.xp)
   const s = getState()
@@ -41,6 +41,7 @@ export default function SessionEnd({ reward, ms, bestCombo, onNext, nextLabel, o
       {gain > 0 && <div className="coverage-gain">
         <span aria-hidden>📖</span> Words you've learned now make up <b>{pct(reward.coverageAfter)}</b> of the Quran <span className="up">+{pct(gain)}</span>
       </div>}
+      {refreshed > 0 && <div className="coverage-gain"><span aria-hidden>🍂</span> {refreshed} word{refreshed > 1 ? 's' : ''} you were starting to forget, refreshed</div>}
       {reward.streakUp && <div className="streak-up"><span className="big-flame" aria-hidden>🔥</span><div><b>{liveStreak(s)}-day streak!</b><div className="small">Daily goal reached. See you tomorrow.</div></div></div>}
       {reward.newAchievements.length > 0 && <div className="new-ach">
         {reward.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id)!; return <div key={id} className="ach got"><span className="ach-icon">{a.icon}</span><b>{a.name}</b><span className="small">{a.desc}</span></div> })}

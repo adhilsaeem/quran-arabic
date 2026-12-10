@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { gloss, translit } from '../lib/data'
-import { isGraded, itemWords, type Item } from '../lib/exercises'
+import { isGraded, isReview, itemWords, type Item } from '../lib/exercises'
 import type { SessionResult } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { Ar } from './bits'
@@ -8,8 +8,8 @@ import Build from './ex/Build'
 import Choice from './ex/Choice'
 import Match from './ex/Match'
 import Order from './ex/Order'
-import { stopAudio } from '../lib/audio'
-import { commit, useStore } from '../lib/store'
+import { setLessonQuiet, useLessonQuiet } from '../lib/audio'
+import { useStore } from '../lib/store'
 import Teach from './ex/Teach'
 import TypeIt from './ex/TypeIt'
 
@@ -27,8 +27,10 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
   const [flash, setFlash] = useState<string | null>(null)
   const stats = useRef({ answered: 0, correct: 0, best: 0, start: Date.now(), words: {} as Record<number, boolean> })
   const e = queue[i]
-  const st0 = useStore()
-  const muted = st0.settings.muted
+  const muted = useStore().settings.muted
+  const quiet = useLessonQuiet()
+  // audio switched off for one lesson comes back on for the next
+  useEffect(() => () => setLessonQuiet(false), [])
   const graded = e && isGraded(e.item)
   const total = queue.filter(q => isGraded(q.item)).length
 
@@ -70,8 +72,9 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
     setQueue(nq)
     if (skipCur && nq.length <= i) finish()
   }
-  const cantListen = () => { commit(s => { s.settings.noListenUntil = Date.now() + 60 * 60e3 }); stopAudio(); dropListening() }
-  const toggleMute = () => { const m = !muted; commit(s => { s.settings.muted = m }); if (m) { stopAudio(); globalThis.speechSynthesis?.cancel(); dropListening() } }
+  /** Audio off for this lesson only: no recitation and no listening exercises; right/wrong sounds stay on. */
+  const audioOff = () => { setLessonQuiet(true); dropListening() }
+  const toggleAudio = () => { if (quiet) setLessonQuiet(false); else audioOff() }
 
   if (!e) return null
   const doneGraded = queue.slice(0, i).filter(q => isGraded(q.item)).length + (result !== null ? 1 : 0)
@@ -84,10 +87,18 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         <button className="icon-btn" aria-label="Quit lesson" onClick={() => (i < 3 || confirm('Quit this lesson? Your progress in it will be lost.')) && onQuit()}>✕</button>
         <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
         <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 ? `🔥 ${combo}` : ''}</div>
-        <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Turn sound on' : 'Mute'} aria-pressed={muted} title={muted ? 'Sound off' : 'Sound on'}>{muted ? '🔇' : '🔊'}</button>
+        {!muted && <button className={'icon-btn audio-toggle' + (quiet ? ' off' : '')} onClick={toggleAudio} aria-pressed={quiet}
+          aria-label={quiet ? 'Turn audio back on for this lesson' : 'Turn audio off for this lesson'} title={quiet ? 'Audio is off for this lesson' : 'Audio on'}>
+          <HeadphonesIcon />{quiet && <i className="slash" aria-hidden />}
+        </button>}
       </div>
+      {i === 0 && !quiet && !muted && <div className="listen-offer">
+        <span>🎧 Can't listen right now?</span>
+        <button className="link" onClick={audioOff}>Turn audio off for this lesson</button>
+      </div>}
       {flash && <div className="combo-flash" role="status">{flash}</div>}
       {e.retry && result === null && <div className="retry-badge">Let's try this one again</div>}
+      {!e.retry && isReview(e.item) && result === null && <div className="retry-badge review-badge">🍂 Review: a word you learned before</div>}
 
       <div className="session-body" key={e.key}>
         {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua') && <Teach item={it} />}
@@ -96,7 +107,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
         {it.t === 'type' && <TypeIt item={it} onAnswer={onAnswer} />}
         {it.t === 'order' && <Order item={it} onAnswer={onAnswer} />}
-        {isListening(it) && result === null && <button className="link cant-listen" onClick={cantListen}>🎧 Can't listen now</button>}
+        {isListening(it) && result === null && <button className="link cant-listen" onClick={audioOff}>🎧 Can't listen now: audio off for this lesson</button>}
       </div>
 
       <div className={'session-foot' + (result === true ? ' right' : result === false ? ' wrong' : '')} aria-live="polite">
@@ -112,6 +123,8 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
     </div>
   )
 }
+
+const HeadphonesIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5a7 7 0 0 1 14 0h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z" /></svg>
 
 function CorrectAnswer({ item }: { item: Item }) {
   if (item.t === 'choice') {

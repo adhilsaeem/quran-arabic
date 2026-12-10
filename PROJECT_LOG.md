@@ -8,17 +8,30 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 | Area | State |
 |---|---|
-| Quran vocabulary course | 40 units, 240 lessons, 1,200 words (91% of the Quran's text) |
-| Letters course | 9 optional lessons for people who can't read Arabic yet |
-| Salah & daily duas | 59 texts, 7 units, 31 lessons, plus a library and a tasbih counter |
-| Gamification | XP, levels, daily goal, streaks + freezes, combos, 16 achievements |
-| Review | Leitner spaced repetition, "words fading" prompt, weak-words practice |
-| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline |
-| Sound controls | Mute switch (header, lessons, Profile); "Can't listen now" pauses listening exercises for 1 hour |
+| Course | ONE course: 40 units, 271 lessons. 1,200 Quran words (91% of the Quran's text) plus 31 prayer & dua lessons in the same path |
+| Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
+| Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan. 59 texts in the library, with a tasbih counter |
+| Review | Spaced repetition built into every lesson (due words come back marked "Review"). No separate Review tab |
+| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list |
+| Letters course | 9 optional lessons, shown as an extra unit for people who can't read Arabic yet |
+| Gamification | XP, levels, daily goal, streaks + freezes, combos, 17 achievements |
+| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in a lesson turns recitation and listening exercises off for that lesson only; effect sounds stay on. Global mute in the header |
+| Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 24 vitest tests (game rules, exercises, duas data, listening switch) |
+| Tests | 27 vitest tests (game rules, exercises, course order, review in lessons, progress migration) |
 
 ## History
+
+### 2026-12-10 · `COMMIT` One course, review inside lessons, one unit at a time
+- **One course.** Quran words and prayer/dua lessons are now one path (`scripts/build-curriculum.mjs` reads `duas.json`). A dua word that is also a Quran word is one word: its progress is kept on the Quran word (`d.canon()`), so it is reviewed once and counts everywhere.
+- **Simple to hard.** Unit 1 is the most frequent plain nouns (pictured ones count 4× so they come first, one word per meaning), then little words, more nouns, first verbs, then the rest by frequency with root families.
+- **Review is built in.** Each lesson mixes in up to 4 due words (3 in prayer lessons and checkpoints), most overdue first, after the first teaching cards, tagged "🍂 Review". The Review tab and the "words fading" card are gone; the word-strength chart moved to Profile. The end screen says how many fading words were refreshed.
+- **Learn page** shows the current unit only, with ‹ › to browse and "Back to my lesson". Prayer lessons have gold nodes.
+- **Audio off for this lesson:** 🎧 in the lesson bar and a "Can't listen right now?" prompt on the first screen. It stops recitation, hides speaker buttons and drops listening exercises for that lesson; the right/wrong sounds stay on. The old 1-hour pause and the "main course" setting are gone.
+- **Layout fixes:** Match the pairs is one grid, so each row of tiles lines up (Arabic tiles were taller than the English ones). The blank in "Complete the verse" sits on the line instead of below it. The Quran's small meem mark (ۢ ۭ) is dropped from single words, where it drew as a stray letter.
+- **Illustrations:** the automatic root→emoji pictures were often wrong ("others" = mosquito, "great" = bone, "go" = gold coin, "madness" = garden). They are replaced by a hand-checked lemma→SVG list and 47 new drawings (book, people, family, body, places, time, nature, food, objects). `npm run illustrate` applies it.
+- **Old progress** is matched once (`syncCourse`): dua-word cards move onto their Quran word, and new word lessons whose words are all learned count as done. Prayer lesson ids (d1–d31) are unchanged, so their crowns carry over.
+- Onboarding no longer asks which course to start with. A prayer lesson opened from the duas library is never locked.
 
 ### 2026-12-10 · `4a1a460` Duas track, mute, audio fix
 - **Audio bug fixed:** about 40% of word clips were a different word, because the API counted pause marks (ۖ ۗ ۚ) as words. `scripts/fix-audio.mjs` re-points every word to a clip of exactly that word (0 mismatches left). The old re-encoded sprite files were removed, and clips now stream from the CDN.
@@ -41,24 +54,30 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
   rsync -a --delete --exclude node_modules --exclude .git --exclude dist ./ /tmp/qa/ && cd /tmp/qa && npm ci && npm test && npm run build
   ```
 - **Data scripts:**
-  - `npm run duas` rebuilds `public/data/duas.json` from `scripts/duas-source.mjs`. Add new duas there.
-  - `npm run curriculum` rebuilds the Quran course.
+  - `npm run duas` rebuilds `public/data/duas.json` from `scripts/duas-source.mjs`. Add new duas there (and add new lessons to `DUA_ORDER` in `build-curriculum.mjs`).
+  - `npm run curriculum` rebuilds the one course from `words.json` + `duas.json`. Run it after `npm run duas`.
+  - `npm run illustrate` sets word pictures from `PICTURES` in `scripts/svg-more.mjs` (keyed by lemma; add a gloss test for words with several meanings, like عَيْن eye/spring).
   - `node scripts/fix-audio.mjs` re-checks word ↔ clip matches.
 - **Deploy:** pushing to `main` runs the tests and the build, then deploys to Pages (`.github/workflows/deploy.yml`).
-- **State:** all writes go through `commit()` in `src/lib/store.ts`. The localStorage key is `quran-arabic-state-v2`. New fields need a default in `fresh()` and handling in `migrate()` in `src/lib/game.ts`.
+- **State:** all writes go through `commit()` in `src/lib/store.ts`. The localStorage key is `quran-arabic-state-v2`. New fields need a default in `fresh()` and handling in `migrate()` in `src/lib/game.ts`. `state.course` records the course layout progress was matched to; bump it and extend `syncCourse()` if lesson ids change again.
+- **Screenshots:** Playwright scripts that walk a lesson on an iPhone-sized page were used to check every exercise screen (not committed).
 - oxlint crashes on the dev machine ("Illegal instruction"), so lint isn't run locally.
 
 ## Known issues
 
 - About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) have no recording. They are skipped in word-by-word playback, and listening exercises aren't used for them.
 - Word clips were checked by script, not all by ear.
-- The coverage meter on Home measures only Quran words, even when the duas track is the main course.
+- The "% of the Quran" figure counts only Quran words; dua-only words count as words learned but add no coverage.
+- The "Little words" unit has several words with the same English gloss (three words for "when", three for "not"). They are different Arabic words, but the glosses don't help tell them apart.
+- `scripts/build-data.mjs` still sets emoji pictures and an old curriculum; run `illustrate` and `curriculum` after it (noted at its top).
 - GitHub Actions warns that `actions/deploy-pages@v4` targets Node 20 (deprecated, still works).
 
 ## Ideas / next
 
 - [ ] Login and cloud sync (planned for later; `commit()` is the hook)
 - [ ] Recordings for the non-Quranic dua words
-- [ ] A duas progress meter on Home, shown when duas is the main course
-- [ ] Achievements for finishing the salah unit and for dhikr streaks
+- [x] One mixed course, review built into lessons, one unit at a time on Home
+- [x] Achievement for finishing the prayer lessons ("Prayer by heart")
+- [ ] Achievement for dhikr streaks
+- [ ] Clearer glosses for same-meaning little words (e.g. "when (idhā)" vs "when (lammā)")
 - [ ] Reminders (morning/evening adhkar) via notifications

@@ -37,9 +37,12 @@ export default function Match({ item, onAnswer }: { item: MatchItem; onAnswer: (
   return (
     <div className="ex">
       <h2 className="prompt">{item.prompt}</h2>
-      <div className="match">
-        <div className="col">{left.map(o => <button key={o.id} className={cls('l', o)} onClick={() => tap('l', o)} disabled={done.has(o.id)}>{cell(o)}</button>)}</div>
-        <div className="col">{right.map(o => <button key={o.id} className={cls('r', o)} onClick={() => tap('r', o)} disabled={done.has(o.id)}>{cell(o)}</button>)}</div>
+      {/* one grid, filled row by row, so every row of tiles lines up and all tiles are the same height */}
+      <div className="match" role="group" aria-label="Pairs">
+        {left.map((o, k) => [
+          <button key={'l' + o.id} className={cls('l', o)} onClick={() => tap('l', o)} disabled={done.has(o.id)} aria-pressed={sel?.side === 'l' && sel.id === o.id}>{cell(o)}</button>,
+          <button key={'r' + right[k].id} className={cls('r', right[k])} onClick={() => tap('r', right[k])} disabled={done.has(right[k].id)} aria-pressed={sel?.side === 'r' && sel.id === right[k].id}>{cell(right[k])}</button>,
+        ])}
       </div>
     </div>
   )

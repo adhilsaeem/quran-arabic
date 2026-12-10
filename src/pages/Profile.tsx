@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Meter } from '../components/bits'
 import { toast } from '../components/game/Toast'
 import { useData } from '../lib/DataContext'
-import { ACHIEVEMENTS, DAY, dayKey, knownIds, levelProgress, liveStreak } from '../lib/game'
+import { ACHIEVEMENTS, DAY, dayKey, knownIds, levelProgress, liveStreak, MAX_BOX } from '../lib/game'
 import { commit, exportState, importState, resetState, useStore } from '../lib/store'
 
 export default function Profile() {
@@ -17,6 +17,9 @@ export default function Profile() {
   const end = new Date(now); end.setDate(end.getDate() + ((7 - end.getDay()) % 7))
   const days = Array.from({ length: 35 }, (_, i) => dayKey(end.getTime() - (34 - i) * DAY))
   const today = dayKey(now)
+  const all = Object.keys(s.cards).length
+  const boxes = Array.from({ length: MAX_BOX + 1 }, (_, b) => Object.values(s.cards).filter(c => c.box === b).length)
+  const weakCount = boxes[0] + boxes[1]
   const acc = s.stats.answered ? Math.round((100 * s.stats.correct) / s.stats.answered) : 0
   return (
     <>
@@ -35,6 +38,13 @@ export default function Profile() {
       </div>
       <p className="small muted">You earn a streak freeze every 7 days in a row (up to 2). A freeze saves your streak if you miss a day.</p>
 
+      {all > 0 && <>
+        <h2>Word strength</h2>
+        <p className="small muted">Words come back inside your lessons just before you'd forget them. Each right answer makes a word stronger.</p>
+        <div className="boxes">{boxes.map((n, b) => <div key={b} className="box-col"><div className="box-bar" style={{ height: `${Math.max(4, (n / all) * 120)}px` }} /><b>{n}</b><span className="small muted">{['new', 'weak', 'okay', 'good', 'strong', 'mastered'][b]}</span></div>)}</div>
+        {weakCount > 0 && <Link className="btn wide" to="/practice/weak">Practise your weakest words</Link>}
+      </>}
+
       <h2>Last 5 weeks</h2>
       <div className="calendar" role="img" aria-label="Days you reached your goal in the last 5 weeks">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, i) => <span key={'h' + i} className="cal-h">{x}</span>)}
@@ -52,14 +62,7 @@ export default function Profile() {
           <select value={s.goal} onChange={e => commit(x => { x.goal = +e.target.value })}>
             <option value={20}>Casual · 20 XP</option><option value={50}>Regular · 50 XP</option><option value={100}>Serious · 100 XP</option><option value={200}>Intense · 200 XP</option>
           </select></label>
-        <label className="set-row"><span>Mute all sound<span className="small muted block">Recitation, effects and listening exercises</span></span><input type="checkbox" checked={s.settings.muted} onChange={e => commit(x => { x.settings.muted = e.target.checked })} /></label>
-        <div className="set-row"><span>Listening exercises<span className="small muted block">{s.settings.noListenUntil > Date.now() ? `Paused until ${new Date(s.settings.noListenUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : s.settings.muted ? 'Off while muted' : 'On'}</span></span>
-          {s.settings.noListenUntil > Date.now() ? <button className="btn small-btn" onClick={() => commit(x => { x.settings.noListenUntil = 0 })}>Resume</button>
-            : <button className="btn small-btn" onClick={() => commit(x => { x.settings.noListenUntil = Date.now() + 60 * 60e3 })}>Pause 1 hour</button>}</div>
-        <label className="set-row"><span>Main course</span>
-          <select value={s.settings.focus} onChange={e => commit(x => { x.settings.focus = e.target.value as 'dua' | 'quran' })}>
-            <option value="dua">Salah &amp; daily duas</option><option value="quran">Quran words</option>
-          </select></label>
+        <label className="set-row"><span>Mute all sound<span className="small muted block">Recitation, effects and listening exercises. To skip only the recitation for one lesson, use 🎧 at the top of the lesson.</span></span><input type="checkbox" checked={s.settings.muted} onChange={e => commit(x => { x.settings.muted = e.target.checked })} /></label>
         <label className="set-row"><span>Sound effects</span><input type="checkbox" checked={s.settings.sound} onChange={e => commit(x => { x.settings.sound = e.target.checked })} /></label>
         <label className="set-row"><span>Vibration</span><input type="checkbox" checked={s.settings.haptics} onChange={e => commit(x => { x.settings.haptics = e.target.checked })} /></label>
         <label className="set-row"><span>Show the letters course first</span><input type="checkbox" checked={s.settings.readsArabic === false} onChange={e => commit(x => { x.settings.readsArabic = !e.target.checked })} /></label>

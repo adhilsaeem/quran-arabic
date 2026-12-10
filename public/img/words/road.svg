@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="#bbf7d0"/><clipPath id="r"><rect x="4" y="4" width="92" height="92" rx="20"/></clipPath><g clip-path="url(#r)"><path d="M40 4 H60 L96 104 H4z" fill="#78716c"/><path d="M50 10 V24 M50 36 V54 M50 66 V92" stroke="#fff" stroke-width="5"/></g></svg>

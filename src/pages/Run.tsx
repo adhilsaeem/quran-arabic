@@ -20,17 +20,20 @@ export default function Run({ mode }: { mode: Mode }) {
   const nav = useNavigate()
   const [items, setItems] = useState<Item[] | null>(null)
   const [err, setErr] = useState(false)
-  const [end, setEnd] = useState<{ reward: SessionReward; out: Outcome } | null>(null)
+  const [end, setEnd] = useState<{ reward: SessionReward; out: Outcome; refreshed: number } | null>(null)
   const [round, setRound] = useState(0)
 
   const entry = mode === 'lesson' ? d.lessonById.get(id) : undefined
   const unit = mode === 'test' ? d.units.find(u => u.id === Number(id)) : undefined
-  const locked = mode === 'lesson' && entry && !isUnlocked(d, getState(), id)
+  // a prayer/dua lesson can also be opened from the duas library, before the path reaches it
+  const locked = mode === 'lesson' && entry && entry.lesson.kind !== 'dua' && !isUnlocked(d, getState(), id)
+  const [dueAtStart, setDueAtStart] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     let live = true
     setItems(null); setEnd(null); setErr(false)
     const s = getState()
+    setDueAtStart(new Set(dueIds(s)))
     let p: Promise<Item[]>
     if (mode === 'lesson') p = entry ? buildLesson(d, s, entry.lesson) : Promise.resolve([])
     else if (mode === 'test') p = unit ? buildTest(d, unit.lessons.filter(l => l.kind === 'lesson').flatMap(l => l.words)) : Promise.resolve([])
@@ -51,19 +54,19 @@ export default function Run({ mode }: { mode: Mode }) {
 
   const finish = (out: Outcome) => {
     const passLessons = mode === 'test' && unit ? d.units.filter(u => u.id <= unit.id).flatMap(u => u.lessons.map(l => l.id)) : undefined
-    // a dua word that is also a Quran word teaches both
-    const words = { ...out.words }
-    for (const [id, ok] of Object.entries(out.words)) { const q = d.linkOf.get(+id); if (q !== undefined) words[q] = (words[q] ?? true) && ok }
+    // progress is kept once per word: a dua word that is also a Quran word counts for the Quran word
+    const words: Record<number, boolean> = {}
+    for (const [id, ok] of Object.entries(out.words)) { const c = d.canon(+id); words[c] = (words[c] ?? true) && ok }
     const reward = commitWith(s => applySession(s, { ...out, words, lessonId: entry?.lesson.id, passLessons }, d.cov))
     feedback('done')
     for (const a of reward.newAchievements) { const x = ACHIEVEMENTS.find(y => y.id === a)!; toast({ icon: x.icon, title: `Achievement: ${x.name}`, body: x.desc }) }
-    setEnd({ reward, out })
+    setEnd({ reward, out, refreshed: Object.keys(words).filter(id => dueAtStart.has(+id)).length })
   }
 
   if (end) {
     const s = getState()
-    const next = end.reward.passed && mode !== 'practice' ? nextLesson(d, s, entry ? trackOf(entry.lesson) : 'quran') : undefined
-    return <SessionEnd reward={end.reward} ms={end.out.ms} bestCombo={end.out.bestCombo} practice={mode === 'practice'}
+    const next = end.reward.passed && mode !== 'practice' ? nextLesson(d, s, entry ? trackOf(entry.lesson) : 'course') : undefined
+    return <SessionEnd reward={end.reward} refreshed={end.refreshed} ms={end.out.ms} bestCombo={end.out.bestCombo} practice={mode === 'practice'}
       onRetry={() => setRound(r => r + 1)}
       nextLabel={next ? 'Next lesson →' : 'Continue'}
       onNext={() => nav(next ? `/lesson/${next.id}` : '/', { replace: true })} />

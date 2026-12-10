@@ -7,10 +7,10 @@ export interface Settings {
   sound: boolean; haptics: boolean; readsArabic: boolean | null
   /** silences recitation, speech and effects */
   muted: boolean
-  /** listening exercises are skipped until this time (ms) */
-  noListenUntil: number
-  /** which course the Continue button leads to */
-  focus: 'dua' | 'quran'
+  /** no longer used: listening is now switched off per lesson (kept so old saved data still type-checks) */
+  noListenUntil?: number
+  /** no longer used: there is one course now */
+  focus?: 'dua' | 'quran'
 }
 export interface State {
   v: 2
@@ -27,6 +27,8 @@ export interface State {
   settings: Settings
   /** dua id -> local day its dhikr XP was last earned */
   dhikr: Record<string, string>
+  /** course layout this progress was last matched to (2 = one mixed course; see syncCourse in DataContext) */
+  course: number
 }
 
 export const DAY = 864e5
@@ -38,9 +40,9 @@ export const KNOWN_BOX = 1
 export const fresh = (): State => ({
   v: 2, onboarded: false, xp: 0, goal: 50, days: {},
   streak: { count: 0, lastDay: '', freezes: 0, best: 0 },
-  lessons: {}, cards: {}, achievements: {}, dhikr: {},
+  lessons: {}, cards: {}, achievements: {}, dhikr: {}, course: 2,
   stats: { answered: 0, correct: 0, sessions: 0, perfect: 0, ms: 0, bestCombo: 0 },
-  settings: { sound: true, haptics: true, readsArabic: null, muted: false, noListenUntil: 0, focus: 'dua' },
+  settings: { sound: true, haptics: true, readsArabic: null, muted: false },
 })
 
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */
@@ -50,15 +52,13 @@ export function migrate(raw: unknown): State {
   const r = raw as Record<string, unknown>
   if (r.v === 2) {
     const v = r as unknown as State
-    const out = { ...s, ...v, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings } }
-    // people who started before the duas course keep the Quran course as their main path
-    if (!v.settings?.focus && Object.keys(v.lessons ?? {}).length) out.settings.focus = 'quran'
-    return out
+    // progress saved before the one-course layout is matched to it once the data has loaded
+    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings } }
   }
   // v1: { lessons: {id: score}, cards: {id: {box, due}} }
   const cards = (r.cards ?? {}) as Record<string, { box?: number; due?: number }>
   for (const [id, c] of Object.entries(cards)) s.cards[+id] = { box: Math.min(c.box ?? 0, MAX_BOX), due: c.due ?? 0, seen: 1, wrong: 0, last: 0 }
-  if (Object.keys(s.cards).length) s.onboarded = true
+  if (Object.keys(s.cards).length) { s.onboarded = true; s.course = 1 }
   return s
 }
 
@@ -74,8 +74,8 @@ export function liveStreak(s: State, now = Date.now()) {
   return gap <= 1 || gap - 1 <= freezes ? count : 0
 }
 export const todayXp = (s: State, now = Date.now()) => s.days[dayKey(now)] ?? 0
-/** Listening exercises are off while muted or for a while after "Can't listen now". */
-export const canListen = (s: State, now = Date.now()) => !s.settings.muted && s.settings.noListenUntil <= now
+/** Listening exercises are off while muted. (Within a lesson, "Audio off for this lesson" also drops them.) */
+export const canListen = (s: State) => !s.settings.muted
 /** +5 XP the first time a dua is recited (or a dhikr count finished) each day. Returns the XP given. */
 export function awardDhikr(s: State, id: string, now = Date.now()) {
   const today = dayKey(now)
@@ -195,6 +195,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'cov75', icon: '🌕', name: 'Most of it', desc: 'Know words making up 75% of the Quran', test: (_, c) => c >= 0.75 },
   { id: 'checkpoint', icon: '🏆', name: 'Checkpoint', desc: 'Pass a unit checkpoint', test: s => Object.entries(s.lessons).some(([k, l]) => k.endsWith('c') && l.crowns > 0) },
   { id: 'crown3', icon: '👑', name: 'Mastery', desc: 'Get 3 crowns on a lesson', test: s => Object.values(s.lessons).some(l => l.crowns >= 3) },
+  { id: 'salah', icon: '🕌', name: 'Prayer by heart', desc: 'Finish the lessons on the words of the prayer', test: s => [1, 2, 3, 4, 5, 6, 7, 8].every(n => (s.lessons['d' + n]?.crowns ?? 0) > 0) },
   { id: 'letters', icon: '✍️', name: 'Reader', desc: 'Finish the letters course', test: s => lettersDone(s) >= 9 },
   { id: 'xp1000', icon: '⭐', name: '1,000 XP', desc: 'Earn 1,000 XP', test: s => s.xp >= 1000 },
 ]

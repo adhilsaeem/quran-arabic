@@ -1,5 +1,5 @@
 // Feedback sounds made with WebAudio (no files to download), plus haptics and Arabic text-to-speech.
-import { getCtx } from './audio'
+import { getCtx, isMuted } from './audio'
 import { getState } from './store'
 
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
@@ -34,7 +34,7 @@ function arVoice() {
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { voice = undefined })
 export const canSpeak = () => !!arVoice()
 export function speak(text: string) {
-  const v = arVoice(); if (!v || getState().settings.muted) return false
+  const v = arVoice(); if (!v || isMuted()) return false
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8
   speechSynthesis.speak(u)

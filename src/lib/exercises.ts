@@ -1,7 +1,7 @@
 // Builds the sequence of teaching cards and exercises for a session.
 import { bare, gloss, loadVerse, translit, type Dua, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
-import { canListen, type State } from './game'
+import { canListen, dueIds, type State } from './game'
 import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
 import { canSpeak } from './sound'
 import { getState } from './store'
@@ -13,13 +13,15 @@ export type Item =
   | { t: 'word'; word: Word }
   | { t: 'letter'; letter: Letter }
   | { t: 'note'; title: string; body: string; ar?: string[] }
-  | { t: 'choice'; kind: ChoiceKind; wid?: number; word?: Word; prompt: string; ar?: string; text?: string; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
+  | { t: 'choice'; rv?: boolean; kind: ChoiceKind; wid?: number; word?: Word; prompt: string; ar?: string; text?: string; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
   | { t: 'match'; prompt: string; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
-  | { t: 'build'; wid: number; word: Word; tiles: string[]; answer: string }
-  | { t: 'type'; wid: number; word: Word }
+  | { t: 'build'; rv?: boolean; wid: number; word: Word; tiles: string[]; answer: string }
+  | { t: 'type'; rv?: boolean; wid: number; word: Word }
   | { t: 'dua'; dua: Dua; lines: number[] }
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
 
+/** a review of an earlier word, mixed into the lesson by spaced repetition */
+export const isReview = (i: Item) => (i.t === 'choice' || i.t === 'build' || i.t === 'type') && !!i.rv
 export const isGraded = (i: Item) => i.t === 'choice' || i.t === 'match' || i.t === 'build' || i.t === 'type' || i.t === 'order'
 export const itemWords = (i: Item): number[] =>
   i.t === 'match' || i.t === 'order' ? i.wids : (i.t === 'choice' || i.t === 'build' || i.t === 'type') && i.wid ? [i.wid] : []
@@ -113,26 +115,50 @@ const MIX: Kind[][] = [
 ]
 const byBox = (box: number): Kind[] => MIX[Math.min(3, Math.floor(box / 1.5))]
 
+/** Spaced repetition, built into every lesson: up to n words that are due (most overdue first), else the lesson's recycled words. */
+export function reviewWords(d: Data, s: State, exclude: number[], n: number, fallback: number[] = []) {
+  const skip = new Set(exclude.map(d.canon))
+  const due = dueIds(s).filter(id => !skip.has(id)).map(id => d.byId.get(id)).filter((w): w is Word => !!w)
+  const ws = due.length ? due : fallback.map(id => d.byId.get(id)).filter((w): w is Word => !!w && !skip.has(d.canon(w.id)))
+  return ws.slice(0, n)
+}
+const boxOf = (d: Data, s: State, id: number) => s.cards[d.canon(id)]?.box ?? 0
+async function reviewItems(d: Data, s: State, ws: Word[]) {
+  const out: Item[] = []
+  for (const w of ws) {
+    const it = await exercise(pick(byBox(boxOf(d, s, w.id))), w, [], w.pos === 'D' ? d.duaPool : d.pool)
+    if (it.t === 'choice' || it.t === 'build' || it.t === 'type') it.rv = true
+    out.push(it)
+  }
+  return out
+}
+/** Puts review items among the lesson's own exercises (not before the first teaching card). */
+function sprinkle(items: Item[], rev: Item[]) {
+  const out = [...items]
+  rev.forEach((r, k) => out.splice(Math.min(out.length, Math.max(3, Math.round(((k + 1) * out.length) / (rev.length + 1))) + k), 0, r))
+  return out
+}
+
 export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
   listenOk = canListen(s)
   if (lesson.kind === 'letters') return buildLetters(d, lesson.id)
   if (lesson.kind === 'dua') return buildDua(d, s, lesson)
   const ws = lesson.words.map(id => d.byId.get(id)!).filter(Boolean)
-  const rev = lesson.review.map(id => d.byId.get(id)!).filter(Boolean)
   const crowns = s.lessons[lesson.id]?.crowns ?? 0
   const items: Item[] = []
   if (lesson.kind === 'checkpoint') {
     const sample = shuffle(ws).slice(0, 14)
     for (const [i, w] of sample.entries()) items.push(await exercise(pick(MIX[Math.min(3, 1 + Math.floor(i / 5))]), w, ws, d.pool))
     items.splice(5, 0, match(ws))
-    return items
+    return sprinkle(items, await reviewItems(d, s, reviewWords(d, s, lesson.words, 3)))
   }
   if (crowns === 0) {
-    // teach in pairs: card, card, a quick check on each
+    // teach in pairs: card, card, a quick check on each. Words already learned elsewhere (in a dua) skip the card.
+    const known = (w: Word) => boxOf(d, s, w.id) >= 2
     for (let i = 0; i < ws.length; i += 2) {
       const pair = ws.slice(i, i + 2)
-      pair.forEach(w => items.push({ t: 'word', word: w }))
-      for (const w of pair) items.push(await exercise(i ? 'easy' : 'meaning', w, ws, d.pool))
+      pair.forEach(w => { if (!known(w)) items.push({ t: 'word', word: w }) })
+      for (const w of pair) items.push(await exercise(known(w) ? 'reverse' : i ? 'easy' : 'meaning', w, ws, d.pool))
     }
     items.push(match(ws))
     for (const [i, w] of shuffle(ws).slice(0, 4).entries()) items.push(await exercise((['reverse', 'listen', 'gap', 'build'] as Kind[])[i], w, ws, d.pool))
@@ -141,8 +167,7 @@ export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<It
     for (const [i, w] of shuffle(ws).entries()) items.push(await exercise(mix[i % mix.length], w, ws, d.pool))
     items.splice(3, 0, match(ws))
   }
-  for (const w of rev) items.push(await exercise(byBox(s.cards[w.id]?.box ?? 0)[0], w, ws, d.pool))
-  return items
+  return sprinkle(items, await reviewItems(d, s, reviewWords(d, s, lesson.words, 4, lesson.review)))
 }
 
 /** Review: one exercise per word, harder the better it is known. */
@@ -151,7 +176,7 @@ export async function buildReview(d: Data, s: State, ids: number[]): Promise<Ite
   const ws = ids.map(id => d.byId.get(id)!).filter(Boolean)
   const items: Item[] = []
   // dua words take their distractors from other dua words
-  for (const w of ws) items.push(await exercise(pick(byBox(s.cards[w.id]?.box ?? 0)), w, ws, w.pos === 'D' ? d.duaPool : d.pool))
+  for (const w of ws) items.push(await exercise(pick(byBox(boxOf(d, s, w.id))), w, ws, w.pos === 'D' ? d.duaPool : d.pool))
   if (ws.length >= 5) items.splice(2, 0, match(ws))
   return items
 }
@@ -274,7 +299,7 @@ async function buildDua(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
   const specs = (lesson.items ?? []).map(it => parseItem(d, it))
   const all: Word[] = []
   for (const { dua, lines } of specs) for (const i of lines) for (const id of dua.lines[i].w) { const w = d.byId.get(id); if (w && !all.includes(w)) all.push(w) }
-  const known = (w: Word) => (s.cards[w.id]?.box ?? 0) >= 1
+  const known = (w: Word) => boxOf(d, s, w.id) >= 1
   let teach = crowns === 0 ? 8 : 0
   const items: Item[] = []
   const later: Item[] = []
@@ -300,5 +325,6 @@ async function buildDua(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
   quiz.forEach((w, i) => { const k: Kind = (['reverse', 'listen', 'meaning', 'reverse', 'listen', 'meaning'] as Kind[])[i]; later.push(choice(k === 'listen' && (!w.hasAudio || !listenOk) ? 'reverse' : k as ChoiceKind, w, all, d.duaPool)) })
   // keep it a session, not a marathon
   const orders = later.filter(i => i.t === 'order'), rest = later.filter(i => i.t !== 'order')
-  return [...items, ...shuffle([...shuffle(orders).slice(0, crowns ? 6 : 4), ...rest]).slice(0, 14)]
+  const own = [...items, ...shuffle([...shuffle(orders).slice(0, crowns ? 6 : 4), ...rest]).slice(0, 14)]
+  return sprinkle(own, await reviewItems(d, s, reviewWords(d, s, all.map(w => w.id), 3)))
 }

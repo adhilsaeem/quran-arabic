@@ -1,10 +1,10 @@
 // Flat-style SVG illustrations (viewBox 100x100), keyed by corpus lemma. Palette is shared for a consistent look.
-const C = { blue: '#38bdf8', dblue: '#0369a1', green: '#22c55e', dgreen: '#15803d', brown: '#92400e', tan: '#d6a461', yellow: '#facc15', orange: '#f97316', red: '#ef4444', white: '#ffffff', gray: '#9ca3af', dark: '#1e293b', night: '#1e3a8a', sand: '#fde68a', pink: '#f9a8d4' }
-const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`
-const cloud = (x, y, s = 1, f = C.white) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><circle cx="0" cy="0" r="9"/><circle cx="12" cy="-5" r="12"/><circle cx="26" cy="0" r="9"/><rect x="-9" y="0" width="44" height="9" rx="4"/></g>`
-const star5 = (x, y, r, f) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; p.push((x + rr * Math.cos(a)).toFixed(1) + ',' + (y + rr * Math.sin(a)).toFixed(1)) } return `<polygon points="${p.join(' ')}" fill="${f}"/>` }
-const tree = (x, y, s, f = C.green) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="0" width="8" height="26" fill="${C.brown}"/><circle cx="0" cy="-4" r="20" fill="${f}"/><circle cx="-14" cy="8" r="12" fill="${f}"/><circle cx="14" cy="8" r="12" fill="${f}"/></g>`
-const waves = (y, f, n = 3) => Array.from({ length: n }, (_, i) => `<path d="M0 ${y + i * 14} q12.5 -10 25 0 t25 0 t25 0 t25 0 V100 H0z" fill="${f}" opacity="${0.55 + i * 0.2}"/>`).join('')
+export const C = { blue: '#38bdf8', dblue: '#0369a1', green: '#22c55e', dgreen: '#15803d', brown: '#92400e', tan: '#d6a461', yellow: '#facc15', orange: '#f97316', red: '#ef4444', white: '#ffffff', gray: '#9ca3af', dark: '#1e293b', night: '#1e3a8a', sand: '#fde68a', pink: '#f9a8d4' }
+export const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`
+export const cloud = (x, y, s = 1, f = C.white) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}"><circle cx="0" cy="0" r="9"/><circle cx="12" cy="-5" r="12"/><circle cx="26" cy="0" r="9"/><rect x="-9" y="0" width="44" height="9" rx="4"/></g>`
+export const star5 = (x, y, r, f) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; p.push((x + rr * Math.cos(a)).toFixed(1) + ',' + (y + rr * Math.sin(a)).toFixed(1)) } return `<polygon points="${p.join(' ')}" fill="${f}"/>` }
+export const tree = (x, y, s, f = C.green) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="0" width="8" height="26" fill="${C.brown}"/><circle cx="0" cy="-4" r="20" fill="${f}"/><circle cx="-14" cy="8" r="12" fill="${f}"/><circle cx="14" cy="8" r="12" fill="${f}"/></g>`
+export const waves = (y, f, n = 3) => Array.from({ length: n }, (_, i) => `<path d="M0 ${y + i * 14} q12.5 -10 25 0 t25 0 t25 0 t25 0 V100 H0z" fill="${f}" opacity="${0.55 + i * 0.2}"/>`).join('')
 
 export const SVGS = {
   'ماء': ['water', svg(`<path d="M50 8 C50 8 20 44 20 62 a30 30 0 0 0 60 0 C80 44 50 8 50 8z" fill="${C.blue}"/><path d="M34 62 a16 16 0 0 0 14 16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`)],

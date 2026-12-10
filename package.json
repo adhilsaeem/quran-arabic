@@ -10,6 +10,7 @@
     "test": "vitest run",
     "curriculum": "node scripts/build-curriculum.mjs",
     "duas": "node scripts/build-duas.mjs",
+    "illustrate": "node scripts/illustrate.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

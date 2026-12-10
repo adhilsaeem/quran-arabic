@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useAudioLoading, playWord } from '../lib/audio'
+import { useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
 import type { Word } from '../lib/data'
 import { canSpeak, speak } from '../lib/sound'
 
@@ -18,7 +18,8 @@ const SpeakerIcon = () => <svg viewBox="0 0 24 24" width="1em" height="1em" aria
 
 export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'hasAudio'>; big?: boolean; label?: string }) {
   const loading = useAudioLoading() === `w:${word.id}`
-  if (!word.hasAudio) return null
+  const quiet = useLessonQuiet()
+  if (!word.hasAudio || quiet) return null
   return (
     <button type="button" className={'speak' + (big ? ' big' : '') + (loading ? ' loading' : '')} aria-label={label ?? `Listen: ${word.en}`} aria-busy={loading}
       onClick={e => { e.preventDefault(); e.stopPropagation(); playWord(word.id) }}>
@@ -29,7 +30,8 @@ export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'ha
 
 /** Plays Arabic text with the device's Arabic voice; hidden when the device has none. */
 export function SayIt({ text, big }: { text: string; big?: boolean }) {
-  if (!canSpeak()) return null
+  const quiet = useLessonQuiet()
+  if (!canSpeak() || quiet) return null
   return <button type="button" className={'speak' + (big ? ' big' : '')} aria-label="Listen" onClick={e => { e.preventDefault(); speak(text) }}><SpeakerIcon /></button>
 }
 

@@ -22,7 +22,14 @@ if (typeof window !== 'undefined') {
   addEventListener('pointerdown', unlock); addEventListener('keydown', unlock)
 }
 
-export const isMuted = () => getState().settings.muted
+// "Audio off for this lesson": recitation, word clips and speech stop for the current lesson only.
+// Effects (right/wrong chimes) are separate (src/lib/sound.ts) and keep playing.
+let quiet = false
+const qsubs = new Set<() => void>()
+export function setLessonQuiet(on: boolean) { quiet = on; if (on) { stopAudio(); globalThis.speechSynthesis?.cancel() } qsubs.forEach(f => f()) }
+export const useLessonQuiet = () => useSyncExternalStore(f => (qsubs.add(f), () => qsubs.delete(f)), () => quiet)
+/** true when recitation should not play: the global mute, or audio switched off for this lesson */
+export const isMuted = () => getState().settings.muted || quiet
 
 // ---- word id -> clip path, filled in from the data
 const clips = new Map<number, string>()

@@ -4,7 +4,7 @@ import DuaText, { useDuaPlayer } from '../components/DuaText'
 import Confetti from '../components/game/Confetti'
 import { toast } from '../components/game/Toast'
 import type { Dua } from '../lib/data'
-import { useData } from '../lib/DataContext'
+import { lessonsWithDua, useData } from '../lib/DataContext'
 import { awardDhikr, dayKey } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { commitWith, useStore } from '../lib/store'
@@ -26,7 +26,7 @@ function DuaView({ dua }: { dua: Dua }) {
   const [party, setParty] = useState(0)
   const cat = d.cats.find(c => c.id === dua.cat)
   const doneToday = s.dhikr[dua.id] === dayKey(Date.now())
-  const lesson = d.duaUnits.flatMap(u => u.lessons).find(l => l.items?.some(it => it.split(':')[0] === dua.id))
+  const lesson = lessonsWithDua(d, dua.id)[0]
 
   const finish = () => {
     const xp = commitWith(st => awardDhikr(st, dua.id))
