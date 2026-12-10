@@ -25,7 +25,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` New home, no tab bar, search + profile in the header
+### 2026-12-10 · `823d457` New home, no tab bar, search + profile in the header
 - **Tab bar removed.** The header has the logo (home), a search icon that opens Words with the search box focused, and a profile avatar. Other pages show a back arrow. The header mute button is gone (mute stays in Profile → Settings).
 - **Home redesigned:** greeting with a streak chip, a large level ring (level number, tier, words to the next level), two tiles (XP today with the goal ring, % of the Quran), an "Up next" card with the next words and their meanings (or the dua title) plus a "N to review" chip, and the Play button fixed at the bottom. Fits iPhone 13 and SE.
 
