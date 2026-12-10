@@ -88,7 +88,7 @@ export default function App() {
             </DataCtx.Provider>
           )}
       </main>
-      {!focus && <footer className="foot">Quran words, prayers &amp; dhikr · <Link to="/alphabet">Alphabet</Link> · <Link to="/credits">About &amp; credits</Link></footer>}
+      {!focus && pathname !== '/' && <footer className="foot">Quran words, prayers &amp; dhikr · <Link to="/alphabet">Alphabet</Link> · <Link to="/credits">About &amp; credits</Link></footer>}
       <Toasts />
     </>
   )

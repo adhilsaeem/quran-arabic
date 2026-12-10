@@ -12,7 +12,8 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
 | Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan. 59 texts in the library, with a tasbih counter |
 | Review | Spaced repetition built into every lesson (due words come back marked "Review"). No separate Review tab |
-| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list |
+| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list. The unit map is a 4-across snake that fits on one phone screen, no scrolling |
+| Lesson screens | Fit the screen on iPhone 13 and iPhone SE (checked with Playwright). New-word cards: swipe across the verse box (or tap the dots) for more verses |
 | Letters course | 9 optional lessons, shown as an extra unit for people who can't read Arabic yet |
 | Gamification | XP, levels, daily goal, streaks + freezes, combos, 17 achievements |
 | Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in a lesson turns recitation and listening exercises off for that lesson only; effect sounds stay on. Global mute in the header |
@@ -21,6 +22,12 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Tests | 27 vitest tests (game rules, exercises, course order, review in lessons, progress migration) |
 
 ## History
+
+### 2026-12-10 · `HASH` Everything fits on one screen; swipe through verses
+- **Learn page fits the screen.** The unit map is a compact snake grid (4 per row, node size set by screen height), the stats sit on one line, the Continue button is one line, and the footer is hidden on this page. The alphabet chart link moved to Profile.
+- **New-word card fits the screen.** A picture (if the word has one) sits beside the word instead of above it; the calligraphy tile that only repeated the word is gone from this card. The tags are on one short line, and the verse text is smaller on short screens.
+- **Swipe for verses.** "Show another verse" is replaced by a swipe carousel (CSS scroll-snap) with dots and arrow keys; verses load only when near.
+- Checked with Playwright on iPhone 13 (390×664) and iPhone SE (375×568): home, word cards and 16 lesson screens have no page scroll; swiping moves the dot.
 
 ### 2026-12-10 · `78f9ecb` One course, review inside lessons, one unit at a time
 - **One course.** Quran words and prayer/dua lessons are now one path (`scripts/build-curriculum.mjs` reads `duas.json`). A dua word that is also a Quran word is one word: its progress is kept on the Quran word (`d.canon()`), so it is reviewed once and counts everywhere.

@@ -80,7 +80,7 @@ export default function Profile() {
         }} />
         <button className="btn danger-outline" onClick={() => confirm('Erase all your progress on this device? This cannot be undone.') && resetState()}>Reset progress</button>
       </div>
-      <p className="small"><Link to="/credits">About &amp; credits</Link></p>
+      <p className="small"><Link to="/alphabet">Arabic alphabet chart</Link> · <Link to="/credits">About &amp; credits</Link></p>
     </>
   )
 }
