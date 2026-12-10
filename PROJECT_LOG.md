@@ -24,7 +24,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` Simpler, no repeats; root sheet inside lessons; Duas tab removed
+### 2026-12-10 · `8820d8b` Simpler, no repeats; root sheet inside lessons; Duas tab removed
 - **Duas tab removed** (pages `Duas.tsx`, `DuaPage.tsx` deleted; `/duas` and `/dua/:id` go to Learn). Prayer and dua lessons stay in the course. The library and tasbih counter are in git history if the section comes back in a new form.
 - **Root in a lesson opens a sheet** with the word family (form, meaning, strength, audio) over the lesson. It no longer navigates to the old root page, so Back no longer drops you out of the lesson.
 - **Verses don't run together:** 12px gap between slides in the verse carousel (scroll position math includes the gap).
