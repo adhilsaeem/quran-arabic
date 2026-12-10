@@ -24,7 +24,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` Own logo, launch splash, icons instead of emoji, calmer word card
+### 2026-12-10 · `7fe9e31` Own logo, launch splash, icons instead of emoji, calmer word card
 - **Learn page layout reverted** to the winding path (the fit-to-screen request was about lesson screens).
 - **Logo and splash.** New logo (gold eight-point star around an open book on teal) for favicon, header and home-screen icons (PNGs re-rendered). Opening the app shows a teal launch screen with the logo and "Quran Arabic" until the course has loaded (at least ~1 s when opened from the home screen); manifest background is teal to match.
 - **No more emoji.** A small set of custom line icons (`src/components/Icon.tsx`) replaces emoji in the header, lesson bar, path nodes, crowns, achievements (now gold medallions), toasts, end screen (a medal badge), dua sections, onboarding and Profile. Labels were shortened ("Review", "Once more", "Can't listen now?").
