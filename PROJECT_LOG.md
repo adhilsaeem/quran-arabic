@@ -24,7 +24,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` Play button at the bottom; no automatic audio
+### 2026-12-10 · `a233a07` Play button at the bottom; no automatic audio
 - **Play moved to the thumb zone.** Research on one-handed phone use (Hoober's grip studies, the "thumb zone") puts the easiest reach at the bottom centre, so Play is now a full-width button docked just above the tab bar, with "Next:" above it. Level card and stats sit at the top. The button pulses with a soft glow instead of growing and shrinking.
 - **No sound in advance.** New-word cards, letter cards, listening questions, answers (choice, spell, type) and match tiles no longer play audio by themselves. Sound plays only when you tap a speaker button. Right/wrong chimes are unchanged.
 
