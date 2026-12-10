@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar } from '../bits'
+import { Icon } from '../Icon'
 
 type OrderItem = Extract<Item, { t: 'order' }>
 
@@ -26,7 +27,7 @@ export default function Order({ item, onAnswer }: { item: OrderItem; onAnswer: (
         {item.tiles.map((t, i) => <button key={i} className="order-w" disabled={checked !== null || used.includes(i)} onClick={() => { feedback('tap'); setUsed(u => u.includes(i) ? u : [...u, i]) }}><Ar>{item.words[t].form}</Ar></button>)}
       </div>
       {checked === null && <div className="row center nomargin">
-        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))}>⌫ Undo</button>
+        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))} aria-label="Undo"><Icon name="undo" size={22} /></button>
         <button className="btn primary" disabled={used.length !== item.words.length} onClick={check}>Check</button>
       </div>}
     </div>

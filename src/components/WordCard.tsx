@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gloss, loadVerse, posLabel, translit, type Verse, type Word } from '../lib/data'
 import { Ar, Illustration, Speak } from './bits'
+import { Icon } from './Icon'
 
 /** A real verse that uses the word, with the word highlighted. Loads when `load` is true (swiped to, or next to it). */
 export function Example({ word, refKey, load = true }: { word: Word; refKey: string; load?: boolean }) {
@@ -25,46 +26,43 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
   )
 }
 
-/** The verses that use the word, side by side: swipe across the box (or tap a dot) to see the next one. */
+/** The verses that use the word, side by side: swipe across the box (or use the arrow keys) for the next one.
+ *  The dots show where you are; they appear while swiping (and briefly at first, as a hint), then fade away. */
 export function Examples({ word }: { word: Word }) {
   const [i, setI] = useState(0)
+  const [awake, setAwake] = useState(word.ex.length > 1)
   const track = useRef<HTMLDivElement>(null)
+  const timer = useRef(0)
   const refs = word.ex
+  const wake = (ms = 1200) => { setAwake(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setAwake(false), ms) }
+  useEffect(() => { if (refs.length > 1) wake(1800); return () => clearTimeout(timer.current) }, [refs.length])
   const go = (k: number) => { const el = track.current; if (el) el.scrollTo({ left: k * el.clientWidth, behavior: 'smooth' }) }
   return (
     <div className="examples">
-      <div className="ex-track" ref={track} onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))) }}
-        role="region" aria-roledescription="carousel" aria-label={`Verses with this word: ${i + 1} of ${refs.length}. Swipe for more.`} tabIndex={0}
+      <div className="ex-track" ref={track} onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); if (refs.length > 1) wake() }}
+        role="region" aria-roledescription="carousel" aria-label={`Verses with this word: ${i + 1} of ${refs.length}`} tabIndex={0}
         onKeyDown={e => { if (e.key === 'ArrowRight') go(Math.min(refs.length - 1, i + 1)); if (e.key === 'ArrowLeft') go(Math.max(0, i - 1)) }}>
         {refs.map((r, k) => <div key={r} className="ex-slide" aria-hidden={k !== i}><Example word={word} refKey={r} load={Math.abs(k - i) <= 1} /></div>)}
       </div>
-      {refs.length > 1 && <div className="ex-dots" role="group" aria-label="Choose a verse">
-        {refs.map((r, k) => <button key={r} className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Verse ${k + 1}`} aria-current={k === i} />)}
-        <span className="small muted">swipe ‹ ›</span>
+      {refs.length > 1 && <div className={'ex-dots' + (awake ? ' awake' : '')} aria-hidden>
+        {refs.map((r, k) => <i key={r} className={k === i ? 'on' : ''} />)}
       </div>}
     </div>
   )
 }
 
 export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
-  const showLemma = word.lemma && word.lemma !== word.form
-  // A real picture sits beside the word; the calligraphy tile would only repeat the word, so it's left out here.
-  const pic = !!word.img
   return (
     <article className={'card word-card' + (compact ? ' compact' : '')}>
-      {!compact && <div className="new-badge">New word</div>}
-      <div className="wc-top">
-        {pic && <Illustration word={word} size={compact ? 64 : 76} />}
-        <div className="wc-main">
-          <div className="headword"><Ar className="big">{word.form}</Ar><Speak word={word} big /></div>
-          <div className="translit">{translit(word)}</div>
-        </div>
-      </div>
+      {!compact && <div className="new-badge"><Icon name="sparkle" /> New</div>}
+      {word.img && <Illustration word={word} size={compact ? 64 : 88} />}
+      <div className="headword"><Ar className="big">{word.form}</Ar><Speak word={word} big /></div>
+      <div className="translit">{translit(word)}</div>
       <div className="meaning">{gloss(word)}</div>
       <div className="tags">
-        <span className="tag">{posLabel(word)} · {word.freq.toLocaleString()}× in the Quran</span>
-        {showLemma && <span className="tag">dict. <Ar>{word.lemma}</Ar></span>}
-        {word.root && <Link className="tag root" to={`/root/${word.root}`}>root <Ar>{word.root.split('').join(' ')}</Ar></Link>}
+        <span className="tag">{posLabel(word)}</span>
+        <span className="tag" title={`${word.freq.toLocaleString()} times in the Quran`}><Icon name="book" /> {word.freq.toLocaleString()}×</span>
+        {word.root && <Link className="tag root" to={`/root/${word.root}`} title="Word root: see its family"><Icon name="root" /> <Ar>{word.root.split('').join(' ')}</Ar></Link>}
       </div>
       {word.ex.length > 0 && <Examples word={word} />}
     </article>

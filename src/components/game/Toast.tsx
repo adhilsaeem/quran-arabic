@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import { Icon, type IconName } from '../Icon'
 
-export interface ToastMsg { id: number; icon: string; title: string; body?: string; action?: { label: string; run: () => void } }
+export interface ToastMsg { id: number; icon: IconName; title: string; body?: string; action?: { label: string; run: () => void } }
 let toasts: ToastMsg[] = []
 let n = 0
 const subs = new Set<() => void>()
@@ -19,10 +20,10 @@ export default function Toasts() {
     <div className="toasts" aria-live="polite">
       {list.map(t => (
         <div key={t.id} className="toast" role="status">
-          <span className="toast-icon" aria-hidden>{t.icon}</span>
+          <span className="toast-icon"><Icon name={t.icon} /></span>
           <div><strong>{t.title}</strong>{t.body && <div className="small">{t.body}</div>}</div>
           {t.action && <button className="btn primary small-btn" onClick={() => { t.action!.run(); dismiss(t.id) }}>{t.action.label}</button>}
-          <button className="icon-btn" aria-label="Dismiss" onClick={() => dismiss(t.id)}>✕</button>
+          <button className="icon-btn" aria-label="Dismiss" onClick={() => dismiss(t.id)}><Icon name="close" /></button>
         </div>
       ))}
     </div>

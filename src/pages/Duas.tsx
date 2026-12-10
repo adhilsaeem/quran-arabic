@@ -4,6 +4,7 @@ import { Ar } from '../components/bits'
 import { useData } from '../lib/DataContext'
 import { dayKey } from '../lib/game'
 import { useStore } from '../lib/store'
+import { Icon, catIcon } from '../components/Icon'
 
 /** Library of prayers, dhikr and daily duas, grouped by when they are said. */
 export default function Duas() {
@@ -27,7 +28,7 @@ export default function Duas() {
         if (!list.length) return null
         return (
           <section key={c.id} className="dua-cat">
-            <h2><span aria-hidden>{c.icon}</span> {c.title}</h2>
+            <h2><span className="cat-icon"><Icon name={catIcon(c.id)} /></span> {c.title}</h2>
             <ul className="dua-list">
               {list.map(x => {
                 const first = x.lines[0].w.slice(0, 4).map(id => d.byId.get(id)?.form).join(' ')
@@ -35,7 +36,7 @@ export default function Duas() {
                   <li key={x.id}><Link to={`/dua/${x.id}`} className="dua-item">
                     <span className="dua-item-text"><b>{x.title}</b><span className="small muted">{x.when}</span></span>
                     <Ar className="dua-item-ar">{first}{x.lines.length > 1 || x.lines[0].w.length > 4 ? ' …' : ''}</Ar>
-                    {s.dhikr[x.id] === today && <span className="done-today" title="Recited today" aria-label="Recited today">✓</span>}
+                    {s.dhikr[x.id] === today && <span className="done-today" title="Recited today" aria-label="Recited today"><Icon name="check" /></span>}
                   </Link></li>
                 )
               })}

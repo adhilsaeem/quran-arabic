@@ -12,7 +12,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
     // a new version took over: offer a reload (not on first install)
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) toast({ icon: '✨', title: 'A new version is ready', action: { label: 'Reload', run: () => location.reload() } }, 0)
+      if (hadController) toast({ icon: 'sparkle', title: 'A new version is ready', action: { label: 'Reload', run: () => location.reload() } }, 0)
     })
   })
 }

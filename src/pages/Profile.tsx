@@ -5,6 +5,7 @@ import { toast } from '../components/game/Toast'
 import { useData } from '../lib/DataContext'
 import { ACHIEVEMENTS, DAY, dayKey, knownIds, levelProgress, liveStreak, MAX_BOX } from '../lib/game'
 import { commit, exportState, importState, resetState, useStore } from '../lib/store'
+import { Icon } from '../components/Icon'
 
 export default function Profile() {
   const d = useData()
@@ -29,9 +30,9 @@ export default function Profile() {
         <div className="grow"><b>{s.xp.toLocaleString()} XP</b><Meter value={lp.into / lp.need} label="Level progress" /><span className="small muted">{lp.need - lp.into} XP to level {lp.level + 1}</span></div>
       </div>
       <div className="stat-grid">
-        <div className="stat"><b>🔥 {liveStreak(s)}</b><span>day streak</span></div>
+        <div className="stat"><b><Icon name="flame" className="i-flame" /> {liveStreak(s)}</b><span>day streak</span></div>
         <div className="stat"><b>{s.streak.best}</b><span>best streak</span></div>
-        <div className="stat"><b>🧊 {s.streak.freezes}</b><span>streak freezes</span></div>
+        <div className="stat"><b><Icon name="snow" className="i-snow" /> {s.streak.freezes}</b><span>streak freezes</span></div>
         <div className="stat"><b>{knownIds(s).length}</b><span>words learned</span></div>
         <div className="stat"><b>{(cov * 100).toFixed(1)}%</b><span>of the Quran</span></div>
         <div className="stat"><b>{acc}%</b><span>accuracy</span></div>
@@ -53,7 +54,7 @@ export default function Profile() {
 
       <h2>Achievements <span className="small muted">{Object.keys(s.achievements).length}/{ACHIEVEMENTS.length}</span></h2>
       <div className="ach-grid">
-        {ACHIEVEMENTS.map(a => <div key={a.id} className={'ach' + (s.achievements[a.id] ? ' got' : '')}><span className="ach-icon" aria-hidden>{s.achievements[a.id] ? a.icon : '🔒'}</span><b>{a.name}</b><span className="small">{a.desc}</span></div>)}
+        {ACHIEVEMENTS.map(a => <div key={a.id} className={'ach' + (s.achievements[a.id] ? ' got' : '')}><span className="ach-icon" aria-hidden><Icon name={s.achievements[a.id] ? a.icon : 'lock'} /></span><b>{a.name}</b><span className="small">{a.desc}</span></div>)}
       </div>
 
       <h2>Settings</h2>
@@ -62,7 +63,7 @@ export default function Profile() {
           <select value={s.goal} onChange={e => commit(x => { x.goal = +e.target.value })}>
             <option value={20}>Casual · 20 XP</option><option value={50}>Regular · 50 XP</option><option value={100}>Serious · 100 XP</option><option value={200}>Intense · 200 XP</option>
           </select></label>
-        <label className="set-row"><span>Mute all sound<span className="small muted block">Recitation, effects and listening exercises. To skip only the recitation for one lesson, use 🎧 at the top of the lesson.</span></span><input type="checkbox" checked={s.settings.muted} onChange={e => commit(x => { x.settings.muted = e.target.checked })} /></label>
+        <label className="set-row"><span>Mute all sound<span className="small muted block">Recitation, effects and listening exercises. To skip only the recitation for one lesson, use the headphones button in the lesson.</span></span><input type="checkbox" checked={s.settings.muted} onChange={e => commit(x => { x.settings.muted = e.target.checked })} /></label>
         <label className="set-row"><span>Sound effects</span><input type="checkbox" checked={s.settings.sound} onChange={e => commit(x => { x.settings.sound = e.target.checked })} /></label>
         <label className="set-row"><span>Vibration</span><input type="checkbox" checked={s.settings.haptics} onChange={e => commit(x => { x.settings.haptics = e.target.checked })} /></label>
         <label className="set-row"><span>Show the letters course first</span><input type="checkbox" checked={s.settings.readsArabic === false} onChange={e => commit(x => { x.settings.readsArabic = !e.target.checked })} /></label>
@@ -76,7 +77,7 @@ export default function Profile() {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => {
           const f = e.target.files?.[0]; e.target.value = ''
           if (!f) return
-          try { await importState(f); toast({ icon: '✅', title: 'Progress imported' }) } catch (err) { toast({ icon: '⚠️', title: 'Import failed', body: (err as Error).message }) }
+          try { await importState(f); toast({ icon: 'check', title: 'Progress imported' }) } catch (err) { toast({ icon: 'alert', title: 'Import failed', body: (err as Error).message }) }
         }} />
         <button className="btn danger-outline" onClick={() => confirm('Erase all your progress on this device? This cannot be undone.') && resetState()}>Reset progress</button>
       </div>

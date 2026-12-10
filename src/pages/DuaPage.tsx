@@ -8,6 +8,7 @@ import { lessonsWithDua, useData } from '../lib/DataContext'
 import { awardDhikr, dayKey } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { commitWith, useStore } from '../lib/store'
+import { Icon } from '../components/Icon'
 
 export default function DuaPage() {
   const { id = '' } = useParams()
@@ -31,7 +32,7 @@ function DuaView({ dua }: { dua: Dua }) {
   const finish = () => {
     const xp = commitWith(st => awardDhikr(st, dua.id))
     feedback('done'); setParty(n => n + 1)
-    toast(xp ? { icon: '🤲', title: `+${xp} XP`, body: 'May Allah accept it.' } : { icon: '🤲', title: 'Done', body: 'Already counted today. May Allah accept it.' })
+    toast(xp ? { icon: 'heart', title: `+${xp} XP`, body: 'May Allah accept it.' } : { icon: 'heart', title: 'Done', body: 'Already counted today. May Allah accept it.' })
   }
   // count stages: each counted line, or the whole dua repeated
   const stages = dua.cat === 'adhan' ? [] : dua.lines.map((l, i) => ({ line: i, n: l.count ?? 0 })).filter(x => x.n > 1)
@@ -40,18 +41,18 @@ function DuaView({ dua }: { dua: Dua }) {
   return (
     <article className="dua-page">
       {party > 0 && <Confetti key={party} />}
-      <Link to="/duas" className="back small">‹ {cat ? `${cat.icon} ${cat.title}` : 'All duas'}</Link>
+      <Link to="/duas" className="back small"><Icon name="back" /> {cat ? cat.title : 'All duas'}</Link>
       <h1>{dua.title}</h1>
       <p className="muted">{dua.when}</p>
       <div className="dua-actions">
         {p.canPlay && <button className="btn primary" onClick={p.play}>{p.active ? '■ Stop' : p.byVerse ? '▶ Play recitation' : '▶ Play word by word'}</button>}
         <button className="btn" onClick={() => setShowTr(t => !t)} aria-pressed={showTr}>{showTr ? 'Hide' : 'Show'} transliteration</button>
-        {lesson && <Link className="btn" to={`/lesson/${lesson.id}`}>📝 Learn its words</Link>}
+        {lesson && <Link className="btn" to={`/lesson/${lesson.id}`}><Icon name="pen" /> Learn its words</Link>}
       </div>
       {p.missing > 0 && !p.byVerse && <p className="small muted">Some words have no recording yet and are skipped when playing.</p>}
       <div className="card"><DuaText dua={dua} lines={all} step={p.step} showTr={showTr} /></div>
       {stages.length ? <Counter key={dua.id} dua={dua} stages={stages} onDone={finish} />
-        : <button className={'btn wide' + (doneToday ? '' : ' primary')} onClick={finish}>{doneToday ? '✓ Recited today' : '🤲 I recited it'}</button>}
+        : <button className={'btn wide' + (doneToday ? '' : ' primary')} onClick={finish}>{doneToday ? <><Icon name="check" /> Recited today</> : 'I recited it'}</button>}
       {dua.src && <p className="small muted">Source: {dua.src}</p>}
     </article>
   )
@@ -77,7 +78,7 @@ function Counter({ dua, stages, onDone }: { dua: Dua; stages: { line: number; n:
       <div className="counter-stage small muted">{done ? 'Complete' : stages.length > 1 ? `Phrase ${k + 1} of ${stages.length}` : 'Tap for each repetition'}</div>
       {!done && <div className="counter-label ar" lang="ar" dir="rtl">{label}</div>}
       <button className={'bead' + (done ? ' done' : '')} onClick={tap} aria-label={done ? 'Complete' : `Count: ${n} of ${st.n}`}>
-        <span className="bead-n">{done ? '✓' : n}</span><span className="bead-of">{done ? '' : `of ${st.n}`}</span>
+        <span className="bead-n">{done ? <Icon name="check" /> : n}</span><span className="bead-of">{done ? '' : `of ${st.n}`}</span>
       </button>
       <div className="counter-dots" aria-hidden>{stages.map((_, i) => <i key={i} className={i < k ? 'on' : i === k ? 'cur' : ''} />)}</div>
       <button className="link small" onClick={() => { setK(0); setN(0) }}>Reset</button>

@@ -17,8 +17,10 @@ import Profile from './pages/Profile'
 import RootPage from './pages/RootPage'
 import Run from './pages/Run'
 import Words from './pages/Words'
+import { Icon } from './components/Icon'
+import { hideSplash } from './lib/splash'
 
-const Icon = ({ d }: { d: string }) => <svg className="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden><path fill="currentColor" d={d} /></svg>
+const TabIcon = ({ d }: { d: string }) => <svg className="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden><path fill="currentColor" d={d} /></svg>
 const ICONS = {
   learn: 'M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-7 9.2v4L12 20l7-3.8v-4L12 16l-7-3.8z',
   duas: 'M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1L12 3z',
@@ -49,20 +51,21 @@ export default function App() {
       setData(data)
     }, () => setErr(true))
   }, [tries])
+  useEffect(() => { if (data || err) hideSplash() }, [data, err])
 
   return (
     <>
       <ScrollToTop />
       {!focus && <header className="top">
-        <Link to="/" className="brand" aria-label="Quran Arabic home"><span lang="ar" className="ar brand-ar">قُرْآن</span><span className="brand-en">Quran Arabic</span></Link>
+        <Link to="/" className="brand" aria-label="Quran Arabic home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width={32} height={32} /><span className="brand-en">Quran Arabic</span></Link>
         <div className="top-stats"><StreakFlame s={s} /><GoalRing s={s} /><LevelBadge s={s} />
-          <button className="icon-btn" onClick={() => { const m = !s.settings.muted; commit(x => { x.settings.muted = m }); if (m) stopAudio() }} aria-pressed={s.settings.muted} aria-label={s.settings.muted ? 'Turn sound on' : 'Mute'} title={s.settings.muted ? 'Sound off' : 'Sound on'}>{s.settings.muted ? '🔇' : '🔊'}</button>
+          <button className="icon-btn" onClick={() => { const m = !s.settings.muted; commit(x => { x.settings.muted = m }); if (m) stopAudio() }} aria-pressed={s.settings.muted} aria-label={s.settings.muted ? 'Turn sound on' : 'Mute'} title={s.settings.muted ? 'Sound off' : 'Sound on'}><Icon name={s.settings.muted ? 'soundOff' : 'soundOn'} size={22} /></button>
         </div>
         <nav className="tabs" aria-label="Main">
-          <NavLink to="/" end><Icon d={ICONS.learn} /><span>Learn</span></NavLink>
-          <NavLink to="/duas" className={({ isActive }) => isActive || pathname.startsWith('/dua/') ? 'active' : ''}><Icon d={ICONS.duas} /><span>Duas</span></NavLink>
-          <NavLink to="/words"><Icon d={ICONS.words} /><span>Words</span></NavLink>
-          <NavLink to="/me"><Icon d={ICONS.me} /><span>Profile</span></NavLink>
+          <NavLink to="/" end><TabIcon d={ICONS.learn} /><span>Learn</span></NavLink>
+          <NavLink to="/duas" className={({ isActive }) => isActive || pathname.startsWith('/dua/') ? 'active' : ''}><TabIcon d={ICONS.duas} /><span>Duas</span></NavLink>
+          <NavLink to="/words"><TabIcon d={ICONS.words} /><span>Words</span></NavLink>
+          <NavLink to="/me"><TabIcon d={ICONS.me} /><span>Profile</span></NavLink>
         </nav>
       </header>}
       <main className={focus ? 'focus' : ''}>
@@ -88,7 +91,7 @@ export default function App() {
             </DataCtx.Provider>
           )}
       </main>
-      {!focus && pathname !== '/' && <footer className="foot">Quran words, prayers &amp; dhikr · <Link to="/alphabet">Alphabet</Link> · <Link to="/credits">About &amp; credits</Link></footer>}
+      {!focus && <footer className="foot">Quran words, prayers &amp; dhikr · <Link to="/alphabet">Alphabet</Link> · <Link to="/credits">About &amp; credits</Link></footer>}
       <Toasts />
     </>
   )

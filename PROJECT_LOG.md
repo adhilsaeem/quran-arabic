@@ -12,8 +12,9 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
 | Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan. 59 texts in the library, with a tasbih counter |
 | Review | Spaced repetition built into every lesson (due words come back marked "Review"). No separate Review tab |
-| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list. The unit map is a 4-across snake that fits on one phone screen, no scrolling |
-| Lesson screens | Fit the screen on iPhone 13 and iPhone SE (checked with Playwright). New-word cards: swipe across the verse box (or tap the dots) for more verses |
+| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list; the winding path scrolls |
+| Lesson screens | Fit the screen on iPhone 13 and iPhone SE (checked with Playwright). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
+| Look | Own logo (eight-point star + open book), launch splash with the name, own line-icon set (`src/components/Icon.tsx`); no emoji in the interface |
 | Letters course | 9 optional lessons, shown as an extra unit for people who can't read Arabic yet |
 | Gamification | XP, levels, daily goal, streaks + freezes, combos, 17 achievements |
 | Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in a lesson turns recitation and listening exercises off for that lesson only; effect sounds stay on. Global mute in the header |
@@ -22,6 +23,12 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Tests | 27 vitest tests (game rules, exercises, course order, review in lessons, progress migration) |
 
 ## History
+
+### 2026-12-10 · `HASH` Own logo, launch splash, icons instead of emoji, calmer word card
+- **Learn page layout reverted** to the winding path (the fit-to-screen request was about lesson screens).
+- **Logo and splash.** New logo (gold eight-point star around an open book on teal) for favicon, header and home-screen icons (PNGs re-rendered). Opening the app shows a teal launch screen with the logo and "Quran Arabic" until the course has loaded (at least ~1 s when opened from the home screen); manifest background is teal to match.
+- **No more emoji.** A small set of custom line icons (`src/components/Icon.tsx`) replaces emoji in the header, lesson bar, path nodes, crowns, achievements (now gold medallions), toasts, end screen (a medal badge), dua sections, onboarding and Profile. Labels were shortened ("Review", "Once more", "Can't listen now?").
+- **Word card.** Picture centered on top only when the word has a real picture; "New" is a corner tag; chips are icon + number ("475×", root). The verse carousel has no "swipe" text: dots sit inside the verse box, appear briefly at first and while swiping, then fade out.
 
 ### 2026-12-10 · `fca4995` Everything fits on one screen; swipe through verses
 - **Learn page fits the screen.** The unit map is a compact snake grid (4 per row, node size set by screen height), the stats sit on one line, the Continue button is one line, and the footer is hidden on this page. The alphabet chart link moved to Profile.

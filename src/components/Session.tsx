@@ -4,6 +4,7 @@ import { isGraded, isReview, itemWords, type Item } from '../lib/exercises'
 import type { SessionResult } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { Ar } from './bits'
+import { Icon } from './Icon'
 import Build from './ex/Build'
 import Choice from './ex/Choice'
 import Match from './ex/Match'
@@ -84,21 +85,21 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
   return (
     <div className="session">
       <div className="session-top">
-        <button className="icon-btn" aria-label="Quit lesson" onClick={() => (i < 3 || confirm('Quit this lesson? Your progress in it will be lost.')) && onQuit()}>✕</button>
+        <button className="icon-btn" aria-label="Quit lesson" onClick={() => (i < 3 || confirm('Quit this lesson? Your progress in it will be lost.')) && onQuit()}><Icon name="close" /></button>
         <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
-        <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 ? `🔥 ${combo}` : ''}</div>
+        <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 && <><Icon name="flame" /> {combo}</>}</div>
         {!muted && <button className={'icon-btn audio-toggle' + (quiet ? ' off' : '')} onClick={toggleAudio} aria-pressed={quiet}
           aria-label={quiet ? 'Turn audio back on for this lesson' : 'Turn audio off for this lesson'} title={quiet ? 'Audio is off for this lesson' : 'Audio on'}>
-          <HeadphonesIcon />{quiet && <i className="slash" aria-hidden />}
+          <Icon name="headphones" size={24} />{quiet && <i className="slash" aria-hidden />}
         </button>}
       </div>
       {i === 0 && !quiet && !muted && <div className="listen-offer">
-        <span>🎧 Can't listen right now?</span>
-        <button className="link" onClick={audioOff}>Turn audio off for this lesson</button>
+        <Icon name="headphones" /><span>Can't listen now?</span>
+        <button className="link" onClick={audioOff}>Audio off for this lesson</button>
       </div>}
       {flash && <div className="combo-flash" role="status">{flash}</div>}
-      {e.retry && result === null && <div className="retry-badge">Let's try this one again</div>}
-      {!e.retry && isReview(e.item) && result === null && <div className="retry-badge review-badge">🍂 Review: a word you learned before</div>}
+      {e.retry && result === null && <div className="retry-badge"><Icon name="refresh" /> Once more</div>}
+      {!e.retry && isReview(e.item) && result === null && <div className="retry-badge review-badge" title="A word you learned before"><Icon name="refresh" /> Review</div>}
 
       <div className="session-body" key={e.key}>
         {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua') && <Teach item={it} />}
@@ -107,7 +108,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
         {it.t === 'type' && <TypeIt item={it} onAnswer={onAnswer} />}
         {it.t === 'order' && <Order item={it} onAnswer={onAnswer} />}
-        {isListening(it) && result === null && <button className="link cant-listen" onClick={audioOff}>🎧 Can't listen now: audio off for this lesson</button>}
+        {isListening(it) && result === null && <button className="link cant-listen" onClick={audioOff}><Icon name="headphones" /> Can't listen now</button>}
       </div>
 
       <div className={'session-foot' + (result === true ? ' right' : result === false ? ' wrong' : '')} aria-live="polite">
@@ -124,7 +125,6 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
   )
 }
 
-const HeadphonesIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5a7 7 0 0 1 14 0h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z" /></svg>
 
 function CorrectAnswer({ item }: { item: Item }) {
   if (item.t === 'choice') {

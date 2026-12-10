@@ -1,3 +1,4 @@
+import type { IconName } from '../components/Icon'
 // Pure game rules: state shape, XP, levels, streaks, spaced repetition, achievements.
 // No browser APIs here, so it can be unit-tested; src/lib/store.ts persists it.
 
@@ -177,27 +178,27 @@ export function applySession(s: State, r: SessionResult, cov: (s: State) => numb
 }
 
 // ---- achievements
-export interface Achievement { id: string; icon: string; name: string; desc: string; test: (s: State, cov: number, r?: SessionResult) => boolean }
+export interface Achievement { id: string; icon: IconName; name: string; desc: string; test: (s: State, cov: number, r?: SessionResult) => boolean }
 const known = (s: State) => knownIds(s).length
 const lettersDone = (s: State) => Object.keys(s.lessons).filter(k => k.startsWith('a') && s.lessons[k].crowns > 0).length
 export const ACHIEVEMENTS: Achievement[] = [
-  { id: 'first', icon: '🌱', name: 'First step', desc: 'Finish your first lesson', test: s => s.stats.sessions >= 1 },
-  { id: 'perfect', icon: '💎', name: 'Flawless', desc: 'Finish a session without a mistake', test: s => s.stats.perfect >= 1 },
-  { id: 'combo10', icon: '⚡', name: 'On fire', desc: 'Get 10 right in a row', test: s => s.stats.bestCombo >= 10 },
-  { id: 'streak3', icon: '🔥', name: 'Warming up', desc: 'Reach a 3-day streak', test: s => s.streak.best >= 3 },
-  { id: 'streak7', icon: '📅', name: 'One week', desc: 'Reach a 7-day streak', test: s => s.streak.best >= 7 },
-  { id: 'streak30', icon: '🏅', name: 'Devoted', desc: 'Reach a 30-day streak', test: s => s.streak.best >= 30 },
-  { id: 'words50', icon: '📗', name: '50 words', desc: 'Learn 50 words', test: s => known(s) >= 50 },
-  { id: 'words200', icon: '📘', name: '200 words', desc: 'Learn 200 words', test: s => known(s) >= 200 },
-  { id: 'words500', icon: '📚', name: '500 words', desc: 'Learn 500 words', test: s => known(s) >= 500 },
-  { id: 'cov25', icon: '🌙', name: 'A quarter', desc: 'Know words making up 25% of the Quran', test: (_, c) => c >= 0.25 },
-  { id: 'cov50', icon: '🌓', name: 'Half way', desc: 'Know words making up 50% of the Quran', test: (_, c) => c >= 0.5 },
-  { id: 'cov75', icon: '🌕', name: 'Most of it', desc: 'Know words making up 75% of the Quran', test: (_, c) => c >= 0.75 },
-  { id: 'checkpoint', icon: '🏆', name: 'Checkpoint', desc: 'Pass a unit checkpoint', test: s => Object.entries(s.lessons).some(([k, l]) => k.endsWith('c') && l.crowns > 0) },
-  { id: 'crown3', icon: '👑', name: 'Mastery', desc: 'Get 3 crowns on a lesson', test: s => Object.values(s.lessons).some(l => l.crowns >= 3) },
-  { id: 'salah', icon: '🕌', name: 'Prayer by heart', desc: 'Finish the lessons on the words of the prayer', test: s => [1, 2, 3, 4, 5, 6, 7, 8].every(n => (s.lessons['d' + n]?.crowns ?? 0) > 0) },
-  { id: 'letters', icon: '✍️', name: 'Reader', desc: 'Finish the letters course', test: s => lettersDone(s) >= 9 },
-  { id: 'xp1000', icon: '⭐', name: '1,000 XP', desc: 'Earn 1,000 XP', test: s => s.xp >= 1000 },
+  { id: 'first', icon: 'sprout', name: 'First step', desc: 'Finish your first lesson', test: s => s.stats.sessions >= 1 },
+  { id: 'perfect', icon: 'gem', name: 'Flawless', desc: 'Finish a session without a mistake', test: s => s.stats.perfect >= 1 },
+  { id: 'combo10', icon: 'bolt', name: 'On fire', desc: 'Get 10 right in a row', test: s => s.stats.bestCombo >= 10 },
+  { id: 'streak3', icon: 'flame', name: 'Warming up', desc: 'Reach a 3-day streak', test: s => s.streak.best >= 3 },
+  { id: 'streak7', icon: 'calendar', name: 'One week', desc: 'Reach a 7-day streak', test: s => s.streak.best >= 7 },
+  { id: 'streak30', icon: 'medal', name: 'Devoted', desc: 'Reach a 30-day streak', test: s => s.streak.best >= 30 },
+  { id: 'words50', icon: 'book', name: '50 words', desc: 'Learn 50 words', test: s => known(s) >= 50 },
+  { id: 'words200', icon: 'book', name: '200 words', desc: 'Learn 200 words', test: s => known(s) >= 200 },
+  { id: 'words500', icon: 'books', name: '500 words', desc: 'Learn 500 words', test: s => known(s) >= 500 },
+  { id: 'cov25', icon: 'moon', name: 'A quarter', desc: 'Know words making up 25% of the Quran', test: (_, c) => c >= 0.25 },
+  { id: 'cov50', icon: 'moonHalf', name: 'Half way', desc: 'Know words making up 50% of the Quran', test: (_, c) => c >= 0.5 },
+  { id: 'cov75', icon: 'moonFull', name: 'Most of it', desc: 'Know words making up 75% of the Quran', test: (_, c) => c >= 0.75 },
+  { id: 'checkpoint', icon: 'trophy', name: 'Checkpoint', desc: 'Pass a unit checkpoint', test: s => Object.entries(s.lessons).some(([k, l]) => k.endsWith('c') && l.crowns > 0) },
+  { id: 'crown3', icon: 'crown', name: 'Mastery', desc: 'Get 3 crowns on a lesson', test: s => Object.values(s.lessons).some(l => l.crowns >= 3) },
+  { id: 'salah', icon: 'mosque', name: 'Prayer by heart', desc: 'Finish the lessons on the words of the prayer', test: s => [1, 2, 3, 4, 5, 6, 7, 8].every(n => (s.lessons['d' + n]?.crowns ?? 0) > 0) },
+  { id: 'letters', icon: 'pen', name: 'Reader', desc: 'Finish the letters course', test: s => lettersDone(s) >= 9 },
+  { id: 'xp1000', icon: 'starFill', name: '1,000 XP', desc: 'Earn 1,000 XP', test: s => s.xp >= 1000 },
 ]
 export function checkAchievements(s: State, cov: number, now = Date.now(), r?: SessionResult) {
   const got: string[] = []

@@ -10,6 +10,7 @@ import { buildLesson, buildReview, buildTest, itemWords, type Item } from '../li
 import { ACHIEVEMENTS, applySession, dueIds, weakIds, type SessionReward } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { commitWith, getState } from '../lib/store'
+import { Icon } from '../components/Icon'
 
 type Mode = 'lesson' | 'practice' | 'test'
 
@@ -47,10 +48,10 @@ export default function Run({ mode }: { mode: Mode }) {
 
   if (mode === 'lesson' && !entry) return <Missing what="Lesson" />
   if (mode === 'test' && !unit) return <Missing what="Unit" />
-  if (locked) return <div className="center-page"><div className="end-emoji">🔒</div><h1>This lesson is locked</h1><p className="muted">Finish the lessons before it first, or take the unit's test-out from the Learn page.</p><Link className="btn primary" to="/">Back to Learn</Link></div>
+  if (locked) return <div className="center-page"><div className="end-badge locked" aria-hidden><Icon name="lock" /></div><h1>This lesson is locked</h1><p className="muted">Finish the lessons before it first, or take the unit's test-out from the Learn page.</p><Link className="btn primary" to="/">Back to Learn</Link></div>
   if (err) return <div className="center-page"><h1>Couldn't load this session</h1><p className="muted">Check your connection and try again.</p><button className="btn primary" onClick={() => setRound(r => r + 1)}>Retry</button></div>
   if (!items) return <div className="center-page"><Spinner label="Preparing your session…" /></div>
-  if (!items.length) return <div className="center-page"><div className="end-emoji">🌿</div><h1>Nothing to practise yet</h1><p className="muted">Finish a lesson first, then come back to review its words.</p><Link className="btn primary" to="/">Start learning</Link></div>
+  if (!items.length) return <div className="center-page"><div className="end-badge" aria-hidden><Icon name="sprout" /></div><h1>Nothing to practise yet</h1><p className="muted">Finish a lesson first, then come back to review its words.</p><Link className="btn primary" to="/">Start learning</Link></div>
 
   const finish = (out: Outcome) => {
     const passLessons = mode === 'test' && unit ? d.units.filter(u => u.id <= unit.id).flatMap(u => u.lessons.map(l => l.id)) : undefined

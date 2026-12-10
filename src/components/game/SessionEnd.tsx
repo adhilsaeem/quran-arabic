@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ACHIEVEMENTS, liveStreak, type SessionReward } from '../../lib/game'
 import { getState } from '../../lib/store'
+import { Icon } from '../Icon'
 import Confetti from './Confetti'
 
 function useCountUp(to: number, ms = 900) {
@@ -28,7 +29,7 @@ export default function SessionEnd({ reward, refreshed = 0, ms, bestCombo, onNex
   return (
     <div className="session-end">
       {ok && <Confetti />}
-      <div className="end-emoji" aria-hidden>{perfect ? '💎' : ok ? '🎉' : '💪'}</div>
+      <div className={'end-badge' + (perfect ? ' perfect' : ok ? '' : ' retry')} aria-hidden><Icon name={perfect ? 'gem' : ok ? 'starFill' : 'sprout'} /></div>
       <h1>{perfect ? 'Perfect!' : practice ? 'Practice complete!' : reward.passed ? 'Lesson complete!' : 'Almost there'}</h1>
       {!ok && <p className="muted">Score 60% or more to unlock the next lesson. Your mistakes are saved for review.</p>}
       <div className="end-stats">
@@ -39,12 +40,12 @@ export default function SessionEnd({ reward, refreshed = 0, ms, bestCombo, onNex
       </div>
       {(reward.comboBonus > 0 || perfect) && <p className="small muted">Includes {[reward.comboBonus && `+${reward.comboBonus} combo bonus`, perfect && '+20 perfect bonus'].filter(Boolean).join(' and ')}</p>}
       {gain > 0 && <div className="coverage-gain">
-        <span aria-hidden>📖</span> Words you've learned now make up <b>{pct(reward.coverageAfter)}</b> of the Quran <span className="up">+{pct(gain)}</span>
+        <Icon name="book" /> Words you've learned now make up <b>{pct(reward.coverageAfter)}</b> of the Quran <span className="up">+{pct(gain)}</span>
       </div>}
-      {refreshed > 0 && <div className="coverage-gain"><span aria-hidden>🍂</span> {refreshed} word{refreshed > 1 ? 's' : ''} you were starting to forget, refreshed</div>}
-      {reward.streakUp && <div className="streak-up"><span className="big-flame" aria-hidden>🔥</span><div><b>{liveStreak(s)}-day streak!</b><div className="small">Daily goal reached. See you tomorrow.</div></div></div>}
+      {refreshed > 0 && <div className="coverage-gain"><Icon name="refresh" /> {refreshed} word{refreshed > 1 ? 's' : ''} you were starting to forget, refreshed</div>}
+      {reward.streakUp && <div className="streak-up"><span className="big-flame" aria-hidden><Icon name="flame" /></span><div><b>{liveStreak(s)}-day streak!</b><div className="small">Daily goal reached. See you tomorrow.</div></div></div>}
       {reward.newAchievements.length > 0 && <div className="new-ach">
-        {reward.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id)!; return <div key={id} className="ach got"><span className="ach-icon">{a.icon}</span><b>{a.name}</b><span className="small">{a.desc}</span></div> })}
+        {reward.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id)!; return <div key={id} className="ach got"><span className="ach-icon"><Icon name={a.icon} /></span><b>{a.name}</b><span className="small">{a.desc}</span></div> })}
       </div>}
       <div className="row center end-actions">
         {onRetry && <button className="btn" onClick={onRetry}>{ok ? 'Practise again' : 'Try again'}</button>}

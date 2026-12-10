@@ -4,6 +4,7 @@ import { gloss } from '../../lib/data'
 import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar, Speak } from '../bits'
+import { Icon } from '../Icon'
 
 type BuildItem = Extract<Item, { t: 'build' }>
 
@@ -31,7 +32,7 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
         ))}
       </div>
       {!checked && <div className="row center nomargin">
-        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))}>⌫ Undo</button>
+        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))} aria-label="Undo"><Icon name="undo" size={22} /></button>
         <button className="btn primary" disabled={!used.length} onClick={check}>Check</button>
       </div>}
     </div>

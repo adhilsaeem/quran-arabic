@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Ar } from '../components/bits'
 import { commit } from '../lib/store'
+import { Icon } from '../components/Icon'
 
 const GOALS = [{ xp: 20, name: 'Casual', min: '3 min a day' }, { xp: 50, name: 'Regular', min: '7 min a day' }, { xp: 100, name: 'Serious', min: '15 min a day' }]
 
@@ -24,8 +25,8 @@ export default function Onboarding() {
       {step === 1 && <>
         <h1>Can you read Arabic letters?</h1>
         <div className="choice-cards">
-          <button className="choice-card" onClick={() => { setReads(true); setStep(2) }}><span className="cc-icon">📖</span><b>Yes, I can read</b><span className="small muted">Start with vocabulary</span></button>
-          <button className="choice-card" onClick={() => { setReads(false); setStep(2) }}><span className="cc-icon">✍️</span><b>Not yet</b><span className="small muted">Start with a short letters course</span></button>
+          <button className="choice-card" onClick={() => { setReads(true); setStep(2) }}><span className="cc-icon"><Icon name="book" /></span><b>Yes, I can read</b><span className="small muted">Start with vocabulary</span></button>
+          <button className="choice-card" onClick={() => { setReads(false); setStep(2) }}><span className="cc-icon"><Icon name="pen" /></span><b>Not yet</b><span className="small muted">Start with a short letters course</span></button>
         </div>
       </>}
       {step === 2 && <>
