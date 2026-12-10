@@ -22,7 +22,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `COMMIT` One course, review inside lessons, one unit at a time
+### 2026-12-10 · `78f9ecb` One course, review inside lessons, one unit at a time
 - **One course.** Quran words and prayer/dua lessons are now one path (`scripts/build-curriculum.mjs` reads `duas.json`). A dua word that is also a Quran word is one word: its progress is kept on the Quran word (`d.canon()`), so it is reviewed once and counts everywhere.
 - **Simple to hard.** Unit 1 is the most frequent plain nouns (pictured ones count 4× so they come first, one word per meaning), then little words, more nouns, first verbs, then the rest by frequency with root families.
 - **Review is built in.** Each lesson mixes in up to 4 due words (3 in prayer lessons and checkpoints), most overdue first, after the first teaching cards, tagged "🍂 Review". The Review tab and the "words fading" card are gone; the word-strength chart moved to Profile. The end screen says how many fading words were refreshed.
