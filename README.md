@@ -25,4 +25,6 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `src/components/Session.tsx`: plays a session. The exercise types live in `src/components/ex/`.
 - `src/pages/Home.tsx`: the course path. `Run.tsx` runs lessons, practice and tests.
 
+See `PROJECT_LOG.md` for history, known issues and next steps.
+
 Pushing to `main` runs the tests and deploys to GitHub Pages (`.github/workflows/deploy.yml`).
