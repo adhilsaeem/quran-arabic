@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-import { playWord } from '../../lib/audio'
 import type { Item } from '../../lib/exercises'
-import { speak } from '../../lib/sound'
 import { Ar, Illustration, SayIt, Speak } from '../bits'
 
 type ChoiceItem = Extract<Item, { t: 'choice' }>
@@ -10,19 +8,10 @@ export default function Choice({ item, onAnswer, active = true }: { item: Choice
   const [picked, setPicked] = useState<string | null>(null)
   const w = item.word
 
-  // listening exercises play straight away
-  useEffect(() => {
-    if (!active) return
-    if (item.kind === 'listen' && item.audio) playWord(item.audio)
-    if (item.kind === 'hear-letter' && item.tts) speak(item.tts)
-  }, [item, active])
-
   const answer = (id: string) => {
     if (picked !== null) return
     setPicked(id)
     onAnswer(id === item.answer)
-    // after the right/wrong chime, so they don't overlap
-    if (w?.hasAudio && item.kind !== 'listen') setTimeout(() => playWord(w.id), 450)
   }
 
   // keys 1-4 pick an option
@@ -41,7 +30,7 @@ export default function Choice({ item, onAnswer, active = true }: { item: Choice
       <h2 className="prompt">{item.prompt}</h2>
       <div className="stimulus">
         {item.img && <Illustration word={item.img} size={120} />}
-        {item.kind === 'listen' && w && <Speak word={w} big label="Play the word again" />}
+        {item.kind === 'listen' && w && <Speak word={w} big label="Play the word" />}
         {item.kind === 'hear-letter' && item.tts && <SayIt text={item.tts} big />}
         {item.ar && <div className="headword"><Ar className="big">{item.ar}</Ar>
           {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar, hasAudio: true }} big />}

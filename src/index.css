@@ -97,21 +97,21 @@ main.focus { max-width:640px; padding:0 16px }
 .strength { display:inline-flex; gap:2px; vertical-align:middle } .strength i { width:5px; height:12px; border-radius:2px; background:var(--line) } .strength i.on { background:var(--brand) }
 
 /* ---------- home: one Play button ---------- */
-.home { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px }
+.home { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; min-height:calc(100dvh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) }
 .level-card { width:100%; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; display:flex; flex-direction:column; gap:8px }
 .lv-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px } .lv-row b { font-size:20px }
-.play-btn-big { margin-top:clamp(8px, 5dvh, 48px); width:clamp(112px, 17dvh, 148px); height:clamp(112px, 17dvh, 148px); border-radius:50%; display:grid; place-items:center; font-size:64px; color:#fff; text-decoration:none;
-  background:radial-gradient(circle at 35% 30%,#2dd4bf,var(--brand) 60%,var(--brand-deep)); box-shadow:0 8px 0 var(--brand-deep), 0 0 0 12px var(--brand-soft); animation:breathe 2.4s ease-in-out infinite; transition:transform .1s }
-.play-btn-big .icon { margin-left:8px }
-.play-btn-big:active { transform:translateY(6px); box-shadow:0 2px 0 var(--brand-deep), 0 0 0 12px var(--brand-soft) }
-@keyframes breathe { 50% { box-shadow:0 8px 0 var(--brand-deep), 0 0 0 20px color-mix(in srgb,var(--brand-soft) 60%,transparent) } }
+.play-dock { margin-top:auto; width:100%; display:flex; flex-direction:column; align-items:center; gap:10px; padding-top:16px }
+.play-btn-big { width:100%; min-height:64px; border-radius:20px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:21px; font-weight:800; color:#fff; text-decoration:none;
+  background:linear-gradient(180deg,#14b8a6,var(--brand)); box-shadow:0 6px 0 var(--brand-deep); animation:breathe 2.4s ease-in-out infinite; transition:transform .1s }
+.play-btn-big .icon { width:26px; height:26px }
+.play-btn-big:active { transform:translateY(5px); box-shadow:0 1px 0 var(--brand-deep); animation:none }
+@keyframes breathe { 50% { box-shadow:0 6px 0 var(--brand-deep), 0 0 0 6px var(--brand-soft) } }
 @media (prefers-reduced-motion:reduce) { .play-btn-big { animation:none } }
-.play-label { font-weight:800; font-size:20px; margin-top:2px }
 .up-next .ar { font-size:20px }
-.home-stats { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; margin-top:clamp(8px, 3dvh, 32px) }
+.home-stats { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; margin-top:4px }
 .hs { display:inline-flex; align-items:center; gap:6px } .hs .goal-ring { width:28px; height:28px }
 @keyframes bob { 50% { transform:translateY(-4px) } }
-@media (max-height:700px) { .home { gap:8px; padding-top:0 } .level-card { padding:10px 14px; gap:6px } .play-btn-big { margin-top:4px; width:96px; height:96px; font-size:52px } .play-label { font-size:18px } .home-stats { margin-top:4px; gap:6px 12px } }
+@media (max-height:700px) { .home { gap:10px; padding-top:0 } .level-card { padding:10px 14px; gap:6px } .play-dock { padding-top:8px } }
 
 /* ---------- session ---------- */
 .session { min-height:100dvh; display:flex; flex-direction:column }

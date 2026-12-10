@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { playWord } from '../../lib/audio'
 import { latin, translit } from '../../lib/data'
 import type { Item } from '../../lib/exercises'
 import { Ar, Speak } from '../bits'
@@ -18,7 +17,7 @@ export default function TypeIt({ item, onAnswer }: { item: TypeItem; onAnswer: (
   const check = () => {
     if (checked !== null || !v.trim()) return
     const ok = typedOk(v, translit(item.word))
-    setChecked(ok); onAnswer(ok); setTimeout(() => playWord(item.wid), 450)
+    setChecked(ok); onAnswer(ok)
   }
   return (
     <div className="ex">

@@ -27,18 +27,20 @@ export default function Home() {
         <div className="lv-row small muted"><span>{lv.words.toLocaleString()} word{lv.words === 1 ? '' : 's'}</span><span>{(lv.next - lv.words).toLocaleString()} to level {lv.level + 1}</span></div>
       </section>
 
-      <Link to="/play" className="play-btn-big" aria-label={s.stats.sessions ? 'Keep going' : 'Play'}>
-        <Icon name="play" />
-      </Link>
-      <div className="play-label">{s.stats.sessions ? 'Keep going' : 'Start'}</div>
-      {upNext && <div className="up-next small muted">Next: {upNext}</div>}
-
       <div className="home-stats">
         <span className="hs"><Icon name="flame" className="i-flame" /> <b>{liveStreak(s)}</b> day{liveStreak(s) === 1 ? '' : 's'}</span>
         <span className="hs"><GoalRing s={s} size={28} /> <b>{todayXp(s)}/{s.goal}</b> XP</span>
         <span className="hs"><Icon name="book" /> <b>{pct(d.cov(s))}</b> Quran</span>
       </div>
       {due > 0 && <p className="small muted center"><Icon name="refresh" /> {due} word{due > 1 ? 's' : ''} to review, mixed into your next sets</p>}
+
+      {/* bottom of the screen, in the thumb's easy reach */}
+      <div className="play-dock">
+        {upNext && <div className="up-next small muted">Next: {upNext}</div>}
+        <Link to="/play" className="play-btn-big">
+          <Icon name="play" /> {s.stats.sessions ? 'Keep going' : 'Start'}
+        </Link>
+      </div>
     </div>
   )
 }

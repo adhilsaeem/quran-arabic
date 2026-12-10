@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { playWord } from '../../lib/audio'
 import { shuffle, type Item, type Opt } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar } from '../bits'
@@ -16,7 +15,6 @@ export default function Match({ item, onAnswer }: { item: MatchItem; onAnswer: (
 
   const tap = (side: 'l' | 'r', o: Opt) => {
     if (done.has(o.id) || done.size === item.pairs.length) return
-    if (side === 'l' && item.wids.length) playWord(Number(o.id))
     if (!sel || sel.side === side) { setSel({ side, id: o.id }); feedback('tap'); return }
     if (sel.id === o.id) {
       const next = new Set(done).add(o.id)

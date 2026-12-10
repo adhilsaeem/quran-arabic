@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { playWord } from '../../lib/audio'
 import { gloss } from '../../lib/data'
 import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
@@ -15,7 +14,7 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
   const built = used.map(i => item.tiles[i]).join('')
   const check = () => {
     if (checked || !used.length) return
-    setChecked(true); onAnswer(built === item.answer); setTimeout(() => playWord(item.wid), 450)
+    setChecked(true); onAnswer(built === item.answer)
   }
   return (
     <div className="ex">
