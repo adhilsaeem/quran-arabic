@@ -23,7 +23,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` Everything fits on one screen; swipe through verses
+### 2026-12-10 · `fca4995` Everything fits on one screen; swipe through verses
 - **Learn page fits the screen.** The unit map is a compact snake grid (4 per row, node size set by screen height), the stats sit on one line, the Continue button is one line, and the footer is hidden on this page. The alphabet chart link moved to Profile.
 - **New-word card fits the screen.** A picture (if the word has one) sits beside the word instead of above it; the calligraphy tile that only repeated the word is gone from this card. The tags are on one short line, and the verse text is smaller on short screens.
 - **Swipe for verses.** "Show another verse" is replaced by a swipe carousel (CSS scroll-snap) with dots and arrow keys; verses load only when near.
