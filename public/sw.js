@@ -1,6 +1,7 @@
 // Offline support: precache the shell + data index, cache everything else as it is used.
-const VERSION = 'v1'
-const STATIC = `static-${VERSION}`, MEDIA = `media-${VERSION}`
+const VERSION = '__BUILD__' // replaced with a build id by vite.config.ts
+// audio shards rarely change, so their cache survives app updates
+const STATIC = `static-${VERSION}`, MEDIA = 'media-v1'
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'data/words.json', 'data/roots.json', 'data/curriculum.json', 'sprite/audio.json', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2']
 // Precache the shell plus the hashed JS/CSS that index.html references (so the very first visit also works offline).
 const precache = async () => {
@@ -12,7 +13,7 @@ const precache = async () => {
 }
 self.addEventListener('install', e => { e.waitUntil(precache().then(() => self.skipWaiting())) })
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.endsWith(VERSION)).map(k => caches.delete(k)))).then(() => self.clients.claim()))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== STATIC && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim()))
 })
 const cacheFirst = async (req, name) => {
   const c = await caches.open(name), hit = await c.match(req, { ignoreVary: true })

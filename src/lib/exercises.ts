@@ -1,0 +1,224 @@
+// Builds the sequence of teaching cards and exercises for a session.
+import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
+import type { Data } from './DataContext'
+import type { State } from './game'
+import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
+import { canSpeak } from './sound'
+
+export interface Opt { id: string; ar?: string; text?: string }
+export interface VerseGap { words: string[]; blank: number; t: string; ref: string }
+export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter'
+export type Item =
+  | { t: 'word'; word: Word }
+  | { t: 'letter'; letter: Letter }
+  | { t: 'note'; title: string; body: string; ar?: string[] }
+  | { t: 'choice'; kind: ChoiceKind; wid?: number; word?: Word; prompt: string; ar?: string; text?: string; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
+  | { t: 'match'; prompt: string; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
+  | { t: 'build'; wid: number; word: Word; tiles: string[]; answer: string }
+  | { t: 'type'; wid: number; word: Word }
+
+export const isGraded = (i: Item) => i.t === 'choice' || i.t === 'match' || i.t === 'build' || i.t === 'type'
+export const itemWords = (i: Item): number[] =>
+  i.t === 'match' ? i.wids : (i.t === 'choice' || i.t === 'build' || i.t === 'type') && i.wid ? [i.wid] : []
+
+// ---- helpers
+export const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
+const gk = (w: Word) => gloss(w).toLowerCase()
+
+/** Up to n distractor words: same part of speech first, never the same spelling or the same meaning as the answer or each other. */
+export function distractors(word: Word, near: Word[], pool: Word[], n = 3) {
+  const out: Word[] = []
+  const forms = new Set([bare(word.form)]), meanings = new Set([gk(word)])
+  const take = (cands: Word[]) => {
+    for (const w of cands) {
+      if (out.length >= n) return
+      if (w.id === word.id || forms.has(bare(w.form)) || meanings.has(gk(w))) continue
+      out.push(w); forms.add(bare(w.form)); meanings.add(gk(w))
+    }
+  }
+  take(shuffle(near).slice(0, 2))
+  take(shuffle(pool.filter(w => w.pos === word.pos)).slice(0, 40))
+  take(shuffle(pool).slice(0, 40))
+  return out
+}
+
+const opt = (w: Word, side: 'ar' | 'en'): Opt => side === 'ar' ? { id: String(w.id), ar: w.form } : { id: String(w.id), text: gloss(w) }
+
+function choice(kind: ChoiceKind, word: Word, near: Word[], pool: Word[], verse?: VerseGap): Item {
+  const others = distractors(word, near, pool)
+  const side = kind === 'meaning' ? 'en' : 'ar'
+  const options = shuffle([word, ...others]).map(w => opt(w, side))
+  const base = { t: 'choice' as const, kind, wid: word.id, word, options, answer: String(word.id) }
+  switch (kind) {
+    case 'meaning': return { ...base, prompt: 'What does this mean?', ar: word.form, audio: word.id }
+    case 'reverse': return { ...base, prompt: 'Which word means…', text: gloss(word) }
+    case 'picture': return { ...base, prompt: 'Which word is this?', img: word }
+    case 'listen': return { ...base, prompt: 'Tap the word you hear', audio: word.id }
+    case 'gap': return { ...base, prompt: 'Complete the verse', verse }
+    default: return { ...base, prompt: '' }
+  }
+}
+
+function build(word: Word): Item | null {
+  const letters = [...bare(word.form)].filter(c => /[ء-ي]/.test(c))
+  if (letters.length < 2 || letters.length > 7) return null
+  const decoys = shuffle(letters.flatMap(c => lookalikesOf(c))).filter(c => !letters.includes(c)).slice(0, 2)
+  return { t: 'build', wid: word.id, word, tiles: shuffle([...letters, ...decoys]), answer: letters.join('') }
+}
+
+async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null> {
+  for (const ref of word.ex.slice(0, 3)) {
+    try {
+      const v = await loadVerse(ref)
+      if (!v || v.w.length > 14) continue
+      const blank = v.w.findIndex(x => x[1] === word.id)
+      if (blank < 0) continue
+      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref })
+    } catch { return null }
+  }
+  return null
+}
+
+type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'
+/** One exercise of the requested kind, falling back to a simpler kind when the word does not suit it. */
+async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promise<Item> {
+  if (kind === 'easy') kind = w.img && Math.random() < 0.5 ? 'picture' : pick(['meaning', 'meaning', 'listen'] as const)
+  if (kind === 'picture' && !w.img) kind = 'meaning'
+  if (kind === 'listen' && !w.hasAudio) kind = 'reverse'
+  if (kind === 'gap') return (await gap(w, near, pool)) ?? choice('reverse', w, near, pool)
+  if (kind === 'build') return build(w) ?? choice('reverse', w, near, pool)
+  if (kind === 'type') return w.tr.length <= 14 ? { t: 'type', wid: w.id, word: w } : choice('reverse', w, near, pool)
+  return choice(kind, w, near, pool)
+}
+
+function match(ws: Word[]): Item {
+  const five = shuffle(ws).slice(0, 5)
+  return { t: 'match', prompt: 'Match the pairs', wids: five.map(w => w.id), pairs: five.map(w => ({ id: String(w.id), left: { id: String(w.id), ar: w.form }, right: { id: String(w.id), text: gloss(w) } })) }
+}
+
+/** Harder kinds as a lesson is replayed for more crowns. */
+const MIX: Kind[][] = [
+  ['easy', 'reverse', 'listen'],
+  ['reverse', 'listen', 'gap', 'build'],
+  ['build', 'gap', 'reverse', 'type'],
+  ['type', 'gap', 'build', 'listen'],
+]
+const byBox = (box: number): Kind[] => MIX[Math.min(3, Math.floor(box / 1.5))]
+
+export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
+  if (lesson.kind === 'letters') return buildLetters(d, lesson.id)
+  const ws = lesson.words.map(id => d.byId.get(id)!).filter(Boolean)
+  const rev = lesson.review.map(id => d.byId.get(id)!).filter(Boolean)
+  const crowns = s.lessons[lesson.id]?.crowns ?? 0
+  const items: Item[] = []
+  if (lesson.kind === 'checkpoint') {
+    const sample = shuffle(ws).slice(0, 14)
+    for (const [i, w] of sample.entries()) items.push(await exercise(pick(MIX[Math.min(3, 1 + Math.floor(i / 5))]), w, ws, d.pool))
+    items.splice(5, 0, match(ws))
+    return items
+  }
+  if (crowns === 0) {
+    // teach in pairs: card, card, a quick check on each
+    for (let i = 0; i < ws.length; i += 2) {
+      const pair = ws.slice(i, i + 2)
+      pair.forEach(w => items.push({ t: 'word', word: w }))
+      for (const w of pair) items.push(await exercise(i ? 'easy' : 'meaning', w, ws, d.pool))
+    }
+    items.push(match(ws))
+    for (const [i, w] of shuffle(ws).slice(0, 4).entries()) items.push(await exercise((['reverse', 'listen', 'gap', 'build'] as Kind[])[i], w, ws, d.pool))
+  } else {
+    const mix = MIX[Math.min(3, crowns)]
+    for (const [i, w] of shuffle(ws).entries()) items.push(await exercise(mix[i % mix.length], w, ws, d.pool))
+    items.splice(3, 0, match(ws))
+  }
+  for (const w of rev) items.push(await exercise(byBox(s.cards[w.id]?.box ?? 0)[0], w, ws, d.pool))
+  return items
+}
+
+/** Review: one exercise per word, harder the better it is known. */
+export async function buildReview(d: Data, s: State, ids: number[]): Promise<Item[]> {
+  const ws = ids.map(id => d.byId.get(id)!).filter(Boolean)
+  const items: Item[] = []
+  for (const w of ws) items.push(await exercise(pick(byBox(s.cards[w.id]?.box ?? 0)), w, ws, d.pool))
+  if (ws.length >= 5) items.splice(2, 0, match(ws))
+  return items
+}
+
+/** Placement test for a unit: words from that unit only, mid to hard. */
+export async function buildTest(d: Data, unitWords: number[]): Promise<Item[]> {
+  const ws = shuffle(unitWords.map(id => d.byId.get(id)!).filter(Boolean)).slice(0, 12)
+  const items: Item[] = []
+  for (const [i, w] of ws.entries()) items.push(await exercise((['reverse', 'meaning', 'listen', 'gap', 'build'] as Kind[])[i % 5], w, ws, d.pool))
+  return items
+}
+
+// ---- letters course
+const lopt = (l: Letter): Opt => ({ id: l.ch, ar: l.ch })
+const nopt = (l: Letter): Opt => ({ id: l.ch, text: l.name })
+function letterChoices(l: Letter, lessonLetters: Letter[], n = 3) {
+  const near = [...lookalikesOf(l.ch).map(c => letterOf.get(c)!), ...shuffle(lessonLetters)].filter(x => x.ch !== l.ch)
+  const others: Letter[] = []
+  for (const x of [...near, ...shuffle(LETTERS)]) if (x.ch !== l.ch && !others.includes(x) && others.length < n) others.push(x)
+  return shuffle([l, ...others])
+}
+function wordStartingWith(d: Data, ch: string) {
+  const ws = d.pool.slice(0, 600).filter(w => bare(w.form)[0] === ch && bare(w.form).length <= 6 && w.hasAudio)
+  return ws.length ? pick(ws.slice(0, 15)) : null
+}
+
+function buildLetters(d: Data, id: string): Item[] {
+  const ll = letterLesson.get(id)!
+  const ls = [...ll.letters].map(c => letterOf.get(c)!).filter(Boolean)
+  const items: Item[] = []
+  const speakable = canSpeak()
+  if (ll.kind === 'letters') {
+    for (let i = 0; i < ls.length; i += 2) {
+      const pair = ls.slice(i, i + 2)
+      pair.forEach(l => items.push({ t: 'letter', letter: l }))
+      for (const l of pair) items.push({ t: 'choice', kind: 'letter-name', prompt: 'What is this letter called?', ar: l.ch, tts: l.ch, options: letterChoices(l, ls).map(nopt), answer: l.ch })
+    }
+    for (const l of shuffle(ls)) {
+      items.push({ t: 'choice', kind: 'name-letter', prompt: `Which one is ${l.name}?`, text: l.hint, options: letterChoices(l, ls).map(lopt), answer: l.ch })
+      const w = wordStartingWith(d, l.ch)
+      if (w) items.push({ t: 'choice', kind: 'spot', prompt: 'Which letter does this word start with?', ar: w.form, audio: w.id, options: letterChoices(l, ls).map(lopt), answer: l.ch })
+      if (speakable) items.push({ t: 'choice', kind: 'hear-letter', prompt: 'Tap the letter you hear', tts: l.ch, options: letterChoices(l, ls).map(lopt), answer: l.ch })
+    }
+    items.push({ t: 'match', prompt: 'Match each letter to its name', wids: [], pairs: shuffle(ls).slice(0, 5).map(l => ({ id: l.ch, left: lopt(l), right: nopt(l) })) })
+  } else if (ll.kind === 'forms') {
+    items.push({ t: 'note', title: 'Letters join up', body: 'Arabic is joined-up writing. Most letters take a slightly different shape at the start, middle and end of a word, but the core shape and the dots stay the same.', ar: ['ب ← بـ ـبـ ـب', 'ع ← عـ ـعـ ـع'] })
+    items.push({ t: 'note', title: 'Six letters never join forward', body: 'ا د ذ ر ز و connect to the letter before them, but never to the letter after. The next letter starts fresh.', ar: ['دار', 'ورد'] })
+    for (const l of shuffle(ls).slice(0, 8)) {
+      const f = forms(l), where = pick(['initial', 'medial', 'final'] as const)
+      items.push({ t: 'choice', kind: 'shape', prompt: `This is a letter at the ${where === 'initial' ? 'start' : where === 'medial' ? 'middle' : 'end'} of a word. Which letter is it?`, ar: f[where], options: letterChoices(l, ls).map(lopt), answer: l.ch })
+    }
+    items.splice(5, 0, { t: 'match', prompt: 'Match each letter to its start-of-word shape', wids: [], pairs: shuffle(ls).slice(0, 5).map(l => ({ id: l.ch, left: lopt(l), right: { id: l.ch, ar: forms(l).initial } })) })
+  } else if (ll.kind === 'vowels' || ll.kind === 'long') {
+    const long = ll.kind === 'long'
+    if (!long) {
+      for (const m of MARKS.slice(0, 3)) items.push({ t: 'note', title: m.name, body: m.hint, ar: ['ب' + m.mark, 'ك' + m.mark, 'م' + m.mark] })
+    } else {
+      items.push({ t: 'note', title: 'Long vowels', body: 'A vowel sign followed by its matching letter makes a long vowel: fatḥa + alif = ā, kasra + yā’ = ī, ḍamma + wāw = ū.', ar: ['بَا', 'بِي', 'بُو'] })
+    }
+    const syll = (l: Letter) => {
+      const all = [...MARKS.slice(0, 4).map(m => ({ ar: l.ch + m.mark, tr: l.tr + m.v })), ...LONG.map(x => ({ ar: l.ch + x.after + x.ch, tr: l.tr + x.v }))]
+      const target = long ? pick(all.slice(4)) : pick(all.slice(0, 4))
+      const others = shuffle(all.filter(x => x.tr !== target.tr)).slice(0, 3)
+      return { t: 'choice' as const, kind: 'syllable' as const, prompt: 'How is this read?', ar: target.ar, tts: target.ar, options: shuffle([target, ...others]).map(x => ({ id: x.tr, text: x.tr })), answer: target.tr }
+    }
+    for (const l of shuffle(ls)) items.push(syll(l))
+    if (!long) {
+      for (const m of MARKS.slice(3)) items.push({ t: 'note', title: m.name, body: m.hint, ar: ['ب' + m.mark, 'م' + m.mark] })
+      for (const l of shuffle(ls).slice(0, 4)) items.push(syll(l))
+    }
+  } else {
+    // read real words
+    const ws = shuffle(d.pool.slice(0, 120).filter(w => bare(w.form).length <= 4 && w.hasAudio && w.tr.length <= 8)).slice(0, 10)
+    items.push({ t: 'note', title: 'Now read real Quran words', body: 'Put it together: letters, vowel signs and long vowels. Sound each word out, then check.' })
+    for (const w of ws) {
+      const others = shuffle(ws.filter(x => x.id !== w.id && translit(x) !== translit(w))).slice(0, 3)
+      items.push({ t: 'choice', kind: 'read', prompt: 'How is this word read?', ar: w.form, word: w, options: shuffle([w, ...others]).map(x => ({ id: String(x.id), text: translit(x) })), answer: String(w.id) })
+    }
+  }
+  return items
+}

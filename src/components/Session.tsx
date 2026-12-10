@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { gloss, translit } from '../lib/data'
+import { isGraded, itemWords, type Item } from '../lib/exercises'
+import type { SessionResult } from '../lib/game'
+import { feedback } from '../lib/sound'
+import { Ar } from './bits'
+import Build from './ex/Build'
+import Choice from './ex/Choice'
+import Match from './ex/Match'
+import Teach from './ex/Teach'
+import TypeIt from './ex/TypeIt'
+
+const PRAISE = ['Nice!', 'Correct!', 'Great job!', 'Excellent!', 'Well done!', 'Spot on!', 'Ma shā’ Allāh!']
+type Entry = { item: Item; key: number; retry: boolean }
+export type Outcome = Omit<SessionResult, 'lessonId' | 'passLessons'>
+
+/** Plays a list of items: teaching cards and exercises, with feedback, combos and a retry of every miss at the end. */
+export default function Session({ items, onFinish, onQuit }: { items: Item[]; onFinish: (r: Outcome) => void; onQuit: () => void }) {
+  const [queue, setQueue] = useState<Entry[]>(() => items.map((item, key) => ({ item, key, retry: false })))
+  const [i, setI] = useState(0)
+  const [result, setResult] = useState<null | boolean>(null)
+  const [combo, setCombo] = useState(0)
+  const [flash, setFlash] = useState<string | null>(null)
+  const stats = useRef({ answered: 0, correct: 0, best: 0, start: Date.now(), words: {} as Record<number, boolean> })
+  const e = queue[i]
+  const graded = e && isGraded(e.item)
+  const total = items.filter(isGraded).length + queue.filter(q => q.retry).length
+
+  const onAnswer = useCallback((ok: boolean) => {
+    const st = stats.current
+    st.answered++
+    if (ok) st.correct++
+    // a word counts as right only if every attempt at it this session was right
+    for (const id of itemWords(e.item)) st.words[id] = (st.words[id] ?? true) && ok
+    if (!ok && !e.retry) setQueue(q => [...q, { ...e, key: q.length + 1000, retry: true }])
+    const c = ok ? combo + 1 : 0
+    setCombo(c); st.best = Math.max(st.best, c)
+    if (ok && (c === 5 || c === 10 || c === 15 || c === 20)) { feedback('combo'); setFlash(`${c} in a row!`); setTimeout(() => setFlash(null), 1400) }
+    else feedback(ok ? 'right' : 'wrong')
+    setResult(ok)
+  }, [e, combo])
+
+  const next = useCallback(() => {
+    if (graded && result === null) return
+    if (i + 1 >= queue.length) {
+      const st = stats.current
+      onFinish({ words: st.words, answered: st.answered, correct: st.correct, bestCombo: st.best, ms: Date.now() - st.start })
+      return
+    }
+    setI(i + 1); setResult(null)
+  }, [graded, result, i, queue.length, onFinish])
+
+  // Enter continues
+  useEffect(() => {
+    const on = (ev: KeyboardEvent) => { if (ev.key === 'Enter' && !(ev.target instanceof HTMLInputElement) && !(ev.target instanceof HTMLButtonElement)) next() }
+    addEventListener('keydown', on)
+    return () => removeEventListener('keydown', on)
+  }, [next])
+
+  if (!e) return null
+  const doneGraded = queue.slice(0, i).filter(q => isGraded(q.item)).length + (result !== null ? 1 : 0)
+  const progress = Math.min(1, doneGraded / Math.max(1, total))
+  const it = e.item
+
+  return (
+    <div className="session">
+      <div className="session-top">
+        <button className="icon-btn" aria-label="Quit lesson" onClick={() => (i < 3 || confirm('Quit this lesson? Your progress in it will be lost.')) && onQuit()}>✕</button>
+        <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
+        <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 ? `🔥 ${combo}` : ''}</div>
+      </div>
+      {flash && <div className="combo-flash" role="status">{flash}</div>}
+      {e.retry && result === null && <div className="retry-badge">Let's try this one again</div>}
+
+      <div className="session-body" key={e.key}>
+        {(it.t === 'word' || it.t === 'letter' || it.t === 'note') && <Teach item={it} />}
+        {it.t === 'choice' && <Choice item={it} onAnswer={onAnswer} />}
+        {it.t === 'match' && <Match item={it} onAnswer={onAnswer} />}
+        {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
+        {it.t === 'type' && <TypeIt item={it} onAnswer={onAnswer} />}
+      </div>
+
+      <div className={'session-foot' + (result === true ? ' right' : result === false ? ' wrong' : '')} aria-live="polite">
+        {result !== null && <div className="verdict">
+          <strong>{result ? PRAISE[stats.current.answered % PRAISE.length] : 'Not quite'}</strong>
+          {!result && <CorrectAnswer item={it} />}
+          {result && 'word' in it && it.word && <div className="small">{translit(it.word)} · {gloss(it.word)}</div>}
+        </div>}
+        {(!graded || result !== null) && <button className={'btn primary wide' + (result === false ? ' danger' : '')} onClick={next} autoFocus>
+          {graded ? 'Continue' : 'Got it'}
+        </button>}
+      </div>
+    </div>
+  )
+}
+
+function CorrectAnswer({ item }: { item: Item }) {
+  if (item.t === 'choice') {
+    const o = item.options.find(x => x.id === item.answer)
+    return <div className="small">Answer: {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}{item.word && <> · {translit(item.word)} · {gloss(item.word)}</>}</div>
+  }
+  if (item.t === 'build' || item.t === 'type') return <div className="small">Answer: <Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · {gloss(item.word)}</div>
+  if (item.t === 'match') return <div className="small">Watch out for the pairs you mixed up. They'll come back.</div>
+  return null
+}

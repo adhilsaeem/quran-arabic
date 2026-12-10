@@ -1,22 +1,28 @@
+import { Link } from 'react-router-dom'
 import { Ar } from '../components/bits'
-
-const LETTERS: [string, string, string][] = [
-  ['ا', 'alif', 'a (long)'], ['ب', 'bā’', 'b'], ['ت', 'tā’', 't'], ['ث', 'thā’', 'th'], ['ج', 'jīm', 'j'], ['ح', 'ḥā’', 'ḥ (breathy h)'],
-  ['خ', 'khā’', 'kh'], ['د', 'dāl', 'd'], ['ذ', 'dhāl', 'dh'], ['ر', 'rā’', 'r'], ['ز', 'zāy', 'z'], ['س', 'sīn', 's'], ['ش', 'shīn', 'sh'],
-  ['ص', 'ṣād', 'ṣ (heavy s)'], ['ض', 'ḍād', 'ḍ (heavy d)'], ['ط', 'ṭā’', 'ṭ (heavy t)'], ['ظ', 'ẓā’', 'ẓ (heavy dh)'], ['ع', 'ʿayn', 'ʿ (throat)'],
-  ['غ', 'ghayn', 'gh'], ['ف', 'fā’', 'f'], ['ق', 'qāf', 'q'], ['ك', 'kāf', 'k'], ['ل', 'lām', 'l'], ['م', 'mīm', 'm'], ['ن', 'nūn', 'n'],
-  ['ه', 'hā’', 'h'], ['و', 'wāw', 'w / ū'], ['ي', 'yā’', 'y / ī'],
-]
-const MARKS: [string, string, string][] = [['بَ', 'fatḥa', 'ba'], ['بِ', 'kasra', 'bi'], ['بُ', 'ḍamma', 'bu'], ['بْ', 'sukūn', 'b (no vowel)'], ['بّ', 'shadda', 'bb (doubled)'], ['بً', 'tanwīn', 'ban (ends in -n)']]
+import { forms, LETTERS, MARKS } from '../lib/letters'
+import { canSpeak, speak } from '../lib/sound'
 
 export default function Alphabet() {
+  const talk = canSpeak()
   return (
     <>
       <h1>Arabic letters</h1>
-      <p className="muted">Arabic is written right to left. There are 28 letters; the Quran also marks short vowels with small signs.</p>
-      <div className="grid">{LETTERS.map(([l, n, s]) => <div key={l} className="tile"><Ar className="big">{l}</Ar><strong>{n}</strong><span className="muted small">{s}</span></div>)}</div>
+      <p className="muted">Arabic is written right to left, and its 28 letters join up. Most change shape at the start, middle and end of a word. {talk ? 'Tap a letter to hear it.' : ''}</p>
+      <Link className="btn primary" to="/lesson/a1">Learn them step by step →</Link>
+      <div className="letter-grid">
+        {LETTERS.map(l => {
+          const f = forms(l)
+          return <button key={l.ch} className="letter-tile" onClick={() => speak(l.ch)} disabled={!talk} aria-label={`${l.name}: ${l.hint}`}>
+            <Ar className="big">{l.ch}</Ar>
+            <strong>{l.name}</strong>
+            <span className="muted small">{l.hint}</span>
+            <Ar className="forms-mini">{f.final} {f.medial} {f.initial}</Ar>
+          </button>
+        })}
+      </div>
       <h2>Vowel signs</h2>
-      <div className="grid">{MARKS.map(([l, n, s]) => <div key={n} className="tile"><Ar className="big">{l}</Ar><strong>{n}</strong><span className="muted small">{s}</span></div>)}</div>
+      <div className="letter-grid">{MARKS.map(m => <button key={m.name} className="letter-tile" onClick={() => speak('ب' + m.mark)} disabled={!talk}><Ar className="big">{'ب' + m.mark}</Ar><strong>{m.name}</strong><span className="muted small">{m.hint}</span></button>)}</div>
     </>
   )
 }
