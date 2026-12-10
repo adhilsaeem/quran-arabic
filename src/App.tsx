@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
-import { GoalRing, StreakFlame } from './components/game/Widgets'
 import { loadAll } from './lib/data'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
 import { commit, commitWith, getState, useStore } from './lib/store'
@@ -13,6 +12,7 @@ import Home from './pages/Home'
 import Onboarding from './pages/Onboarding'
 import Profile from './pages/Profile'
 import RootPage from './pages/RootPage'
+import Play from './pages/Play'
 import Run from './pages/Run'
 import Words from './pages/Words'
 import { Icon } from './components/Icon'
@@ -37,7 +37,7 @@ export default function App() {
   const [tries, setTries] = useState(0)
   const s = useStore()
   const { pathname } = useLocation()
-  const focus = /^\/(lesson|practice|test|welcome)\b/.test(pathname)
+  const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
 
   useEffect(() => {
     setErr(false)
@@ -55,7 +55,7 @@ export default function App() {
       <ScrollToTop />
       {!focus && <header className="top">
         <Link to="/" className="brand" aria-label="Quran Arabic home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width={32} height={32} /><span className="brand-en">Quran Arabic</span></Link>
-        <div className="top-stats"><StreakFlame s={s} /><GoalRing s={s} />
+        <div className="top-stats">
           <button className="icon-btn" onClick={() => { const m = !s.settings.muted; commit(x => { x.settings.muted = m }); if (m) stopAudio() }} aria-pressed={s.settings.muted} aria-label={s.settings.muted ? 'Turn sound on' : 'Mute'} title={s.settings.muted ? 'Sound off' : 'Sound on'}><Icon name={s.settings.muted ? 'soundOff' : 'soundOn'} size={22} /></button>
         </div>
         <nav className="tabs" aria-label="Main">
@@ -71,9 +71,10 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/welcome" element={<Onboarding />} />
-                <Route path="/lesson/:id" element={<Run mode="lesson" />} />
-                <Route path="/practice/:id" element={<Run mode="practice" />} />
-                <Route path="/test/:id" element={<Run mode="test" />} />
+                <Route path="/play" element={<Play />} />
+                <Route path="/lesson/:id" element={<Navigate to="/play" replace />} />
+                <Route path="/practice/:id" element={<Run />} />
+                <Route path="/test/:id" element={<Navigate to="/play" replace />} />
                 <Route path="/duas" element={<Navigate to="/" replace />} />
                 <Route path="/dua/:id" element={<Navigate to="/" replace />} />
                 <Route path="/review" element={<Navigate to="/" replace />} />

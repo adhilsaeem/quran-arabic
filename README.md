@@ -3,12 +3,13 @@
 Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://adhilsaeem.github.io/quran-arabic/
 
 ## What's in it
-- **One course:** 40 units, 1,200 Quran words (91% of the words in the Quran) and 31 prayer & dua lessons mixed into the same path, unlocked one lesson at a time. Words go from simple to hard: first nouns (pictured ones first), then the little words, more nouns, the first verbs, then everything else by frequency, with word families together. After every second word lesson comes a prayer or dua lesson (everyday phrases first, then the prayer step by step, dhikr and daily duas). Each unit ends in a checkpoint, and you can jump ahead to a unit you already know. The Learn page shows one unit at a time.
-- **Salah & daily duas inside the course:** 59 texts (the prayer from takbīr to taslīm, adhkār after salah, everyday dhikr and phrases, daily duas, short surahs, the adhan) are taught as lessons in the same path as the Quran words, with recitation and tap-a-word meanings. A dua word that is also a Quran word is one word: learning it once counts everywhere. (The separate duas library page was removed for now.)
-- **Letters course:** 9 optional lessons covering letters, letter shapes, short and long vowels, and reading real words.
-- **Exercises:** meaning, reverse, picture, listening, match pairs, spell the word, complete a real verse, type the transliteration, put a phrase in order, and "when do you say this?". A 🎧 switch in every lesson turns recitation and listening exercises off for that lesson only; the right/wrong sounds stay on. Every miss comes back at the end of the session.
-- **Motivation:** XP, levels, a daily goal, streaks with streak freezes, combos, 16 achievements, and a "% of the Quran you know" meter.
-- **Spaced review, built in:** Leitner boxes. There is no separate review section: words that are due come back inside your next lessons (marked "Review"), most overdue first.
+- **Just press Play:** no lesson path. Home is one Play button. Each play is a vertical swipe feed (like short videos): every card is a new word, a quick question, a dua line or a verse you can now read. After about 14 cards a "Set complete" card shows XP, accuracy and new words, then you swipe on into the next set. An engine (`src/lib/engine.ts`, after the exam-prep app Inkwell's recommender) builds each set: 1–2 new steps in course order (1,200 Quran words, 91% of the words in the Quran, and 31 prayer & dua steps), the words due for review, and weak words. When many reviews pile up it switches to catch-up and teaches less. Words go from simple to hard: first nouns (pictured ones first), little words, more nouns, the first verbs, then the rest by frequency.
+- **Levels:** you level up by words learned (10, 25, 45, 70 … words), from Beginner to Elementary, Intermediate and Advanced.
+- **Salah & daily duas inside the course:** 59 texts (the prayer from takbīr to taslīm, adhkār after salah, everyday dhikr and phrases, daily duas, short surahs, the adhan) come up in the same feed as the Quran words, with recitation and tap-a-word meanings. A dua word that is also a Quran word is one word: learning it once counts everywhere. (The separate duas library page was removed for now.)
+- **Letters:** for people who can't read Arabic yet, the feed starts with 9 short steps on letters, letter shapes, short and long vowels, and reading real words.
+- **Exercises:** meaning, reverse, picture, listening, match pairs, spell the word, complete a real verse, type the transliteration, put a phrase in order, and "when do you say this?". A 🎧 switch in the feed turns recitation and listening cards off; the right/wrong sounds stay on. A missed card comes back later in the set.
+- **Motivation:** word levels, XP, a daily goal, streaks with streak freezes, combos, achievements, and a "% of the Quran you know" meter.
+- **Spaced review, built in:** Leitner boxes. There is no separate review section: words that are due come back in your next sets, most overdue first.
 - **Illustrations:** 98 flat SVG pictures on 155 nouns (hand-checked: a picture only when it shows what the word means).
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/fix-audio.mjs` re-points each word to a clip of exactly that word.
@@ -23,10 +24,11 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 
 ## Code map
 - `src/lib/game.ts`: pure rules for state, XP, levels, streaks, spaced repetition, coverage and achievements.
-- `src/lib/exercises.ts`: builds the cards and exercises for a lesson, review, test-out or letters lesson.
-- `src/components/Session.tsx`: plays a session. The exercise types live in `src/components/ex/`.
-- `src/lib/DataContext.tsx`: loads the course, unlock rules, and `syncCourse()`, which matches progress from the older two-course layout once.
-- `src/pages/Home.tsx`: the Learn page (one unit at a time). `Run.tsx` runs lessons, practice and tests.
+- `src/lib/engine.ts`: the learning stream, `buildSet()` (new + due + weak words for one set) and word levels.
+- `src/lib/exercises.ts`: builds the cards and exercises for words, duas, letters and practice.
+- `src/components/Feed.tsx`: the swipe feed (sets, scoring, set-complete card). `Session.tsx` plays the practice sessions in Profile. The exercise types live in `src/components/ex/`.
+- `src/lib/DataContext.tsx`: loads the course and `syncCourse()`, which matches progress from the older two-course layout once.
+- `src/pages/Home.tsx`: level, the Play button and today's stats. `Play.tsx` hosts the feed; `Run.tsx` runs practice (weak/due words).
 
 See `PROJECT_LOG.md` for history, known issues and next steps.
 

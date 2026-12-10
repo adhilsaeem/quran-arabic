@@ -11,11 +11,13 @@ import { Icon } from '../Icon'
 
 type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' }>
 
-export default function Teach({ item }: { item: TeachItem }) {
+/** `active`: the card is on screen (in the feed, neighbours are mounted too, and only the visible one may play). */
+export default function Teach({ item, active = true }: { item: TeachItem; active?: boolean }) {
   useEffect(() => {
+    if (!active) return
     if (item.t === 'word' && item.word.hasAudio) playWord(item.word.id)
     if (item.t === 'letter') speak(item.letter.ch)
-  }, [item])
+  }, [item, active])
 
   if (item.t === 'word') return <WordCard word={item.word} />
   if (item.t === 'dua') return <DuaCard dua={item.dua} lines={item.lines} />

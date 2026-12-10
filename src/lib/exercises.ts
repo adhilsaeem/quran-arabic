@@ -19,6 +19,8 @@ export type Item =
   | { t: 'type'; rv?: boolean; wid: number; word: Word }
   | { t: 'dua'; dua: Dua; lines: number[] }
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
+  /** a verse where the learner already knows some words (shown, not graded) */
+  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number }
 
 /** a review of an earlier word, mixed into the lesson by spaced repetition */
 export const isReview = (i: Item) => (i.t === 'choice' || i.t === 'build' || i.t === 'type') && !!i.rv
@@ -28,7 +30,7 @@ export const itemWords = (i: Item): number[] =>
 
 // ---- helpers
 export const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
-const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
+export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const gk = (w: Word) => gloss(w).toLowerCase()
 
 /** Up to n distractor words: same part of speech first, never the same spelling or the same meaning as the answer or each other. */
@@ -85,11 +87,12 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
   return null
 }
 
-type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'
+export type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'
 /** set per session: listening exercises are left out while muted or after "Can't listen now" */
 let listenOk = true
+export const setListen = (s: State) => { listenOk = canListen(s) }
 /** One exercise of the requested kind, falling back to a simpler kind when the word does not suit it. */
-async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promise<Item> {
+export async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promise<Item> {
   if (kind === 'easy') kind = w.img && Math.random() < 0.5 ? 'picture' : pick(['meaning', 'meaning', 'listen'] as const)
   if (kind === 'picture' && !w.img) kind = 'meaning'
   if (kind === 'listen' && (!w.hasAudio || !listenOk)) kind = 'reverse'
@@ -99,7 +102,7 @@ async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promis
   return choice(kind, w, near, pool)
 }
 
-function match(ws: Word[]): Item {
+export function match(ws: Word[]): Item {
   // unique on both sides, so every pair has one answer
   const seenF = new Set<string>(), seenG = new Set<string>()
   const five = shuffle(ws).filter(w => { const f = bare(w.form), g = gk(w); if (seenF.has(f) || seenG.has(g)) return false; seenF.add(f); seenG.add(g); return true }).slice(0, 5)
@@ -113,7 +116,7 @@ const MIX: Kind[][] = [
   ['build', 'gap', 'reverse', 'type'],
   ['type', 'gap', 'build', 'listen'],
 ]
-const byBox = (box: number): Kind[] => MIX[Math.min(3, Math.floor(box / 1.5))]
+export const byBox = (box: number): Kind[] => MIX[Math.min(3, Math.floor(box / 1.5))]
 
 /** Spaced repetition, built into every lesson: up to n words that are due (most overdue first), else the lesson's recycled words. */
 export function reviewWords(d: Data, s: State, exclude: number[], n: number, fallback: number[] = []) {
@@ -122,7 +125,7 @@ export function reviewWords(d: Data, s: State, exclude: number[], n: number, fal
   const ws = due.length ? due : fallback.map(id => d.byId.get(id)).filter((w): w is Word => !!w && !skip.has(d.canon(w.id)))
   return ws.slice(0, n)
 }
-const boxOf = (d: Data, s: State, id: number) => s.cards[d.canon(id)]?.box ?? 0
+export const boxOf = (d: Data, s: State, id: number) => s.cards[d.canon(id)]?.box ?? 0
 async function reviewItems(d: Data, s: State, ws: Word[]) {
   const out: Item[] = []
   for (const w of ws) {
@@ -294,13 +297,14 @@ function context(dua: Dua, ws: Word[], d: Data): Item | null {
     options: shuffle([dua, ...others]).map(x => ({ id: x.id, text: x.ask! })), answer: dua.id }
 }
 
-async function buildDua(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
+/** A prayer/dua lesson. `lite` (in the feed): fewer new words and exercises, no review mixed in (the feed adds its own). */
+export async function buildDua(d: Data, s: State, lesson: Lesson, lite = false): Promise<Item[]> {
   const crowns = s.lessons[lesson.id]?.crowns ?? 0
   const specs = (lesson.items ?? []).map(it => parseItem(d, it))
   const all: Word[] = []
   for (const { dua, lines } of specs) for (const i of lines) for (const id of dua.lines[i].w) { const w = d.byId.get(id); if (w && !all.includes(w)) all.push(w) }
   const known = (w: Word) => boxOf(d, s, w.id) >= 1
-  let teach = crowns === 0 ? 8 : 0
+  let teach = crowns === 0 ? (lite ? 4 : 8) : 0
   const items: Item[] = []
   const later: Item[] = []
   for (const { dua, lines } of specs) {
@@ -325,6 +329,7 @@ async function buildDua(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
   quiz.forEach((w, i) => { const k: Kind = (['reverse', 'listen', 'meaning', 'reverse', 'listen', 'meaning'] as Kind[])[i]; later.push(choice(k === 'listen' && (!w.hasAudio || !listenOk) ? 'reverse' : k as ChoiceKind, w, all, d.duaPool)) })
   // keep it a session, not a marathon
   const orders = later.filter(i => i.t === 'order'), rest = later.filter(i => i.t !== 'order')
-  const own = [...items, ...shuffle([...shuffle(orders).slice(0, crowns ? 6 : 4), ...rest]).slice(0, 14)]
+  const own = [...items, ...shuffle([...shuffle(orders).slice(0, lite ? 2 : crowns ? 6 : 4), ...rest]).slice(0, lite ? 5 : 14)]
+  if (lite) return own
   return sprinkle(own, await reviewItems(d, s, reviewWords(d, s, all.map(w => w.id), 3)))
 }

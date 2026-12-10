@@ -12,7 +12,7 @@ export default function Onboarding() {
   const [reads, setReads] = useState<boolean | null>(null)
   const finish = (goal: number) => {
     commit(s => { s.onboarded = true; s.goal = goal; s.settings.readsArabic = reads })
-    nav(!reads ? '/lesson/a1' : '/lesson/c1l1', { replace: true })
+    nav('/play', { replace: true })
   }
   return (
     <div className="onboard">

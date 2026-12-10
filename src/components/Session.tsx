@@ -14,9 +14,9 @@ import { useStore } from '../lib/store'
 import Teach from './ex/Teach'
 import TypeIt from './ex/TypeIt'
 
-const PRAISE = ['Nice!', 'Correct!', 'Great job!', 'Excellent!', 'Well done!', 'Spot on!', 'Ma shā’ Allāh!']
+export const PRAISE = ['Nice!', 'Correct!', 'Great job!', 'Excellent!', 'Well done!', 'Spot on!', 'Ma shā’ Allāh!']
 type Entry = { item: Item; key: number; retry: boolean }
-const isListening = (i: Item) => i.t === 'choice' && (i.kind === 'listen' || i.kind === 'hear-letter')
+export const isListening = (i: Item) => i.t === 'choice' && (i.kind === 'listen' || i.kind === 'hear-letter')
 export type Outcome = Omit<SessionResult, 'lessonId' | 'passLessons'>
 
 /** Plays a list of items: teaching cards and exercises, with feedback, combos and a retry of every miss at the end. */
@@ -125,7 +125,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
 }
 
 
-function CorrectAnswer({ item }: { item: Item }) {
+export function CorrectAnswer({ item }: { item: Item }) {
   if (item.t === 'choice') {
     const o = item.options.find(x => x.id === item.answer)
     return <div className="small">Answer: {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}{item.word && <> · {translit(item.word)} · {gloss(item.word)}</>}</div>

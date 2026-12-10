@@ -8,21 +8,28 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 | Area | State |
 |---|---|
-| Course | ONE course: 40 units, 271 lessons. 1,200 Quran words (91% of the Quran's text) plus 31 prayer & dua lessons in the same path |
+| Course | No lesson path. Home = level card + Play button. Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text) and 31 prayer & dua steps, in `curriculum.json` order |
 | Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
-| Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
-| Review | Spaced repetition built into every lesson (due words come back marked "Review"). No separate Review tab |
-| Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list; the winding path scrolls |
-| Lesson screens | Fit the screen on iPhone 13 and iPhone SE (checked with Playwright). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
+| Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
+| Review | Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
+| Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
+| Feed screens | Home, feed cards and the set-complete card fit iPhone 13 and iPhone SE (Playwright walk of 2 sets). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
 | Look | Own logo (eight-point star + open book), launch splash with the name, own line-icon set (`src/components/Icon.tsx`); no emoji in the interface |
-| Letters course | 9 optional lessons, shown as an extra unit for people who can't read Arabic yet |
-| Gamification | XP, levels, daily goal, streaks + freezes, combos, 17 achievements |
-| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in a lesson turns recitation and listening exercises off for that lesson only; effect sounds stay on. Global mute in the header |
+| Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
+| Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
+| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Global mute in the header |
 | Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 27 vitest tests (game rules, exercises, course order, review in lessons, progress migration) |
+| Tests | 34 vitest tests (game rules, exercises, course order, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-10 · `HASH` Play button + swipe feed instead of the lesson path
+- **No more path.** Home is a level card, one big Play button ("Next:" shows the coming words) and a line of stats. Units, nodes, crowns-as-navigation, test-outs and unlock rules are gone (`/lesson/*`, `/test/*` redirect to `/play`).
+- **Engine** (`src/lib/engine.ts`, simplified from Inkwell's `packages/engine` select): walks `curriculum.json` as one stream, skipping learned words and finished duas. Each set = 1–2 new steps (teach card, then a check, re-asked later) + due words + weak words, one match, a "verse you can read" card, never the same word twice in a row. A dua step gets a set of its own. More than 30 due → catch-up mode.
+- **Feed** (`src/components/Feed.tsx`): vertical scroll-snap, one card per screen. You can't swipe past an unanswered question. Right answers auto-advance. Wrong ones show the answer and a Next button and come back (at most 4 retries a set). Each set is scored when its end card is reached (or when you leave). Then the next set is added below, so the feed never ends.
+- **Levels by words learned** with named tiers. Profile shows the tier and words to the next level.
+- Home fits iPhone SE (compact layout under 700px height). Old progress carries over (cards kept; lesson crowns no longer used).
 
 ### 2026-12-10 · `8820d8b` Simpler, no repeats; root sheet inside lessons; Duas tab removed
 - **Duas tab removed** (pages `Duas.tsx`, `DuaPage.tsx` deleted; `/duas` and `/dua/:id` go to Learn). Prayer and dua lessons stay in the course. The library and tasbih counter are in git history if the section comes back in a new form.
@@ -85,6 +92,8 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## Known issues
 
+- The engine uses simple Leitner boxes, not Inkwell's IRT/Elo model; difficulty is picked by box (stronger word → harder exercise).
+- Leaving the feed mid-set keeps the answers given, but a dua set left halfway is not marked done and comes up again in full.
 - About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) have no recording. They are skipped in word-by-word playback, and listening exercises aren't used for them.
 - Word clips were checked by script, not all by ear.
 - The "% of the Quran" figure counts only Quran words; dua-only words count as words learned but add no coverage.
@@ -97,6 +106,10 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [ ] Login and cloud sync (planned for later; `commit()` is the hook)
 - [ ] Recordings for the non-Quranic dua words
 - [x] One mixed course, review built into lessons, one unit at a time on Home
+- [x] Play button + engine-built swipe feed instead of the lesson path
+- [ ] Everyday conversational words as a later phase of the stream (needs a word list and a curriculum phase)
+- [ ] Bring back a dua library (read/recite any dua) in a form that fits the feed
+- [ ] Tune the engine with real use: set size, new-words pace, catch-up threshold
 - [x] Achievement for finishing the prayer lessons ("Prayer by heart")
 - [ ] Achievement for dhikr streaks
 - [ ] Clearer glosses for same-meaning little words (e.g. "when (idhā)" vs "when (lammā)")

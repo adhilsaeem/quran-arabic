@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom'
 import { Meter } from '../components/bits'
 import { toast } from '../components/game/Toast'
 import { useData } from '../lib/DataContext'
-import { ACHIEVEMENTS, DAY, dayKey, knownIds, levelProgress, liveStreak, MAX_BOX } from '../lib/game'
+import { ACHIEVEMENTS, DAY, dayKey, knownIds, liveStreak, MAX_BOX } from '../lib/game'
 import { commit, exportState, importState, resetState, useStore } from '../lib/store'
 import { Icon } from '../components/Icon'
+import { levelInfo } from '../lib/engine'
 
 export default function Profile() {
   const d = useData()
   const s = useStore()
   const file = useRef<HTMLInputElement>(null)
-  const lp = levelProgress(s.xp)
+  const lp = levelInfo(s)
   const cov = d.cov(s)
   const now = Date.now()
   // 5 weeks ending this week, Monday first
@@ -26,7 +27,7 @@ export default function Profile() {
       <h1>Your progress</h1>
       <div className="profile-top card">
         <div className="lv-big">Lv {lp.level}</div>
-        <div className="grow"><b>{s.xp.toLocaleString()} XP</b><Meter value={lp.into / lp.need} label="Level progress" /><span className="small muted">{lp.need - lp.into} XP to level {lp.level + 1}</span></div>
+        <div className="grow"><b>{lp.name}</b><Meter value={lp.into / lp.need} label="Level progress" /><span className="small muted">{lp.next - lp.words} words to level {lp.level + 1} · {s.xp.toLocaleString()} XP</span></div>
       </div>
       <div className="stat-grid">
         <div className="stat"><b><Icon name="flame" className="i-flame" /> {liveStreak(s)}</b><span>day streak{s.streak.freezes ? ` · ${s.streak.freezes} freeze${s.streak.freezes > 1 ? 's' : ''}` : ''}</span></div>

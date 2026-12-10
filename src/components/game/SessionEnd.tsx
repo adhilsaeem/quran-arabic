@@ -19,7 +19,7 @@ const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 2 : 1) + '%'
 const time = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 export default function SessionEnd({ reward, refreshed = 0, ms, onNext, nextLabel, onRetry, practice }: {
-  reward: SessionReward; refreshed?: number; ms: number; bestCombo: number; onNext: () => void; nextLabel: string; onRetry?: () => void; practice?: boolean
+  reward: SessionReward; refreshed?: number; ms: number; onNext: () => void; nextLabel: string; onRetry?: () => void; practice?: boolean
 }) {
   const xp = useCountUp(reward.xp)
   const s = getState()

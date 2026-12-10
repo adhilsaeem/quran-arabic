@@ -6,15 +6,16 @@ import { Ar, Illustration, SayIt, Speak } from '../bits'
 
 type ChoiceItem = Extract<Item, { t: 'choice' }>
 
-export default function Choice({ item, onAnswer }: { item: ChoiceItem; onAnswer: (ok: boolean) => void }) {
+export default function Choice({ item, onAnswer, active = true }: { item: ChoiceItem; onAnswer: (ok: boolean) => void; active?: boolean }) {
   const [picked, setPicked] = useState<string | null>(null)
   const w = item.word
 
   // listening exercises play straight away
   useEffect(() => {
+    if (!active) return
     if (item.kind === 'listen' && item.audio) playWord(item.audio)
     if (item.kind === 'hear-letter' && item.tts) speak(item.tts)
-  }, [item])
+  }, [item, active])
 
   const answer = (id: string) => {
     if (picked !== null) return
@@ -27,7 +28,7 @@ export default function Choice({ item, onAnswer }: { item: ChoiceItem; onAnswer:
   // keys 1-4 pick an option
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLInputElement || !active) return
       const n = Number(e.key)
       if (n >= 1 && n <= item.options.length) answer(item.options[n - 1].id)
     }

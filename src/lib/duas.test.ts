@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { skel } from '../../scripts/skel.mjs'
 import type { DuaData, Root, Unit, Word } from './data'
-import { buildData, isUnlocked, nextLesson, syncCourse, type Data } from './DataContext'
+import { buildData, syncCourse, type Data } from './DataContext'
 import { buildLesson, isGraded, isReview, itemWords } from './exercises'
 import { awardDhikr, canListen, DAY, dayKey, fresh, migrate } from './game'
 
@@ -70,14 +70,6 @@ describe('duas course', () => {
     expect(ids.indexOf('d1')).toBeLessThan(ids.indexOf('d2'))
     // never two prayer lessons in a row
     for (let i = 1; i < ids.length; i++) expect(/^d/.test(ids[i]) && /^d/.test(ids[i - 1])).toBe(false)
-  })
-  it('unlocks the course in order and the letters on their own', () => {
-    const s = fresh()
-    expect(nextLesson(d, s, 'course')?.id).toBe('c1l1')
-    expect(nextLesson(d, s, 'letters')?.id).toBe('a1')
-    expect(isUnlocked(d, s, 'c1l2')).toBe(false)
-    s.lessons.c1l1 = { crowns: 1, best: 100 }; s.lessons.c1l2 = { crowns: 1, best: 100 }
-    expect(nextLesson(d, s, 'course')?.id).toBe('d17')
   })
   it('builds every dua lesson with a card first and graded exercises', async () => {
     const s = fresh()

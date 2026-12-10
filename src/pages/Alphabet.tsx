@@ -1,15 +1,17 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { commit } from '../lib/store'
 import { Ar } from '../components/bits'
 import { forms, LETTERS, MARKS } from '../lib/letters'
 import { canSpeak, speak } from '../lib/sound'
 
 export default function Alphabet() {
   const talk = canSpeak()
+  const nav = useNavigate()
   return (
     <>
       <h1>Arabic letters</h1>
       <p className="muted">Arabic is written right to left, and its 28 letters join up. Most change shape at the start, middle and end of a word. {talk ? 'Tap a letter to hear it.' : ''}</p>
-      <Link className="btn primary" to="/lesson/a1">Learn them step by step →</Link>
+      <button className="btn primary" onClick={() => { commit(s => { s.settings.readsArabic = false }); nav('/play') }}>Learn them step by step</button>
       <div className="letter-grid">
         {LETTERS.map(l => {
           const f = forms(l)

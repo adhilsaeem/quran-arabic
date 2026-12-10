@@ -4,10 +4,6 @@ import type { Dua, DuaData, Lesson, Root, Unit, Word } from './data'
 import { LETTERS_UNIT } from './letters'
 import { coverage, type State } from './game'
 
-/** The letters course is optional and unlocks on its own; everything else is one course. */
-export type Track = 'letters' | 'course'
-export const trackOf = (l: Pick<Lesson, 'kind'>): Track => l.kind === 'letters' ? 'letters' : 'course'
-
 export interface Data {
   /** Quran words (words.json) */
   words: Word[]
@@ -61,21 +57,6 @@ export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaDa
 
 export const DataCtx = createContext<Data>(null!)
 export const useData = () => useContext(DataCtx)
-
-/** A lesson is open when it is the first of its track or the one before it is passed. Each track unlocks on its own. */
-export function isUnlocked(d: Data, s: State, id: string) {
-  const e = d.lessonById.get(id); if (!e) return false
-  const prev = d.lessons[e.index - 1]
-  if (!prev || trackOf(prev) !== trackOf(e.lesson)) return true
-  return (s.lessons[prev.id]?.crowns ?? 0) > 0
-}
-/** The next lesson to do on a track: the first open one without a crown. */
-export function nextLesson(d: Data, s: State, track: Track) {
-  return d.lessons.find(l => trackOf(l) === track && !(s.lessons[l.id]?.crowns) && isUnlocked(d, s, l.id))
-}
-
-/** Lessons that list this dua (for the library's "Learn it" button). */
-export const lessonsWithDua = (d: Data, duaId: string) => d.lessons.filter(l => l.items?.some(it => it.split(':')[0] === duaId))
 
 /**
  * Matches progress saved under an older course layout to the current one (runs once, when state.course < 2):
