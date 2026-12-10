@@ -52,6 +52,14 @@ export default function Profile() {
           <select value={s.goal} onChange={e => commit(x => { x.goal = +e.target.value })}>
             <option value={20}>Casual · 20 XP</option><option value={50}>Regular · 50 XP</option><option value={100}>Serious · 100 XP</option><option value={200}>Intense · 200 XP</option>
           </select></label>
+        <label className="set-row"><span>Mute all sound<span className="small muted block">Recitation, effects and listening exercises</span></span><input type="checkbox" checked={s.settings.muted} onChange={e => commit(x => { x.settings.muted = e.target.checked })} /></label>
+        <div className="set-row"><span>Listening exercises<span className="small muted block">{s.settings.noListenUntil > Date.now() ? `Paused until ${new Date(s.settings.noListenUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : s.settings.muted ? 'Off while muted' : 'On'}</span></span>
+          {s.settings.noListenUntil > Date.now() ? <button className="btn small-btn" onClick={() => commit(x => { x.settings.noListenUntil = 0 })}>Resume</button>
+            : <button className="btn small-btn" onClick={() => commit(x => { x.settings.noListenUntil = Date.now() + 60 * 60e3 })}>Pause 1 hour</button>}</div>
+        <label className="set-row"><span>Main course</span>
+          <select value={s.settings.focus} onChange={e => commit(x => { x.settings.focus = e.target.value as 'dua' | 'quran' })}>
+            <option value="dua">Salah &amp; daily duas</option><option value="quran">Quran words</option>
+          </select></label>
         <label className="set-row"><span>Sound effects</span><input type="checkbox" checked={s.settings.sound} onChange={e => commit(x => { x.settings.sound = e.target.checked })} /></label>
         <label className="set-row"><span>Vibration</span><input type="checkbox" checked={s.settings.haptics} onChange={e => commit(x => { x.settings.haptics = e.target.checked })} /></label>
         <label className="set-row"><span>Show the letters course first</span><input type="checkbox" checked={s.settings.readsArabic === false} onChange={e => commit(x => { x.settings.readsArabic = !e.target.checked })} /></label>

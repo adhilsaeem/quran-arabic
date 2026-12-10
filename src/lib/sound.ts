@@ -1,9 +1,9 @@
 // Feedback sounds made with WebAudio (no files to download), plus haptics and Arabic text-to-speech.
+import { getCtx } from './audio'
 import { getState } from './store'
 
-let ctx: AudioContext | null = null
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
-  ctx ??= new AudioContext()
+  const ctx = getCtx()
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at
   o.type = type; o.frequency.value = freq
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
@@ -19,8 +19,8 @@ const SOUNDS = {
 const BUZZ: Record<keyof typeof SOUNDS, number | number[]> = { right: 15, wrong: [40, 40, 40], combo: [15, 30, 15], done: [20, 40, 60], tap: 5 }
 
 export function feedback(kind: keyof typeof SOUNDS) {
-  const { sound, haptics } = getState().settings
-  try { if (sound) SOUNDS[kind]() } catch { /* audio blocked */ }
+  const { sound, haptics, muted } = getState().settings
+  try { if (sound && !muted) SOUNDS[kind]() } catch { /* audio blocked */ }
   try { if (haptics) navigator.vibrate?.(BUZZ[kind]) } catch { /* no vibration */ }
 }
 
@@ -34,7 +34,7 @@ function arVoice() {
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { voice = undefined })
 export const canSpeak = () => !!arVoice()
 export function speak(text: string) {
-  const v = arVoice(); if (!v) return false
+  const v = arVoice(); if (!v || getState().settings.muted) return false
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8
   speechSynthesis.speak(u)

@@ -5,7 +5,7 @@ import { toast } from '../components/game/Toast'
 import SessionEnd from '../components/game/SessionEnd'
 import Session, { type Outcome } from '../components/Session'
 import { prefetch } from '../lib/audio'
-import { isUnlocked, nextLesson, useData } from '../lib/DataContext'
+import { isUnlocked, nextLesson, trackOf, useData } from '../lib/DataContext'
 import { buildLesson, buildReview, buildTest, itemWords, type Item } from '../lib/exercises'
 import { ACHIEVEMENTS, applySession, dueIds, weakIds, type SessionReward } from '../lib/game'
 import { feedback } from '../lib/sound'
@@ -51,7 +51,10 @@ export default function Run({ mode }: { mode: Mode }) {
 
   const finish = (out: Outcome) => {
     const passLessons = mode === 'test' && unit ? d.units.filter(u => u.id <= unit.id).flatMap(u => u.lessons.map(l => l.id)) : undefined
-    const reward = commitWith(s => applySession(s, { ...out, lessonId: entry?.lesson.id, passLessons }, d.cov))
+    // a dua word that is also a Quran word teaches both
+    const words = { ...out.words }
+    for (const [id, ok] of Object.entries(out.words)) { const q = d.linkOf.get(+id); if (q !== undefined) words[q] = (words[q] ?? true) && ok }
+    const reward = commitWith(s => applySession(s, { ...out, words, lessonId: entry?.lesson.id, passLessons }, d.cov))
     feedback('done')
     for (const a of reward.newAchievements) { const x = ACHIEVEMENTS.find(y => y.id === a)!; toast({ icon: x.icon, title: `Achievement: ${x.name}`, body: x.desc }) }
     setEnd({ reward, out })
@@ -59,8 +62,7 @@ export default function Run({ mode }: { mode: Mode }) {
 
   if (end) {
     const s = getState()
-    const letters = entry?.lesson.kind === 'letters'
-    const next = end.reward.passed && mode !== 'practice' ? nextLesson(d, s, letters) : undefined
+    const next = end.reward.passed && mode !== 'practice' ? nextLesson(d, s, entry ? trackOf(entry.lesson) : 'quran') : undefined
     return <SessionEnd reward={end.reward} ms={end.out.ms} bestCombo={end.out.bestCombo} practice={mode === 'practice'}
       onRetry={() => setRound(r => r + 1)}
       nextLabel={next ? 'Next lesson →' : 'Continue'}

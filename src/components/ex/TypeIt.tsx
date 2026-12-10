@@ -18,7 +18,7 @@ export default function TypeIt({ item, onAnswer }: { item: TypeItem; onAnswer: (
   const check = () => {
     if (checked !== null || !v.trim()) return
     const ok = typedOk(v, translit(item.word))
-    setChecked(ok); onAnswer(ok); playWord(item.wid)
+    setChecked(ok); onAnswer(ok); setTimeout(() => playWord(item.wid), 450)
   }
   return (
     <div className="ex">

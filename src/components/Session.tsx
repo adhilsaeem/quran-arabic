@@ -7,11 +7,15 @@ import { Ar } from './bits'
 import Build from './ex/Build'
 import Choice from './ex/Choice'
 import Match from './ex/Match'
+import Order from './ex/Order'
+import { stopAudio } from '../lib/audio'
+import { commit, useStore } from '../lib/store'
 import Teach from './ex/Teach'
 import TypeIt from './ex/TypeIt'
 
 const PRAISE = ['Nice!', 'Correct!', 'Great job!', 'Excellent!', 'Well done!', 'Spot on!', 'Ma shā’ Allāh!']
 type Entry = { item: Item; key: number; retry: boolean }
+const isListening = (i: Item) => i.t === 'choice' && (i.kind === 'listen' || i.kind === 'hear-letter')
 export type Outcome = Omit<SessionResult, 'lessonId' | 'passLessons'>
 
 /** Plays a list of items: teaching cards and exercises, with feedback, combos and a retry of every miss at the end. */
@@ -23,8 +27,10 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
   const [flash, setFlash] = useState<string | null>(null)
   const stats = useRef({ answered: 0, correct: 0, best: 0, start: Date.now(), words: {} as Record<number, boolean> })
   const e = queue[i]
+  const st0 = useStore()
+  const muted = st0.settings.muted
   const graded = e && isGraded(e.item)
-  const total = items.filter(isGraded).length + queue.filter(q => q.retry).length
+  const total = queue.filter(q => isGraded(q.item)).length
 
   const onAnswer = useCallback((ok: boolean) => {
     const st = stats.current
@@ -40,15 +46,15 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
     setResult(ok)
   }, [e, combo])
 
+  const finish = useCallback(() => {
+    const st = stats.current
+    onFinish({ words: st.words, answered: st.answered, correct: st.correct, bestCombo: st.best, ms: Date.now() - st.start })
+  }, [onFinish])
   const next = useCallback(() => {
     if (graded && result === null) return
-    if (i + 1 >= queue.length) {
-      const st = stats.current
-      onFinish({ words: st.words, answered: st.answered, correct: st.correct, bestCombo: st.best, ms: Date.now() - st.start })
-      return
-    }
+    if (i + 1 >= queue.length) return finish()
     setI(i + 1); setResult(null)
-  }, [graded, result, i, queue.length, onFinish])
+  }, [graded, result, i, queue.length, finish])
 
   // Enter continues
   useEffect(() => {
@@ -56,6 +62,16 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
     addEventListener('keydown', on)
     return () => removeEventListener('keydown', on)
   }, [next])
+
+  /** Drop listening exercises from here on; skip the current one if it is one. */
+  const dropListening = () => {
+    const skipCur = isListening(e.item) && result === null
+    const nq = queue.filter((x, k) => k < i || !isListening(x.item) || (k === i && !skipCur))
+    setQueue(nq)
+    if (skipCur && nq.length <= i) finish()
+  }
+  const cantListen = () => { commit(s => { s.settings.noListenUntil = Date.now() + 60 * 60e3 }); stopAudio(); dropListening() }
+  const toggleMute = () => { const m = !muted; commit(s => { s.settings.muted = m }); if (m) { stopAudio(); globalThis.speechSynthesis?.cancel(); dropListening() } }
 
   if (!e) return null
   const doneGraded = queue.slice(0, i).filter(q => isGraded(q.item)).length + (result !== null ? 1 : 0)
@@ -68,16 +84,19 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         <button className="icon-btn" aria-label="Quit lesson" onClick={() => (i < 3 || confirm('Quit this lesson? Your progress in it will be lost.')) && onQuit()}>✕</button>
         <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
         <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 ? `🔥 ${combo}` : ''}</div>
+        <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Turn sound on' : 'Mute'} aria-pressed={muted} title={muted ? 'Sound off' : 'Sound on'}>{muted ? '🔇' : '🔊'}</button>
       </div>
       {flash && <div className="combo-flash" role="status">{flash}</div>}
       {e.retry && result === null && <div className="retry-badge">Let's try this one again</div>}
 
       <div className="session-body" key={e.key}>
-        {(it.t === 'word' || it.t === 'letter' || it.t === 'note') && <Teach item={it} />}
+        {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua') && <Teach item={it} />}
         {it.t === 'choice' && <Choice item={it} onAnswer={onAnswer} />}
         {it.t === 'match' && <Match item={it} onAnswer={onAnswer} />}
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
         {it.t === 'type' && <TypeIt item={it} onAnswer={onAnswer} />}
+        {it.t === 'order' && <Order item={it} onAnswer={onAnswer} />}
+        {isListening(it) && result === null && <button className="link cant-listen" onClick={cantListen}>🎧 Can't listen now</button>}
       </div>
 
       <div className={'session-foot' + (result === true ? ' right' : result === false ? ' wrong' : '')} aria-live="polite">
@@ -86,7 +105,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
           {!result && <CorrectAnswer item={it} />}
           {result && 'word' in it && it.word && <div className="small">{translit(it.word)} · {gloss(it.word)}</div>}
         </div>}
-        {(!graded || result !== null) && <button className={'btn primary wide' + (result === false ? ' danger' : '')} onClick={next} autoFocus>
+        {(!graded || result !== null) && <button className={'btn primary wide' + (result === false ? ' danger' : '')} onClick={() => next()} autoFocus>
           {graded ? 'Continue' : 'Got it'}
         </button>}
       </div>
@@ -99,6 +118,7 @@ function CorrectAnswer({ item }: { item: Item }) {
     const o = item.options.find(x => x.id === item.answer)
     return <div className="small">Answer: {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}{item.word && <> · {translit(item.word)} · {gloss(item.word)}</>}</div>
   }
+  if (item.t === 'order') return <div className="small">Answer: <Ar className="med">{item.words.map(w => w.form).join(' ')}</Ar></div>
   if (item.t === 'build' || item.t === 'type') return <div className="small">Answer: <Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · {gloss(item.word)}</div>
   if (item.t === 'match') return <div className="small">Watch out for the pairs you mixed up. They'll come back.</div>
   return null

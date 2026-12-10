@@ -1,13 +1,14 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
+import { bare, gloss, loadVerse, translit, type Dua, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
-import type { State } from './game'
+import { canListen, type State } from './game'
 import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
 import { canSpeak } from './sound'
+import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: string }
 export interface VerseGap { words: string[]; blank: number; t: string; ref: string }
-export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter'
+export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter'
 export type Item =
   | { t: 'word'; word: Word }
   | { t: 'letter'; letter: Letter }
@@ -16,10 +17,12 @@ export type Item =
   | { t: 'match'; prompt: string; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
   | { t: 'build'; wid: number; word: Word; tiles: string[]; answer: string }
   | { t: 'type'; wid: number; word: Word }
+  | { t: 'dua'; dua: Dua; lines: number[] }
+  | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
 
-export const isGraded = (i: Item) => i.t === 'choice' || i.t === 'match' || i.t === 'build' || i.t === 'type'
+export const isGraded = (i: Item) => i.t === 'choice' || i.t === 'match' || i.t === 'build' || i.t === 'type' || i.t === 'order'
 export const itemWords = (i: Item): number[] =>
-  i.t === 'match' ? i.wids : (i.t === 'choice' || i.t === 'build' || i.t === 'type') && i.wid ? [i.wid] : []
+  i.t === 'match' || i.t === 'order' ? i.wids : (i.t === 'choice' || i.t === 'build' || i.t === 'type') && i.wid ? [i.wid] : []
 
 // ---- helpers
 export const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
@@ -74,18 +77,20 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
       if (!v || v.w.length > 14) continue
       const blank = v.w.findIndex(x => x[1] === word.id)
       if (blank < 0) continue
-      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref })
+      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}` })
     } catch { return null }
   }
   return null
 }
 
 type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'
+/** set per session: listening exercises are left out while muted or after "Can't listen now" */
+let listenOk = true
 /** One exercise of the requested kind, falling back to a simpler kind when the word does not suit it. */
 async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promise<Item> {
   if (kind === 'easy') kind = w.img && Math.random() < 0.5 ? 'picture' : pick(['meaning', 'meaning', 'listen'] as const)
   if (kind === 'picture' && !w.img) kind = 'meaning'
-  if (kind === 'listen' && !w.hasAudio) kind = 'reverse'
+  if (kind === 'listen' && (!w.hasAudio || !listenOk)) kind = 'reverse'
   if (kind === 'gap') return (await gap(w, near, pool)) ?? choice('reverse', w, near, pool)
   if (kind === 'build') return build(w) ?? choice('reverse', w, near, pool)
   if (kind === 'type') return w.tr.length <= 14 ? { t: 'type', wid: w.id, word: w } : choice('reverse', w, near, pool)
@@ -93,7 +98,9 @@ async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promis
 }
 
 function match(ws: Word[]): Item {
-  const five = shuffle(ws).slice(0, 5)
+  // unique on both sides, so every pair has one answer
+  const seenF = new Set<string>(), seenG = new Set<string>()
+  const five = shuffle(ws).filter(w => { const f = bare(w.form), g = gk(w); if (seenF.has(f) || seenG.has(g)) return false; seenF.add(f); seenG.add(g); return true }).slice(0, 5)
   return { t: 'match', prompt: 'Match the pairs', wids: five.map(w => w.id), pairs: five.map(w => ({ id: String(w.id), left: { id: String(w.id), ar: w.form }, right: { id: String(w.id), text: gloss(w) } })) }
 }
 
@@ -107,7 +114,9 @@ const MIX: Kind[][] = [
 const byBox = (box: number): Kind[] => MIX[Math.min(3, Math.floor(box / 1.5))]
 
 export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
+  listenOk = canListen(s)
   if (lesson.kind === 'letters') return buildLetters(d, lesson.id)
+  if (lesson.kind === 'dua') return buildDua(d, s, lesson)
   const ws = lesson.words.map(id => d.byId.get(id)!).filter(Boolean)
   const rev = lesson.review.map(id => d.byId.get(id)!).filter(Boolean)
   const crowns = s.lessons[lesson.id]?.crowns ?? 0
@@ -138,15 +147,18 @@ export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<It
 
 /** Review: one exercise per word, harder the better it is known. */
 export async function buildReview(d: Data, s: State, ids: number[]): Promise<Item[]> {
+  listenOk = canListen(s)
   const ws = ids.map(id => d.byId.get(id)!).filter(Boolean)
   const items: Item[] = []
-  for (const w of ws) items.push(await exercise(pick(byBox(s.cards[w.id]?.box ?? 0)), w, ws, d.pool))
+  // dua words take their distractors from other dua words
+  for (const w of ws) items.push(await exercise(pick(byBox(s.cards[w.id]?.box ?? 0)), w, ws, w.pos === 'D' ? d.duaPool : d.pool))
   if (ws.length >= 5) items.splice(2, 0, match(ws))
   return items
 }
 
 /** Placement test for a unit: words from that unit only, mid to hard. */
 export async function buildTest(d: Data, unitWords: number[]): Promise<Item[]> {
+  listenOk = canListen(getState())
   const ws = shuffle(unitWords.map(id => d.byId.get(id)!).filter(Boolean)).slice(0, 12)
   const items: Item[] = []
   for (const [i, w] of ws.entries()) items.push(await exercise((['reverse', 'meaning', 'listen', 'gap', 'build'] as Kind[])[i % 5], w, ws, d.pool))
@@ -182,7 +194,7 @@ function buildLetters(d: Data, id: string): Item[] {
       items.push({ t: 'choice', kind: 'name-letter', prompt: `Which one is ${l.name}?`, text: l.hint, options: letterChoices(l, ls).map(lopt), answer: l.ch })
       const w = wordStartingWith(d, l.ch)
       if (w) items.push({ t: 'choice', kind: 'spot', prompt: 'Which letter does this word start with?', ar: w.form, audio: w.id, options: letterChoices(l, ls).map(lopt), answer: l.ch })
-      if (speakable) items.push({ t: 'choice', kind: 'hear-letter', prompt: 'Tap the letter you hear', tts: l.ch, options: letterChoices(l, ls).map(lopt), answer: l.ch })
+      if (speakable && listenOk) items.push({ t: 'choice', kind: 'hear-letter', prompt: 'Tap the letter you hear', tts: l.ch, options: letterChoices(l, ls).map(lopt), answer: l.ch })
     }
     items.push({ t: 'match', prompt: 'Match each letter to its name', wids: [], pairs: shuffle(ls).slice(0, 5).map(l => ({ id: l.ch, left: lopt(l), right: nopt(l) })) })
   } else if (ll.kind === 'forms') {
@@ -221,4 +233,72 @@ function buildLetters(d: Data, id: string): Item[] {
     }
   }
   return items
+}
+
+// ---- prayers & dhikr
+/** "tashahhud:0-3" -> the dua and the line numbers it covers */
+function parseItem(d: Data, it: string) {
+  const [id, range] = it.split(':')
+  const dua = d.duaById.get(id)!
+  let lines = dua.lines.map((_, i) => i)
+  if (range) { const [a, b] = range.split('-').map(Number); lines = lines.filter(i => i >= a && i <= b) }
+  return { dua, lines }
+}
+/** Lines longer than 7 words are cut into pieces for ordering. */
+function chunksOf(ws: Word[]) {
+  if (ws.length <= 7) return [ws]
+  const n = Math.ceil(ws.length / 6), size = Math.ceil(ws.length / n)
+  return Array.from({ length: n }, (_, i) => ws.slice(i * size, i * size + size)).filter(c => c.length >= 2)
+}
+function order(ws: Word[], en: string): Item {
+  let tiles = shuffle(ws.map((_, i) => i))
+  if (tiles.every((t, i) => t === i)) tiles = [...tiles].reverse()
+  return { t: 'order', prompt: 'Put the words in order', words: ws, tiles, en, wids: [...new Set(ws.map(w => w.id))] }
+}
+function lineGap(dua: Dua, ws: Word[], en: string, d: Data): Item | null {
+  const cand = ws.map((w, i) => [w, i] as const).filter(([w]) => bare(w.form).length >= 2)
+  if (ws.length < 3 || !cand.length) return null
+  const [w, blank] = pick(cand)
+  const others = distractors(w, ws, d.duaPool)
+  return { t: 'choice', kind: 'gap', wid: w.id, word: w, prompt: 'Complete the phrase', verse: { words: ws.map(x => x.form), blank, t: en, ref: dua.title }, options: shuffle([w, ...others]).map(x => opt(x, 'ar')), answer: String(w.id) }
+}
+function context(dua: Dua, ws: Word[], d: Data): Item | null {
+  if (!dua.ask) return null
+  const others = shuffle(d.duas.filter(x => x.ask && x.id !== dua.id && x.cat !== 'surahs' && x.ask !== dua.ask)).slice(0, 3)
+  return { t: 'choice', kind: 'context', prompt: 'When do you say this?', ar: ws.slice(0, 6).map(w => w.form).join(' ') + (ws.length > 6 ? ' …' : ''),
+    options: shuffle([dua, ...others]).map(x => ({ id: x.id, text: x.ask! })), answer: dua.id }
+}
+
+async function buildDua(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
+  const crowns = s.lessons[lesson.id]?.crowns ?? 0
+  const specs = (lesson.items ?? []).map(it => parseItem(d, it))
+  const all: Word[] = []
+  for (const { dua, lines } of specs) for (const i of lines) for (const id of dua.lines[i].w) { const w = d.byId.get(id); if (w && !all.includes(w)) all.push(w) }
+  const known = (w: Word) => (s.cards[w.id]?.box ?? 0) >= 1
+  let teach = crowns === 0 ? 8 : 0
+  const items: Item[] = []
+  const later: Item[] = []
+  for (const { dua, lines } of specs) {
+    items.push({ t: 'dua', dua, lines })
+    const ws = [...new Set(lines.flatMap(i => dua.lines[i].w))].map(id => d.byId.get(id)!).filter(Boolean)
+    const fresh = ws.filter(w => !known(w) && bare(w.form).length > 1)
+    for (let i = 0; i < fresh.length && teach > 0; i += 2) {
+      const pair = fresh.slice(i, Math.min(i + 2, i + teach))
+      pair.forEach(w => items.push({ t: 'word', word: w })); teach -= pair.length
+      for (const w of pair) items.push(choice('meaning', w, all, d.duaPool))
+    }
+    const c = context(dua, dua.lines[lines[0]].w.map(id => d.byId.get(id)!).filter(Boolean), d)
+    if (c) later.push(c)
+    for (const i of lines) {
+      const lw = dua.lines[i].w.map(id => d.byId.get(id)!).filter(Boolean)
+      for (const ch of chunksOf(lw)) if (ch.length >= 2) later.push(order(ch, ch.length === lw.length ? dua.lines[i].en : `Part of: ${dua.lines[i].en}`))
+      const g = lineGap(dua, lw, dua.lines[i].en, d); if (g && Math.random() < (crowns ? 0.7 : 0.4)) later.push(g)
+    }
+  }
+  if (all.length >= 3) items.push(match(all))
+  const quiz = shuffle(all.filter(w => bare(w.form).length > 1)).slice(0, crowns ? 6 : 4)
+  quiz.forEach((w, i) => { const k: Kind = (['reverse', 'listen', 'meaning', 'reverse', 'listen', 'meaning'] as Kind[])[i]; later.push(choice(k === 'listen' && (!w.hasAudio || !listenOk) ? 'reverse' : k as ChoiceKind, w, all, d.duaPool)) })
+  // keep it a session, not a marathon
+  const orders = later.filter(i => i.t === 'order'), rest = later.filter(i => i.t !== 'order')
+  return [...items, ...shuffle([...shuffle(orders).slice(0, crowns ? 6 : 4), ...rest]).slice(0, 14)]
 }

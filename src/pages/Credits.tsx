@@ -2,11 +2,13 @@ export default function Credits() {
   return (
     <>
       <h1>About &amp; credits</h1>
-      <p>Quran Arabic helps beginners learn Arabic from the words of the Quran: the most frequent words first, with pictures, roots, example verses and pronunciation.</p>
+      <p>Quran Arabic helps beginners understand what they recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words, with pictures, roots, example verses and recitation.</p>
       <h2>Sources</h2>
       <ul>
         <li><strong>Word roots, base forms and grammar tags</strong>: the <a href="https://corpus.quran.com">Quranic Arabic Corpus</a> (Kais Dukes, University of Leeds), via the <a href="https://github.com/mustafa0x/quran-morphology">quran-morphology</a> dataset, distributed under the GNU General Public License.</li>
         <li><strong>Word-by-word meanings, transliteration and pronunciation clips</strong>, and the Uthmani text: <a href="https://quran.com">Quran.com</a> (API v4).</li>
+        <li><strong>Recitation</strong>: Mishary Rashid Alafasy, word-by-word clips and full verses, via the Quran.com audio CDN.</li>
+        <li><strong>Prayers, dhikr and duas</strong>: the commonly used wordings as reported in the hadith collections named on each dua (Bukhari, Muslim, Abu Dawud, Tirmidhi and others). The translations are this project's own short renderings.</li>
         <li><strong>Verse translation</strong>: Saheeh International, as served by Quran.com.</li>
         <li><strong>Illustrations</strong>: original flat SVG drawings made for this project, plus system emoji.</li>
         <li><strong>Arabic font</strong>: Amiri (SIL Open Font License).</li>

@@ -3,7 +3,15 @@
 
 export interface Card { box: number; due: number; seen: number; wrong: number; last: number }
 export interface LessonRec { crowns: number; best: number }
-export interface Settings { sound: boolean; haptics: boolean; readsArabic: boolean | null }
+export interface Settings {
+  sound: boolean; haptics: boolean; readsArabic: boolean | null
+  /** silences recitation, speech and effects */
+  muted: boolean
+  /** listening exercises are skipped until this time (ms) */
+  noListenUntil: number
+  /** which course the Continue button leads to */
+  focus: 'dua' | 'quran'
+}
 export interface State {
   v: 2
   onboarded: boolean
@@ -17,6 +25,8 @@ export interface State {
   achievements: Record<string, number>
   stats: { answered: number; correct: number; sessions: number; perfect: number; ms: number; bestCombo: number }
   settings: Settings
+  /** dua id -> local day its dhikr XP was last earned */
+  dhikr: Record<string, string>
 }
 
 export const DAY = 864e5
@@ -28,9 +38,9 @@ export const KNOWN_BOX = 1
 export const fresh = (): State => ({
   v: 2, onboarded: false, xp: 0, goal: 50, days: {},
   streak: { count: 0, lastDay: '', freezes: 0, best: 0 },
-  lessons: {}, cards: {}, achievements: {},
+  lessons: {}, cards: {}, achievements: {}, dhikr: {},
   stats: { answered: 0, correct: 0, sessions: 0, perfect: 0, ms: 0, bestCombo: 0 },
-  settings: { sound: true, haptics: true, readsArabic: null },
+  settings: { sound: true, haptics: true, readsArabic: null, muted: false, noListenUntil: 0, focus: 'dua' },
 })
 
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */
@@ -40,7 +50,10 @@ export function migrate(raw: unknown): State {
   const r = raw as Record<string, unknown>
   if (r.v === 2) {
     const v = r as unknown as State
-    return { ...s, ...v, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings } }
+    const out = { ...s, ...v, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings } }
+    // people who started before the duas course keep the Quran course as their main path
+    if (!v.settings?.focus && Object.keys(v.lessons ?? {}).length) out.settings.focus = 'quran'
+    return out
   }
   // v1: { lessons: {id: score}, cards: {id: {box, due}} }
   const cards = (r.cards ?? {}) as Record<string, { box?: number; due?: number }>
@@ -61,6 +74,16 @@ export function liveStreak(s: State, now = Date.now()) {
   return gap <= 1 || gap - 1 <= freezes ? count : 0
 }
 export const todayXp = (s: State, now = Date.now()) => s.days[dayKey(now)] ?? 0
+/** Listening exercises are off while muted or for a while after "Can't listen now". */
+export const canListen = (s: State, now = Date.now()) => !s.settings.muted && s.settings.noListenUntil <= now
+/** +5 XP the first time a dua is recited (or a dhikr count finished) each day. Returns the XP given. */
+export function awardDhikr(s: State, id: string, now = Date.now()) {
+  const today = dayKey(now)
+  if (s.dhikr[id] === today) return 0
+  s.dhikr[id] = today
+  addXp(s, 5, now)
+  return 5
+}
 export const goalMet = (s: State, now = Date.now()) => todayXp(s, now) >= s.goal
 
 // ---- levels: level L needs 25·L·(L-1) XP (0, 50, 150, 300, 500, …)

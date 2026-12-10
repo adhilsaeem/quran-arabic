@@ -1,6 +1,6 @@
-export interface Word { id: number; lemma: string; root: string | null; pos: string; sub: string; form: string; tr: string; en: string; freq: number; ex: string[]; img: string | null; hasAudio?: boolean }
+export interface Word { id: number; lemma: string; root: string | null; pos: string; sub: string; form: string; tr: string; en: string; freq: number; ex: string[]; img: string | null; hasAudio?: boolean; au?: string }
 export interface Root { root: string; freq: number; words: number[] }
-export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters'; title: string; words: number[]; review: number[] }
+export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters' | 'dua'; title: string; words: number[]; review: number[]; items?: string[] }
 export interface Unit { id: number; title: string; lessons: Lesson[] }
 /** [uthmani text, word id (-1 if unknown), English, transliteration] */
 export type VerseWord = [string, number, string, string?]
@@ -12,7 +12,13 @@ const load = <T,>(p: string) => (cache[p] ??= fetch(import.meta.env.BASE_URL + '
   return r.json()
 }).catch(e => { delete cache[p]; throw e })) as Promise<T>
 
-export const loadAll = () => Promise.all([load<Word[]>('words.json'), load<Root[]>('roots.json'), load<Unit[]>('curriculum.json')])
+// ---- prayers, dhikr and duas (public/data/duas.json, built by scripts/build-duas.mjs)
+export interface DuaWord { id: number; form: string; tr: string; en: string; au?: string; wid?: number }
+export interface DuaLine { w: number[]; en: string; ref?: string; verse?: string; count?: number; note?: string }
+export interface Dua { id: string; cat: string; title: string; when: string; ask?: string; src?: string; count?: number; lines: DuaLine[] }
+export interface DuaData { cats: { id: string; icon: string; title: string }[]; duas: Dua[]; words: DuaWord[]; units: Unit[] }
+
+export const loadAll = () => Promise.all([load<Word[]>('words.json'), load<Root[]>('roots.json'), load<Unit[]>('curriculum.json'), load<DuaData>('duas.json')])
 export const loadChapter = (c: number) => load<Verse[]>(`verses/${c}.json`)
 export async function loadVerse(ref: string) {
   const [c, a] = ref.split(':').map(Number)

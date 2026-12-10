@@ -20,7 +20,8 @@ export default function Choice({ item, onAnswer }: { item: ChoiceItem; onAnswer:
     if (picked !== null) return
     setPicked(id)
     onAnswer(id === item.answer)
-    if (w?.hasAudio && item.kind !== 'listen') playWord(w.id)
+    // after the right/wrong chime, so they don't overlap
+    if (w?.hasAudio && item.kind !== 'listen') setTimeout(() => playWord(w.id), 450)
   }
 
   // keys 1-4 pick an option
@@ -50,7 +51,7 @@ export default function Choice({ item, onAnswer }: { item: ChoiceItem; onAnswer:
           <div className="ar verse" dir="rtl" lang="ar">{item.verse.words.map((x, i) => i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
             : <span key={i}>{x} </span>)}</div>
-          <figcaption><div className="verse-en">{item.verse.t}</div><div className="ref">Quran {item.verse.ref}</div></figcaption>
+          <figcaption><div className="verse-en">{item.verse.t}</div><div className="ref">{item.verse.ref}</div></figcaption>
         </figure>}
       </div>
       <div className={'options' + (item.options.some(o => o.ar) ? ' ar-options' : '')} role="group" aria-label="Answers">

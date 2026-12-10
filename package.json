@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "curriculum": "node scripts/build-curriculum.mjs",
+    "duas": "node scripts/build-duas.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

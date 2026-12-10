@@ -14,7 +14,7 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
   const built = used.map(i => item.tiles[i]).join('')
   const check = () => {
     if (checked || !used.length) return
-    setChecked(true); onAnswer(built === item.answer); playWord(item.wid)
+    setChecked(true); onAnswer(built === item.answer); setTimeout(() => playWord(item.wid), 450)
   }
   return (
     <div className="ex">
