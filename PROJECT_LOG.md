@@ -24,7 +24,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-10 · `HASH` Play button + swipe feed instead of the lesson path
+### 2026-12-10 · `ff539eb` Play button + swipe feed instead of the lesson path
 - **No more path.** Home is a level card, one big Play button ("Next:" shows the coming words) and a line of stats. Units, nodes, crowns-as-navigation, test-outs and unlock rules are gone (`/lesson/*`, `/test/*` redirect to `/play`).
 - **Engine** (`src/lib/engine.ts`, simplified from Inkwell's `packages/engine` select): walks `curriculum.json` as one stream, skipping learned words and finished duas. Each set = 1–2 new steps (teach card, then a check, re-asked later) + due words + weak words, one match, a "verse you can read" card, never the same word twice in a row. A dua step gets a set of its own. More than 30 due → catch-up mode.
 - **Feed** (`src/components/Feed.tsx`): vertical scroll-snap, one card per screen. You can't swipe past an unanswered question. Right answers auto-advance. Wrong ones show the answer and a Next button and come back (at most 4 retries a set). Each set is scored when its end card is reached (or when you leave). Then the next set is added below, so the feed never ends.
