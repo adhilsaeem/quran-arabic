@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Ar, Meter } from '../components/bits'
-import { GoalRing } from '../components/game/Widgets'
 import type { Lesson, Unit } from '../lib/data'
 import { isUnlocked, nextLesson, useData, type Data } from '../lib/DataContext'
-import { dueIds, knownIds, liveStreak, todayXp, type State } from '../lib/game'
+import type { State } from '../lib/game'
 import { LETTERS_UNIT } from '../lib/letters'
 import { useStore } from '../lib/store'
 import { Icon } from '../components/Icon'
 
-const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%'
 const OFFSETS = [0, 44, 66, 44, 0, -44, -66, -44]
 
 /** Learn tab: the next lesson, today's goal, and the current unit only (browse other units with the arrows). */
@@ -26,8 +24,6 @@ export default function Home() {
   if (!s.onboarded) return <Navigate to="/welcome" replace />
 
   const unit = units[Math.min(at, units.length - 1)]
-  const due = dueIds(s).length
-  const known = knownIds(s).length
   const label = (l: Lesson) => {
     if (l.kind === 'letters') return l.title
     if (l.kind === 'dua') return l.title
@@ -37,30 +33,19 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
-        {next ? <Link className="btn primary wide big-btn" to={`/lesson/${next.id}`}>
-          {s.stats.sessions ? 'Continue' : 'Start'}: {label(next)}
-        </Link> : <div className="center"><b>You've finished the course. Ma shā’ Allāh!</b></div>}
-        <div className="today">
-          <GoalRing s={s} size={40} />
-          <div className="small"><b>{todayXp(s)} / {s.goal} XP today</b><br /><span className="muted">{todayXp(s) >= s.goal ? `Goal reached · ${liveStreak(s)}-day streak` : liveStreak(s) ? `Reach your goal to keep your ${liveStreak(s)}-day streak` : 'Reach your goal to start a streak'}</span></div>
-        </div>
-        <div className="hero-facts small muted">
-          <span><Icon name="book" /> <b>{known.toLocaleString()}</b> words learned</span>
-          <span><b>{pct(d.cov(s))}</b> of the Quran's text</span>
-          {due > 0 && <span title="Words due for review come back inside your lessons"><Icon name="refresh" /> <b>{due}</b> to review</span>}
-        </div>
-      </section>
+      {next ? <Link className="btn primary wide big-btn continue" to={`/lesson/${next.id}`}>
+        <span className="small">{s.stats.sessions ? 'Continue' : 'Start'}</span>{label(next)}
+      </Link> : <p className="center"><b>You've finished the course. Ma shā’ Allāh!</b></p>}
 
       <UnitView d={d} s={s} unit={unit} next={next}
         prev={at > 0 ? () => setAt(at - 1) : undefined} nextUnit={at < units.length - 1 ? () => setAt(at + 1) : undefined}
-        current={at === unitIndex(next) ? undefined : () => setAt(unitIndex(next))} position={`${newReader ? at : at + 1} of ${d.units.length}`} />
+        current={at === unitIndex(next) ? undefined : () => setAt(unitIndex(next))} />
     </>
   )
 }
 
-function UnitView({ d, s, unit, next, prev, nextUnit, current, position }: {
-  d: Data; s: State; unit: Unit; next?: Lesson; prev?: () => void; nextUnit?: () => void; current?: () => void; position: string
+function UnitView({ d, s, unit, next, prev, nextUnit, current }: {
+  d: Data; s: State; unit: Unit; next?: Lesson; prev?: () => void; nextUnit?: () => void; current?: () => void
 }) {
   const done = unit.lessons.filter(l => s.lessons[l.id]?.crowns).length
   const letters = unit.id === 0
@@ -77,10 +62,7 @@ function UnitView({ d, s, unit, next, prev, nextUnit, current, position }: {
         </div>
         <button className="unit-arrow" onClick={nextUnit} disabled={!nextUnit} aria-label="Next unit">›</button>
       </div>
-      <div className="unit-sub small muted">
-        <span>{complete ? 'Complete' : `${done}/${unit.lessons.length} done`} · {letters ? 'letters' : `unit ${position}`}</span>
-        {current && <button className="link small" onClick={current}>Back to my lesson</button>}
-      </div>
+      {current && <div className="unit-sub"><button className="link small" onClick={current}>Back to my lesson</button></div>}
       {locked && !letters && <div className="testout"><span className="small">Already know these words?</span><Link className="btn small-btn" to={`/test/${unit.id}`}>Jump here <Icon name="skip" /></Link></div>}
       <ol className="path">
         {unit.lessons.map((l, i) => {
@@ -100,10 +82,6 @@ function UnitView({ d, s, unit, next, prev, nextUnit, current, position }: {
           </li>
         })}
       </ol>
-      <div className="unit-foot">
-        {prev && <button className="btn small-btn" onClick={prev}>‹ Previous unit</button>}
-        {nextUnit && <button className="btn small-btn" onClick={nextUnit}>Next unit ›</button>}
-      </div>
     </section>
   )
 }

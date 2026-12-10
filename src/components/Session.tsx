@@ -108,7 +108,6 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
         {it.t === 'type' && <TypeIt item={it} onAnswer={onAnswer} />}
         {it.t === 'order' && <Order item={it} onAnswer={onAnswer} />}
-        {isListening(it) && result === null && <button className="link cant-listen" onClick={audioOff}><Icon name="headphones" /> Can't listen now</button>}
       </div>
 
       <div className={'session-foot' + (result === true ? ' right' : result === false ? ' wrong' : '')} aria-live="polite">

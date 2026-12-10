@@ -21,7 +21,6 @@ export default function Profile() {
   const all = Object.keys(s.cards).length
   const boxes = Array.from({ length: MAX_BOX + 1 }, (_, b) => Object.values(s.cards).filter(c => c.box === b).length)
   const weakCount = boxes[0] + boxes[1]
-  const acc = s.stats.answered ? Math.round((100 * s.stats.correct) / s.stats.answered) : 0
   return (
     <>
       <h1>Your progress</h1>
@@ -30,18 +29,13 @@ export default function Profile() {
         <div className="grow"><b>{s.xp.toLocaleString()} XP</b><Meter value={lp.into / lp.need} label="Level progress" /><span className="small muted">{lp.need - lp.into} XP to level {lp.level + 1}</span></div>
       </div>
       <div className="stat-grid">
-        <div className="stat"><b><Icon name="flame" className="i-flame" /> {liveStreak(s)}</b><span>day streak</span></div>
-        <div className="stat"><b>{s.streak.best}</b><span>best streak</span></div>
-        <div className="stat"><b><Icon name="snow" className="i-snow" /> {s.streak.freezes}</b><span>streak freezes</span></div>
+        <div className="stat"><b><Icon name="flame" className="i-flame" /> {liveStreak(s)}</b><span>day streak{s.streak.freezes ? ` · ${s.streak.freezes} freeze${s.streak.freezes > 1 ? 's' : ''}` : ''}</span></div>
         <div className="stat"><b>{knownIds(s).length}</b><span>words learned</span></div>
         <div className="stat"><b>{(cov * 100).toFixed(1)}%</b><span>of the Quran</span></div>
-        <div className="stat"><b>{acc}%</b><span>accuracy</span></div>
       </div>
-      <p className="small muted">You earn a streak freeze every 7 days in a row (up to 2). A freeze saves your streak if you miss a day.</p>
 
       {all > 0 && <>
         <h2>Word strength</h2>
-        <p className="small muted">Words come back inside your lessons just before you'd forget them. Each right answer makes a word stronger.</p>
         <div className="boxes">{boxes.map((n, b) => <div key={b} className="box-col"><div className="box-bar" style={{ height: `${Math.max(4, (n / all) * 120)}px` }} /><b>{n}</b><span className="small muted">{['new', 'weak', 'okay', 'good', 'strong', 'mastered'][b]}</span></div>)}</div>
         {weakCount > 0 && <Link className="btn wide" to="/practice/weak">Practise your weakest words</Link>}
       </>}

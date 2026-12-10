@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { gloss, loadVerse, posLabel, translit, type Verse, type Word } from '../lib/data'
 import { Ar, Illustration, Speak } from './bits'
 import { Icon } from './Icon'
+import { useData } from '../lib/DataContext'
+import { useStore } from '../lib/store'
+import { Strength } from './bits'
 
 /** A real verse that uses the word, with the word highlighted. Loads when `load` is true (swiped to, or next to it). */
 export function Example({ word, refKey, load = true }: { word: Word; refKey: string; load?: boolean }) {
@@ -36,10 +38,12 @@ export function Examples({ word }: { word: Word }) {
   const refs = word.ex
   const wake = (ms = 1200) => { setAwake(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setAwake(false), ms) }
   useEffect(() => { if (refs.length > 1) wake(1800); return () => clearTimeout(timer.current) }, [refs.length])
-  const go = (k: number) => { const el = track.current; if (el) el.scrollTo({ left: k * el.clientWidth, behavior: 'smooth' }) }
+  // slides are one track-width apart plus the gap between them
+  const step = (el: HTMLElement) => el.clientWidth + (parseFloat(getComputedStyle(el).columnGap) || 0)
+  const go = (k: number) => { const el = track.current; if (el) el.scrollTo({ left: k * step(el), behavior: 'smooth' }) }
   return (
     <div className="examples">
-      <div className="ex-track" ref={track} onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); if (refs.length > 1) wake() }}
+      <div className="ex-track" ref={track} onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / Math.max(1, step(el)))); if (refs.length > 1) wake() }}
         role="region" aria-roledescription="carousel" aria-label={`Verses with this word: ${i + 1} of ${refs.length}`} tabIndex={0}
         onKeyDown={e => { if (e.key === 'ArrowRight') go(Math.min(refs.length - 1, i + 1)); if (e.key === 'ArrowLeft') go(Math.max(0, i - 1)) }}>
         {refs.map((r, k) => <div key={r} className="ex-slide" aria-hidden={k !== i}><Example word={word} refKey={r} load={Math.abs(k - i) <= 1} /></div>)}
@@ -52,6 +56,7 @@ export function Examples({ word }: { word: Word }) {
 }
 
 export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
+  const [root, setRoot] = useState(false)
   return (
     <article className={'card word-card' + (compact ? ' compact' : '')}>
       {!compact && <div className="new-badge"><Icon name="sparkle" /> New</div>}
@@ -62,9 +67,39 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
       <div className="tags">
         <span className="tag">{posLabel(word)}</span>
         <span className="tag" title={`${word.freq.toLocaleString()} times in the Quran`}><Icon name="book" /> {word.freq.toLocaleString()}×</span>
-        {word.root && <Link className="tag root" to={`/root/${word.root}`} title="Word root: see its family"><Icon name="root" /> <Ar>{word.root.split('').join(' ')}</Ar></Link>}
+        {word.root && <button type="button" className="tag root" onClick={() => setRoot(true)} aria-label="Word family (root)"><Icon name="root" /> <Ar>{word.root.split('').join(' ')}</Ar></button>}
       </div>
       {word.ex.length > 0 && <Examples word={word} />}
+      {root && word.root && <RootSheet root={word.root} current={word.id} onClose={() => setRoot(false)} />}
     </article>
+  )
+}
+
+/** The word's family (its root) in a sheet over the lesson, so looking it up never leaves the lesson. */
+function RootSheet({ root, current, onClose }: { root: string; current: number; onClose: () => void }) {
+  const { rootOf, byId } = useData()
+  const s = useStore()
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  const r = rootOf.get(root)
+  if (!r) return null
+  const ws = r.words.map(id => byId.get(id)!).filter(Boolean)
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Word family" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head">
+          <Ar className="med">{root.split('').join(' ')}</Ar>
+          <span className="muted small">{ws.length} word{ws.length > 1 ? 's' : ''} · {r.freq.toLocaleString()}×</span>
+          <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus><Icon name="close" /></button>
+        </div>
+        <ul className="sheet-list">
+          {ws.map(w => <li key={w.id} className={w.id === current ? 'cur' : ''}>
+            <Ar className="med">{w.form}</Ar>
+            <span className="sl-en"><b>{gloss(w)}</b><span className="small muted">{translit(w)}</span></span>
+            <Strength box={s.cards[w.id]?.box} />
+            <Speak word={w} />
+          </li>)}
+        </ul>
+      </div>
+    </div>
   )
 }

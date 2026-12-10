@@ -34,6 +34,8 @@ export const ICONS = {
   soundOn: ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M15.5 9a4 4 0 0 1 0 6', 'M18 6.5a7.5 7.5 0 0 1 0 11'],
   soundOff: ['M4 9.5h3.5L12 5.5v13l-4.5-4H4z', 'M16 9.5l5 5M21 9.5l-5 5'],
   next: ['M5 12h14M13 6l6 6-6 6'],
+  play: [F('M8 5.5v13l10.5-6.5z')],
+  stop: [F('M7 7h10v10H7z')],
   back: ['M19 12H5M11 6l-6 6 6 6'],
   skip: ['M5 6l6.5 6L5 18', 'M12.5 6l6.5 6-6.5 6'],
   beads: [F(beads), 'M12 17v4'],
@@ -58,6 +60,3 @@ export function Icon({ name, size = '1em', className, label }: { name: IconName;
   )
 }
 
-/** Icons for the dua library's sections (the data file's emoji are not shown). */
-const CAT: Record<string, IconName> = { salah: 'mosque', after: 'beads', dhikr: 'heart', phrases: 'chat', daily: 'moon', surahs: 'book', adhan: 'megaphone' }
-export const catIcon = (id: string): IconName => CAT[id] ?? 'moon'

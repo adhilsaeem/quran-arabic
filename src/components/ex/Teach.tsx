@@ -7,6 +7,7 @@ import WordCard from '../WordCard'
 import { playWord } from '../../lib/audio'
 import DuaText, { useDuaPlayer } from '../DuaText'
 import type { Dua } from '../../lib/data'
+import { Icon } from '../Icon'
 
 type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' }>
 
@@ -45,15 +46,14 @@ export default function Teach({ item }: { item: TeachItem }) {
 
 function DuaCard({ dua, lines }: { dua: Dua; lines: number[] }) {
   const p = useDuaPlayer(dua, lines)
-  const part = lines.length < dua.lines.length
   return (
     <article className="card dua-card">
-      <div className="new-badge">{part ? 'Part of a dua' : 'Learn this'}</div>
-      <h2>{dua.title}</h2>
-      <p className="muted small">{dua.when}</p>
-      {p.canPlay && <button className="btn small-btn play-btn" onClick={p.play}>{p.active ? '■ Stop' : p.byVerse ? '▶ Play recitation' : '▶ Play word by word'}</button>}
+      <div className="dua-head">
+        <div><h2>{dua.title}</h2><p className="muted small">{dua.when}</p></div>
+        {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? 'Stop' : 'Play'}><Icon name={p.active ? 'stop' : 'play'} /></button>}
+      </div>
       <DuaText dua={dua} lines={lines} step={p.step} />
-      <p className="muted small">Tap any word to hear it and see its meaning.{dua.src ? ` Source: ${dua.src}.` : ''}</p>
+      {dua.src && <p className="muted small">{dua.src}</p>}
     </article>
   )
 }

@@ -10,7 +10,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 |---|---|
 | Course | ONE course: 40 units, 271 lessons. 1,200 Quran words (91% of the Quran's text) plus 31 prayer & dua lessons in the same path |
 | Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
-| Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan. 59 texts in the library, with a tasbih counter |
+| Prayer & duas | A prayer/dua lesson after every 2nd word lesson: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | Spaced repetition built into every lesson (due words come back marked "Review"). No separate Review tab |
 | Learn page | One unit at a time with ‹ › arrows (Duolingo style), not the whole list; the winding path scrolls |
 | Lesson screens | Fit the screen on iPhone 13 and iPhone SE (checked with Playwright). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
@@ -23,6 +23,12 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Tests | 27 vitest tests (game rules, exercises, course order, review in lessons, progress migration) |
 
 ## History
+
+### 2026-12-10 · `HASH` Simpler, no repeats; root sheet inside lessons; Duas tab removed
+- **Duas tab removed** (pages `Duas.tsx`, `DuaPage.tsx` deleted; `/duas` and `/dua/:id` go to Learn). Prayer and dua lessons stay in the course. The library and tasbih counter are in git history if the section comes back in a new form.
+- **Root in a lesson opens a sheet** with the word family (form, meaning, strength, audio) over the lesson. It no longer navigates to the old root page, so Back no longer drops you out of the lesson.
+- **Verses don't run together:** 12px gap between slides in the verse carousel (scroll position math includes the gap).
+- **Less repetition:** header shows streak, daily goal and sound only (level is on Profile); the Learn page has just the Continue button and the unit (stats box, "x/y done · unit n of 40" line and the bottom prev/next buttons removed; the arrows on the banner remain); footer removed (links live in Profile). Profile shows 3 stats (streak with freezes, words, % of the Quran) without explainer paragraphs. End screen shows XP, accuracy, time; shorter coverage/refresh lines. Dua cards in lessons: title, when, a play icon, the text, source. The per-question "can't listen" link was removed (the headphones button and first-screen offer remain). Shorter onboarding text.
 
 ### 2026-12-10 · `7fe9e31` Own logo, launch splash, icons instead of emoji, calmer word card
 - **Learn page layout reverted** to the winding path (the fit-to-screen request was about lesson screens).

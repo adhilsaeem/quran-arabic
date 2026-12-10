@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom'
-import { levelProgress, liveStreak, todayXp, type State } from '../../lib/game'
+import { liveStreak, todayXp, type State } from '../../lib/game'
 import { Icon } from '../Icon'
 
 export function GoalRing({ s, size = 34 }: { s: State; size?: number }) {
@@ -18,14 +17,4 @@ export function GoalRing({ s, size = 34 }: { s: State; size?: number }) {
 export function StreakFlame({ s }: { s: State }) {
   const n = liveStreak(s), today = todayXp(s) >= s.goal
   return <span className={'flame' + (n && today ? ' lit' : n ? ' pending' : '')} title={today ? `${n}-day streak` : n ? 'Reach your daily goal to keep your streak' : 'Start a streak today'} aria-label={`${n} day streak`}><Icon name="flame" /><b>{n}</b></span>
-}
-
-export function LevelBadge({ s }: { s: State }) {
-  const lp = levelProgress(s.xp)
-  return (
-    <Link to="/me" className="level" aria-label={`Level ${lp.level}, ${lp.into} of ${lp.need} XP to next level`}>
-      <span className="lv">Lv {lp.level}</span>
-      <span className="lv-bar"><span style={{ width: `${(lp.into / lp.need) * 100}%` }} /></span>
-    </Link>
-  )
 }

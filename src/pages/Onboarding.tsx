@@ -19,7 +19,7 @@ export default function Onboarding() {
       {step === 0 && <>
         <Ar className="huge onboard-ar">قُرْآن</Ar>
         <h1>Understand what you recite</h1>
-        <p className="muted">Learn Arabic through the words you say every day: your salah, dhikr and duas, and the words that make up most of the Quran. One course, a few minutes a day, with recitation and real verses.</p>
+        <p className="muted">The words of your salah, duas and the Quran, a few minutes a day.</p>
         <button className="btn primary wide big-btn" onClick={() => setStep(1)}>Get started</button>
       </>}
       {step === 1 && <>
@@ -31,7 +31,7 @@ export default function Onboarding() {
       </>}
       {step === 2 && <>
         <h1>Pick a daily goal</h1>
-        <p className="muted">A small goal every day beats a big one once a week. You can change it later.</p>
+        <p className="muted">You can change it later.</p>
         <div className="choice-cards">
           {GOALS.map(g => <button key={g.xp} className="choice-card row-card" onClick={() => finish(g.xp)}><b>{g.name}</b><span className="small muted">{g.min} · {g.xp} XP</span></button>)}
         </div>
