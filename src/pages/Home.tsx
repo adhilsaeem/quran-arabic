@@ -1,7 +1,8 @@
 import { Link, Navigate } from 'react-router-dom'
-import { Ar, Meter } from '../components/bits'
+import { Ar } from '../components/bits'
 import { GoalRing } from '../components/game/Widgets'
 import { Icon } from '../components/Icon'
+import { gloss } from '../lib/data'
 import { useData } from '../lib/DataContext'
 import { levelInfo, nextSteps } from '../lib/engine'
 import { dueIds, liveStreak, todayXp } from '../lib/game'
@@ -9,7 +10,22 @@ import { useStore } from '../lib/store'
 
 const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%'
 
-/** Learn: one Play button. The engine decides what comes next; here is only where you stand. */
+/** Progress ring for the level: teal arc on a beige track. */
+function LevelRing({ p, children }: { p: number; children: React.ReactNode }) {
+  const r = 45, c = 2 * Math.PI * r
+  return (
+    <div className="lv-ring">
+      <svg viewBox="0 0 100 100" aria-hidden>
+        <defs><linearGradient id="lvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2dd4bf" /><stop offset="1" stopColor="#0f766e" /></linearGradient></defs>
+        <circle cx="50" cy="50" r={r} className="lv-track" />
+        <circle cx="50" cy="50" r={r} className="lv-arc" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0.02, p))} transform="rotate(-90 50 50)" />
+      </svg>
+      <div className="lv-in">{children}</div>
+    </div>
+  )
+}
+
+/** Home: where you stand, what's next, and one Play button in the thumb's reach. */
 export default function Home() {
   const d = useData()
   const s = useStore()
@@ -17,29 +33,39 @@ export default function Home() {
   const lv = levelInfo(s)
   const due = dueIds(s).filter(id => d.byId.has(id)).length
   const up = nextSteps(d, s, 1)[0]
-  const upNext = !up ? null : up.kind === 'words' ? <Ar>{up.ids.map(id => d.byId.get(id)?.form).join(' · ')}</Ar> : up.lesson.title
+  const streak = liveStreak(s)
+  const upWords = up?.kind === 'words' ? up.ids.flatMap(id => d.byId.get(id) ?? []) : []
 
   return (
     <div className="home">
-      <section className="level-card" aria-label={`Level ${lv.level}, ${lv.name}`}>
-        <div className="lv-row"><b>Level {lv.level}</b><span className="muted">{lv.name}</span></div>
-        <Meter value={lv.into / lv.need} label="Progress to the next level" />
-        <div className="lv-row small muted"><span>{lv.words.toLocaleString()} word{lv.words === 1 ? '' : 's'}</span><span>{(lv.next - lv.words).toLocaleString()} to level {lv.level + 1}</span></div>
+      <div className="greet">
+        <span className="muted">As-salamu alaykum</span>
+        <span className={'streak-chip' + (streak ? '' : ' cold')} aria-label={`${streak}-day streak`}><Icon name="flame" className="i-flame" /> {streak}</span>
+      </div>
+
+      <section className="hero" aria-label={`Level ${lv.level}, ${lv.name}`}>
+        <LevelRing p={lv.into / lv.need}>
+          <span className="lv-small">Level</span>
+          <b className="lv-num">{lv.level}</b>
+          <span className="lv-name">{lv.name}</span>
+        </LevelRing>
+        <p className="small muted">{lv.words.toLocaleString()} word{lv.words === 1 ? '' : 's'} learned · {(lv.next - lv.words).toLocaleString()} to level {lv.level + 1}</p>
       </section>
 
-      <div className="home-stats">
-        <span className="hs"><Icon name="flame" className="i-flame" /> <b>{liveStreak(s)}</b> day{liveStreak(s) === 1 ? '' : 's'}</span>
-        <span className="hs"><GoalRing s={s} size={28} /> <b>{todayXp(s)}/{s.goal}</b> XP</span>
-        <span className="hs"><Icon name="book" /> <b>{pct(d.cov(s))}</b> Quran</span>
+      <div className="home-tiles">
+        <div className="home-tile"><GoalRing s={s} size={40} /><div><b>{todayXp(s)}/{s.goal}</b><span>XP today</span></div></div>
+        <div className="home-tile"><span className="tile-ico"><Icon name="book" /></span><div><b>{pct(d.cov(s))}</b><span>of the Quran</span></div></div>
       </div>
-      {due > 0 && <p className="small muted center"><Icon name="refresh" /> {due} word{due > 1 ? 's' : ''} to review, mixed into your next sets</p>}
 
-      {/* bottom of the screen, in the thumb's easy reach */}
+      {(up || due > 0) && <section className="next-card" aria-label="Up next">
+        <div className="next-head"><span className="small muted">Up next</span>{due > 0 && <span className="next-due"><Icon name="refresh" /> {due} to review</span>}</div>
+        {upWords.length ? <ul className="next-words">{upWords.map(w => <li key={w.id}><Ar>{w.form}</Ar><span className="muted">{gloss(w)}</span></li>)}</ul>
+          : up && up.kind !== 'words' ? <div className="next-dua"><Icon name={up.kind === 'dua' ? 'hands' : 'pen'} /> <b>{up.lesson.title}</b></div>
+          : <p className="small muted">Reviews only for now.</p>}
+      </section>}
+
       <div className="play-dock">
-        {upNext && <div className="up-next small muted">Next: {upNext}</div>}
-        <Link to="/play" className="play-btn-big">
-          <Icon name="play" /> {s.stats.sessions ? 'Keep going' : 'Start'}
-        </Link>
+        <Link to="/play" className="play-btn-big"><Icon name="play" /> {s.stats.sessions ? 'Keep going' : 'Start'}</Link>
       </div>
     </div>
   )

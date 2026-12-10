@@ -4,8 +4,7 @@ import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
 import { loadAll } from './lib/data'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
-import { commit, commitWith, getState, useStore } from './lib/store'
-import { stopAudio } from './lib/audio'
+import { commitWith, getState } from './lib/store'
 import Alphabet from './pages/Alphabet'
 import Credits from './pages/Credits'
 import Home from './pages/Home'
@@ -18,13 +17,6 @@ import Words from './pages/Words'
 import { Icon } from './components/Icon'
 import { hideSplash } from './lib/splash'
 
-const TabIcon = ({ d }: { d: string }) => <svg className="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden><path fill="currentColor" d={d} /></svg>
-const ICONS = {
-  learn: 'M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-7 9.2v4L12 20l7-3.8v-4L12 16l-7-3.8z',
-  words: 'M4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z',
-  me: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z',
-}
-
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => { scrollTo(0, 0) }, [pathname])
@@ -35,7 +27,6 @@ export default function App() {
   const [data, setData] = useState<Data | null>(null)
   const [err, setErr] = useState(false)
   const [tries, setTries] = useState(0)
-  const s = useStore()
   const { pathname } = useLocation()
   const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
 
@@ -54,14 +45,11 @@ export default function App() {
     <>
       <ScrollToTop />
       {!focus && <header className="top">
+        {pathname !== '/' && <Link to="/" className="icon-btn top-back" aria-label="Back to home"><Icon name="back" size={22} /></Link>}
         <Link to="/" className="brand" aria-label="Quran Arabic home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width={32} height={32} /><span className="brand-en">Quran Arabic</span></Link>
-        <div className="top-stats">
-          <button className="icon-btn" onClick={() => { const m = !s.settings.muted; commit(x => { x.settings.muted = m }); if (m) stopAudio() }} aria-pressed={s.settings.muted} aria-label={s.settings.muted ? 'Turn sound on' : 'Mute'} title={s.settings.muted ? 'Sound off' : 'Sound on'}><Icon name={s.settings.muted ? 'soundOff' : 'soundOn'} size={22} /></button>
-        </div>
-        <nav className="tabs" aria-label="Main">
-          <NavLink to="/" end><TabIcon d={ICONS.learn} /><span>Learn</span></NavLink>
-          <NavLink to="/words"><TabIcon d={ICONS.words} /><span>Words</span></NavLink>
-          <NavLink to="/me"><TabIcon d={ICONS.me} /><span>Profile</span></NavLink>
+        <nav className="top-nav" aria-label="Main">
+          <NavLink to="/words" className="icon-btn top-search" aria-label="Search words"><Icon name="search" size={22} /></NavLink>
+          <NavLink to="/me" className="avatar" aria-label="Profile"><Icon name="user" size={20} /></NavLink>
         </nav>
       </header>}
       <main className={focus ? 'focus' : ''}>

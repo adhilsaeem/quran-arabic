@@ -23,7 +23,7 @@ export default function Words() {
     <>
       <h1>All words <span className="muted small">{words.length.toLocaleString()} words · {roots.length.toLocaleString()} roots</span></h1>
       <div className="filters">
-        <input className="search" type="search" placeholder="Search English, transliteration, Arabic or root…" value={q} onChange={e => { setQ(e.target.value); setLimit(60) }} aria-label="Search words" />
+        <input className="search" type="search" autoFocus placeholder="Search English, transliteration, Arabic or root…" value={q} onChange={e => { setQ(e.target.value); setLimit(60) }} aria-label="Search words" />
         <select value={pos} onChange={e => setPos(e.target.value)} aria-label="Word type">
           <option value="">All types</option><option value="N">Nouns</option><option value="V">Verbs</option><option value="P">Particles</option><option value="PN">Names</option>
         </select>
