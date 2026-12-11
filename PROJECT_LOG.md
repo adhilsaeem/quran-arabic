@@ -26,7 +26,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-11 · `HASH` Notifications: practice and adhkar reminders (Web Push)
+### 2026-12-11 · `6f46ecc` Notifications: practice and adhkar reminders (Web Push)
 - **Reminders server** `push/`: Cloudflare Worker + D1. `POST /subscribe`, `/unsubscribe`, `/done` (goal met today), `/test`; only the site's origin (and localhost) may call it. A cron every 15 minutes sends what is due in each device's own time zone, once per day per kind, skips practice when the goal was met, and drops dead subscriptions (404/410 or 5 failures). Web Push via `@block65/webcrypto-web-push` (VAPID + aes128gcm). Scheduling is pure and tested (`push/test/schedule.test.ts`, 8 tests).
 - **App:** `src/lib/push.ts` (status, subscribe, update, unsubscribe, test, goal reporting), Profile → Reminders (`RemindersSettings.tsx`) with three times and "Send a test notification", the one-time offer on the set-complete card, push and tap handlers in `public/sw.js` (an open app is moved to the page by a message, `src/main.tsx`).
 - **Adhkar page** for the adhkar reminders, using texts already in the app; repeat counts from Ḥiṣn al-Muslim.
