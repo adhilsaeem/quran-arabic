@@ -1,0 +1,17 @@
+name = "quran-arabic-push"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+ORIGIN = "https://adhilsaeem.github.io"
+VAPID_SUBJECT = "https://adhilsaeem.github.io/quran-arabic/"
+# VAPID_PUBLIC_KEY is set by the deploy workflow (--var); VAPID_PRIVATE_KEY is a Worker secret.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quran-arabic-push"
+database_id = "D1_DATABASE_ID" # replaced by the deploy workflow

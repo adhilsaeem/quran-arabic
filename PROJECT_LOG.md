@@ -4,7 +4,7 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-10)
+## Status (2026-12-11)
 
 | Area | State |
 |---|---|
@@ -20,10 +20,18 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
 | Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Mute in Profile → Settings. Nothing plays on its own: word, letter and listening audio only from a speaker button (clips are still downloaded in the background so a tap plays at once) |
 | Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
+| Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
 | Tests | 34 vitest tests (game rules, exercises, course order, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-11 · `HASH` Notifications: practice and adhkar reminders (Web Push)
+- **Reminders server** `push/`: Cloudflare Worker + D1. `POST /subscribe`, `/unsubscribe`, `/done` (goal met today), `/test`; only the site's origin (and localhost) may call it. A cron every 15 minutes sends what is due in each device's own time zone, once per day per kind, skips practice when the goal was met, and drops dead subscriptions (404/410 or 5 failures). Web Push via `@block65/webcrypto-web-push` (VAPID + aes128gcm). Scheduling is pure and tested (`push/test/schedule.test.ts`, 8 tests).
+- **App:** `src/lib/push.ts` (status, subscribe, update, unsubscribe, test, goal reporting), Profile → Reminders (`RemindersSettings.tsx`) with three times and "Send a test notification", the one-time offer on the set-complete card, push and tap handlers in `public/sw.js` (an open app is moved to the page by a message, `src/main.tsx`).
+- **Adhkar page** for the adhkar reminders, using texts already in the app; repeat counts from Ḥiṣn al-Muslim.
+- Checked: the Worker locally (`wrangler dev`): CORS, input checks, storing, cron picking a due row, unsubscribe. A real Chromium subscription to Google's push service, stored by the Worker; `/test` accepted by the push service. A push delivered to the service worker shows the notification with the right text, icon and link; the tap message opens the page. iPhone (not installed) shows the Home Screen note.
+- Fixed: the "Sound is off" tip pointed at the removed header speaker button; it now says Profile → Settings.
 
 ### 2026-12-10 · `823d457` New home, no tab bar, search + profile in the header
 - **Tab bar removed.** The header has the logo (home), a search icon that opens Words with the search box focused, and a profile avatar. Other pages show a back arrow. The header mute button is gone (mute stays in Profile → Settings).
@@ -94,6 +102,10 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
   - `npm run curriculum` rebuilds the one course from `words.json` + `duas.json`. Run it after `npm run duas`.
   - `npm run illustrate` sets word pictures from `PICTURES` in `scripts/svg-more.mjs` (keyed by lemma; add a gloss test for words with several meanings, like عَيْن eye/spring).
   - `node scripts/fix-audio.mjs` re-checks word ↔ clip matches.
+- **Reminders server (`push/`):** its own package (`cd push && npm ci && npm test`). Run locally with `npx wrangler d1 execute quran-arabic-push --local --file schema.sql`, a `push/.dev.vars` file with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (throwaway keys; ignored by git), then `npx wrangler dev --test-scheduled` (trigger the cron at `/__scheduled`). Build the app against it with `VITE_PUSH_URL=http://127.0.0.1:8787 VITE_PUSH_PUBLIC_KEY=… npx vite build`.
+  - Deploy: `.github/workflows/push.yml` runs on changes under `push/`. It finds or creates the D1 database, applies `schema.sql` and deploys. Needs repo **secrets** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VAPID_PRIVATE_KEY` and repo **variable** `VAPID_PUBLIC_KEY`; without the Cloudflare ones it only tests.
+  - The site build reads repo variables `VITE_PUSH_URL` (the Worker's workers.dev URL, set after the first deploy) and `VAPID_PUBLIC_KEY`.
+  - Never change the VAPID keys casually: every existing subscription is tied to the public key.
 - **Deploy:** pushing to `main` runs the tests and the build, then deploys to Pages (`.github/workflows/deploy.yml`).
 - **State:** all writes go through `commit()` in `src/lib/store.ts`. The localStorage key is `quran-arabic-state-v2`. New fields need a default in `fresh()` and handling in `migrate()` in `src/lib/game.ts`. `state.course` records the course layout progress was matched to; bump it and extend `syncCourse()` if lesson ids change again.
 - **Screenshots:** Playwright scripts that walk a lesson on an iPhone-sized page were used to check every exercise screen (not committed).
@@ -101,6 +113,8 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## Known issues
 
+- Reminders: on iPhone/iPad they only work once the app is added to the Home Screen (iOS 16.4+). They can arrive up to 15 minutes after the chosen time. If the time zone of the phone changes, it is picked up the next time reminders are saved.
+- The adhkar page has only the adhkar the app already had; the morning-only/evening-only texts (aṣbaḥnā…, amsaynā…, ḥasbiya Allāh ×7 …) still need adding with sources.
 - The engine uses simple Leitner boxes, not Inkwell's IRT/Elo model; difficulty is picked by box (stronger word → harder exercise).
 - Leaving the feed mid-set keeps the answers given, but a dua set left halfway is not marked done and comes up again in full.
 - About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) have no recording. They are skipped in word-by-word playback, and listening exercises aren't used for them.
@@ -122,4 +136,6 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Achievement for finishing the prayer lessons ("Prayer by heart")
 - [ ] Achievement for dhikr streaks
 - [ ] Clearer glosses for same-meaning little words (e.g. "when (idhā)" vs "when (lammā)")
-- [ ] Reminders (morning/evening adhkar) via notifications
+- [x] Reminders (daily practice, morning/evening adhkar) via Web Push
+- [ ] Deploy the reminders server (Cloudflare secrets) and set `VITE_PUSH_URL`
+- [ ] Complete morning/evening adhkar texts from Ḥiṣn al-Muslim

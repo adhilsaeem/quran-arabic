@@ -1,6 +1,8 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
+import { configDefaults } from 'vitest/config'
 
 // Stamp the service worker with a build id so each deploy gets fresh caches.
 const swVersion = (): Plugin => ({
@@ -16,4 +18,6 @@ const swVersion = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), swVersion()],
+  // the reminders Worker (push/) has its own package and tests
+  test: { exclude: [...configDefaults.exclude, 'push/**'] },
 })

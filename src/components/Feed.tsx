@@ -5,7 +5,8 @@ import { buildSet, levelInfo, type PlaySet } from '../lib/engine'
 import { isGraded, itemWords, type Item } from '../lib/exercises'
 import { ACHIEVEMENTS, applySession, liveStreak, type SessionReward } from '../lib/game'
 import { feedback } from '../lib/sound'
-import { commitWith, getState, useStore } from '../lib/store'
+import { commit, commitWith, getState, useStore } from '../lib/store'
+import { enableReminders, pushStatus, reportGoalMet } from '../lib/push'
 import { Meter } from './bits'
 import Build from './ex/Build'
 import Choice from './ex/Choice'
@@ -93,6 +94,7 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     const before = levelInfo(getState()).level
     const reward = commitWith(s => applySession(s, { ...st.stats, ms: Date.now() - st.stats.start, bestCombo: st.stats.best, passLessons: st.play.lessons }, d.cov))
     const after = levelInfo(getState())
+    reportGoalMet()
     feedback('done')
     for (const a of reward.newAchievements) { const x = ACHIEVEMENTS.find(y => y.id === a)!; toast({ icon: x.icon, title: `Achievement: ${x.name}`, body: x.desc }) }
     setSets(ss => ss.map(x => x.n === st.n ? { ...x, reward, level: { before, after: after.level, name: after.name } } : x))
@@ -222,10 +224,32 @@ function SetEnd({ st, next, onClose }: { st: FeedSet; next?: () => void; onClose
       <div className="lv-line"><span>Level {lv.level} · {lv.name}</span><span className="muted">{lv.words}/{lv.next} words</span></div>
       <Meter value={lv.into / lv.need} label="Progress to the next level" />
       {r.streakUp && <div className="streak-up"><span className="big-flame" aria-hidden><Icon name="flame" /></span><b>{liveStreak(s)}-day streak!</b></div>}
+      <RemindOffer />
       <div className="row center end-actions">
         <button className="btn" onClick={onClose}>Done</button>
         <button className="btn primary" onClick={next} disabled={!next}>{next ? <>Keep going <Icon name="up" /></> : 'Getting the next set…'}</button>
       </div>
+    </div>
+  )
+}
+
+/** One-time offer after a finished set: turn on the daily practice reminder. */
+function RemindOffer() {
+  const s = useStore()
+  const [state, setState] = useState<'ask' | 'busy' | 'on' | 'hidden'>('ask')
+  const r = s.settings.reminders
+  if (state === 'on') return <p className="remind-offer small"><Icon name="check" /> We'll remind you at {r.practice}. Change it in Profile.</p>
+  if (state === 'hidden' || r.asked || r.on || pushStatus() !== 'ok') return null
+  const close = () => { commit(x => { x.settings.reminders.asked = true }); setState('hidden') }
+  return (
+    <div className="remind-offer">
+      <span><Icon name="bell" /> Get a daily reminder?</span>
+      <button className="btn small-btn primary" disabled={state === 'busy'} onClick={async () => {
+        setState('busy')
+        const st = await enableReminders(r).catch(() => 'unsupported' as const)
+        if (st === 'ok') setState('on'); else close()
+      }}>Remind me</button>
+      <button className="icon-btn" onClick={close} aria-label="No thanks"><Icon name="close" /></button>
     </div>
   )
 }

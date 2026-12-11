@@ -5,6 +5,7 @@ import Toasts from './components/game/Toast'
 import { loadAll } from './lib/data'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
 import { commitWith, getState } from './lib/store'
+import Adhkar from './pages/Adhkar'
 import Alphabet from './pages/Alphabet'
 import Credits from './pages/Credits'
 import Home from './pages/Home'
@@ -69,6 +70,7 @@ export default function App() {
                 <Route path="/words" element={<Words />} />
                 <Route path="/root/:root" element={<RootPage />} />
                 <Route path="/alphabet" element={<Alphabet />} />
+                <Route path="/adhkar/:time" element={<Adhkar />} />
                 <Route path="/me" element={<Profile />} />
                 <Route path="/credits" element={<Credits />} />
                 <Route path="*" element={<Home />} />

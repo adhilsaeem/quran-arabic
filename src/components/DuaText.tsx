@@ -23,7 +23,7 @@ export function useDuaPlayer(dua: Dua, lines: number[]) {
   const active = items.some(it => it.key === playing) || step !== null
   const play = () => {
     if (active) { stopAudio(); setStep(null); return }
-    if (isMuted()) { toast({ icon: 'soundOff', title: 'Sound is off', body: 'Turn sound on with the speaker button at the top.' }); return }
+    if (isMuted()) { toast({ icon: 'soundOff', title: 'Sound is off', body: 'Turn sound on in Profile → Settings.' }); return }
     playSequence(items, i => setStep(i < 0 ? null : { line: items[i].line, word: items[i].word }), byVerse ? 200 : 60)
   }
   useEffect(() => () => stopAudio(), [])

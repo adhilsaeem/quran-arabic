@@ -14,5 +14,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (hadController) toast({ icon: 'sparkle', title: 'A new version is ready', action: { label: 'Reload', run: () => location.reload() } }, 0)
     })
+    // a tapped reminder while the app is open: go to its page (e.g. #/play, #/adhkar/morning)
+    navigator.serviceWorker.addEventListener('message', e => {
+      const m = e.data as { type?: string; url?: string } | null
+      if (m?.type === 'open' && m.url) { const h = new URL(m.url).hash; if (h) location.hash = h }
+    })
   })
 }

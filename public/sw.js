@@ -33,3 +33,27 @@ self.addEventListener('fetch', e => {
   if (/\/(img|fonts|icons|assets)\//.test(p)) e.respondWith(cacheFirst(req, STATIC))
   else e.respondWith(staleWhileRevalidate(req, STATIC))
 })
+
+// ---- reminders (Web Push from the push/ Worker)
+self.addEventListener('push', e => {
+  let m = {}
+  try { m = e.data ? e.data.json() : {} } catch { m = { body: e.data && e.data.text() } }
+  const base = self.registration.scope
+  e.waitUntil(self.registration.showNotification(m.title || 'Quran Arabic', {
+    body: m.body || '',
+    tag: m.tag || 'reminder',
+    icon: base + 'icons/icon-192.png',
+    badge: base + 'icons/icon-192.png',
+    data: { url: base + (m.url || '') },
+  }))
+})
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const w = wins.find(c => c.url.startsWith(self.registration.scope))
+    if (w) { await w.focus(); w.postMessage({ type: 'open', url }); return } // the app moves to the page (src/main.tsx)
+    return self.clients.openWindow(url)
+  })())
+})

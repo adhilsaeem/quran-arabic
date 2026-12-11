@@ -4,8 +4,22 @@ import type { IconName } from '../components/Icon'
 
 export interface Card { box: number; due: number; seen: number; wrong: number; last: number }
 export interface LessonRec { crowns: number; best: number }
+/** Push reminders. Times are local "HH:MM"; null switches that reminder off. */
+export interface Reminders {
+  on: boolean
+  practice: string | null
+  morning: string | null
+  evening: string | null
+  /** the one-time "Remind me every day" offer was shown */
+  asked?: boolean
+  /** local day the server was told the daily goal is met */
+  goalSent?: string
+}
+export const defaultReminders = (): Reminders => ({ on: false, practice: '19:00', morning: '06:30', evening: '17:30' })
+
 export interface Settings {
   sound: boolean; haptics: boolean; readsArabic: boolean | null
+  reminders: Reminders
   /** silences recitation, speech and effects */
   muted: boolean
   /** no longer used: listening is now switched off per lesson (kept so old saved data still type-checks) */
@@ -43,7 +57,7 @@ export const fresh = (): State => ({
   streak: { count: 0, lastDay: '', freezes: 0, best: 0 },
   lessons: {}, cards: {}, achievements: {}, dhikr: {}, course: 2,
   stats: { answered: 0, correct: 0, sessions: 0, perfect: 0, ms: 0, bestCombo: 0 },
-  settings: { sound: true, haptics: true, readsArabic: null, muted: false },
+  settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders() },
 })
 
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */
@@ -54,7 +68,7 @@ export function migrate(raw: unknown): State {
   if (r.v === 2) {
     const v = r as unknown as State
     // progress saved before the one-course layout is matched to it once the data has loaded
-    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings } }
+    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings, reminders: { ...s.settings.reminders, ...v.settings?.reminders } } }
   }
   // v1: { lessons: {id: score}, cards: {id: {box, due}} }
   const cards = (r.cards ?? {}) as Record<string, { box?: number; due?: number }>

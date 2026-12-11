@@ -13,6 +13,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Illustrations:** 98 flat SVG pictures on 155 nouns (hand-checked: a picture only when it shows what the word means).
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/fix-audio.mjs` re-points each word to a clip of exactly that word.
+- **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
 - **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
 
 ## Commands
@@ -23,6 +24,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `node scripts/fetch-quran.mjs` then `node scripts/build-data.mjs` regenerate `public/data/` from the sources. The morphology comes from the Quranic Arabic Corpus via mustafa0x/quran-morphology (GPL). Words and translations come from the quran.com API.
 
 ## Code map
+- `push/`: the reminders server (Cloudflare Worker + D1, cron every 15 minutes); `src/lib/push.ts` is the app side.
 - `src/lib/game.ts`: pure rules for state, XP, levels, streaks, spaced repetition, coverage and achievements.
 - `src/lib/engine.ts`: the learning stream, `buildSet()` (new + due + weak words for one set) and word levels.
 - `src/lib/exercises.ts`: builds the cards and exercises for words, duas, letters and practice.

@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, DAY, dayKey, knownIds, liveStreak, MAX_BOX } from '../lib
 import { commit, exportState, importState, resetState, useStore } from '../lib/store'
 import { Icon } from '../components/Icon'
 import { levelInfo } from '../lib/engine'
+import RemindersSettings from '../components/RemindersSettings'
 
 export default function Profile() {
   const d = useData()
@@ -63,6 +64,9 @@ export default function Profile() {
         <label className="set-row"><span>Vibration</span><input type="checkbox" checked={s.settings.haptics} onChange={e => commit(x => { x.settings.haptics = e.target.checked })} /></label>
         <label className="set-row"><span>Show the letters course first</span><input type="checkbox" checked={s.settings.readsArabic === false} onChange={e => commit(x => { x.settings.readsArabic = !e.target.checked })} /></label>
       </div>
+
+      <h2>Reminders</h2>
+      <RemindersSettings />
 
       <h2>Your data</h2>
       <p className="small muted">Progress is saved in this browser only. Export it to keep a backup or move to another device.</p>
