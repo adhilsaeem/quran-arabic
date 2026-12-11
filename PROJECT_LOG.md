@@ -26,7 +26,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-11 · `HASH` Reminders server: fix clean install in CI
+### 2026-12-11 · `a2bb43c` Reminders server: fix clean install in CI
 - `push/` pins `@types/node@22` so `npm ci` works on the CI's npm (wrangler and vitest wanted different versions).
 
 ### 2026-12-11 · `6f46ecc` Notifications: practice and adhkar reminders (Web Push)
