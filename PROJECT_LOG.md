@@ -26,7 +26,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-16 · `HASH` Calm redesign: Ivory & emerald, light by default, dark switch
+### 2026-12-16 · `e366151` Calm redesign: Ivory & emerald, light by default, dark switch
 - New palette and tokens in `src/index.css` for light and dark; the theme no longer follows the phone. Header moon/sun button switches it; no flash on load.
 - Restyled every screen: softer cards and buttons with hairline borders and warm shadows, a hero card with a faint star pattern, a thinner level ring with a gold bead, calmer right/wrong bars, an emerald medallion on "Set complete", gold "New" tag and verse hairline, quieter confetti.
 - Fraunces (OFL, self-hosted, precached) for headings; credited in Credits.
