@@ -8,20 +8,23 @@ export default function Confetti() {
     const c = ref.current!, g = c.getContext('2d')!
     const dpr = devicePixelRatio || 1
     c.width = innerWidth * dpr; c.height = innerHeight * dpr; g.scale(dpr, dpr)
-    const colors = ['#0f766e', '#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#22c55e']
-    const ps = Array.from({ length: 140 }, () => ({
-      x: innerWidth / 2 + (Math.random() - 0.5) * 80, y: innerHeight * 0.35,
-      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
-      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, c: colors[Math.floor(Math.random() * colors.length)],
+    // calm: a light drift of gold and emerald flecks from the top, fading out
+    const colors = ['#C9A24E', '#E2C98A', '#0E5C4E', '#2F8A72', '#F1E2B6']
+    const N = 70, LIFE = 200
+    const ps = Array.from({ length: N }, () => ({
+      x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.3,
+      vy: 1 + Math.random() * 1.6, sway: Math.random() * Math.PI * 2, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.06,
+      w: 4 + Math.random() * 5, h: 6 + Math.random() * 6, c: colors[Math.floor(Math.random() * colors.length)],
     }))
     let raf = 0, t = 0
     const tick = () => {
       g.clearRect(0, 0, innerWidth, innerHeight)
+      g.globalAlpha = Math.min(1, (LIFE - t) / 60)
       for (const p of ps) {
-        p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr
+        p.sway += 0.04; p.y += p.vy; p.x += Math.sin(p.sway) * 0.8; p.r += p.vr
         g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore()
       }
-      if (++t < 180) raf = requestAnimationFrame(tick)
+      if (++t < LIFE) raf = requestAnimationFrame(tick)
       else g.clearRect(0, 0, innerWidth, innerHeight)
     }
     raf = requestAnimationFrame(tick)

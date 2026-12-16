@@ -12,13 +12,15 @@ const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%'
 
 /** Progress ring for the level: teal arc on a beige track. */
 function LevelRing({ p, children }: { p: number; children: React.ReactNode }) {
-  const r = 45, c = 2 * Math.PI * r
+  const r = 45, c = 2 * Math.PI * r, q = Math.max(0.02, Math.min(1, p))
+  const a = (q * 360 - 90) * Math.PI / 180 // where the arc ends: a small gold bead
   return (
     <div className="lv-ring">
       <svg viewBox="0 0 100 100" aria-hidden>
-        <defs><linearGradient id="lvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2dd4bf" /><stop offset="1" stopColor="#0f766e" /></linearGradient></defs>
+        <defs><linearGradient id="lvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style={{ stopColor: 'var(--brand-light)' }} /><stop offset="1" style={{ stopColor: 'var(--brand)' }} /></linearGradient></defs>
         <circle cx="50" cy="50" r={r} className="lv-track" />
-        <circle cx="50" cy="50" r={r} className="lv-arc" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0.02, p))} transform="rotate(-90 50 50)" />
+        <circle cx="50" cy="50" r={r} className="lv-arc" strokeDasharray={c} strokeDashoffset={c * (1 - q)} transform="rotate(-90 50 50)" />
+        <circle cx={50 + r * Math.cos(a)} cy={50 + r * Math.sin(a)} r="4" className="lv-bead" />
       </svg>
       <div className="lv-in">{children}</div>
     </div>

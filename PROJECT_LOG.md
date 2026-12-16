@@ -4,18 +4,18 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-11)
+## Status (2026-12-16)
 
 | Area | State |
 |---|---|
-| Navigation | No tab bar. Header: logo (home), search icon (→ Words), profile avatar (→ Profile); a back arrow on other pages. Mute lives in Profile → Settings |
+| Navigation | No tab bar. Header: logo (home), search icon (→ Words), light/dark switch (moon/sun), profile avatar (→ Profile); a back arrow on other pages. Mute lives in Profile → Settings |
 | Course | No lesson path. Home = greeting + streak chip, level ring (level, tier, words to next), today-XP and Quran tiles, "Up next" words with meanings and reviews waiting, and a Play button fixed at the bottom (thumb zone). Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text) and 31 prayer & dua steps, in `curriculum.json` order |
 | Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
 | Feed screens | Home, feed cards and the set-complete card fit iPhone 13 and iPhone SE (Playwright walk of 2 sets). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
-| Look | Own logo (eight-point star + open book), launch splash with the name, own line-icon set (`src/components/Icon.tsx`); no emoji in the interface |
+| Look | "Ivory & emerald": warm ivory paper, deep emerald, antique gold, a faint eight-point-star pattern; soft shadows and gentle motion (no 3D button edges, no pulsing or bouncing). Light by default; dark (green-black, ivory text) from the header switch, saved in `settings.theme` and applied before first paint by a script in `index.html` (`src/lib/theme.ts`). Fraunces serif for headings and numbers, Amiri for Arabic, system sans for body. Text colours checked for WCAG AA contrast in both themes. Own logo in emerald and gold (eight-point star + open book), launch splash with the name, own line-icon set (`src/components/Icon.tsx`); no emoji in the interface |
 | Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
 | Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
 | Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Mute in Profile → Settings. Nothing plays on its own: word, letter and listening audio only from a speaker button (clips are still downloaded in the background so a tap plays at once) |
@@ -25,6 +25,13 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Tests | 34 vitest tests (game rules, exercises, course order, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-16 · `HASH` Calm redesign: Ivory & emerald, light by default, dark switch
+- New palette and tokens in `src/index.css` for light and dark; the theme no longer follows the phone. Header moon/sun button switches it; no flash on load.
+- Restyled every screen: softer cards and buttons with hairline borders and warm shadows, a hero card with a faint star pattern, a thinner level ring with a gold bead, calmer right/wrong bars, an emerald medallion on "Set complete", gold "New" tag and verse hairline, quieter confetti.
+- Fraunces (OFL, self-hosted, precached) for headings; credited in Credits.
+- Logo, favicon, PNG icons (maskable one inside the safe zone), splash and manifest colours moved to emerald and gold.
+- Checked with Playwright on iPhone 13 and SE in both themes: Home fits without scrolling, feed walk of 2 sets with no overflow or errors, switch persists after reload.
 
 ### 2026-12-11 · `a2bb43c` Reminders server: fix clean install in CI
 - `push/` pins `@types/node@22` so `npm ci` works on the CI's npm (wrangler and vitest wanted different versions).
@@ -142,3 +149,5 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Reminders (daily practice, morning/evening adhkar) via Web Push
 - [ ] Deploy the reminders server (Cloudflare secrets) and set `VITE_PUSH_URL`
 - [ ] Complete morning/evening adhkar texts from Ḥiṣn al-Muslim
+- [x] Calm "Ivory & emerald" look, light by default with a dark switch
+- [ ] Optional "match my phone" theme setting (follow the system light/dark)

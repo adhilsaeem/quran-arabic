@@ -14,6 +14,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/fix-audio.mjs` re-points each word to a clip of exactly that word.
 - **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
+- **Look:** a calm ivory-and-emerald design with gold accents and a serif for headings. Light by default; the moon/sun button in the header switches to dark, and the choice is remembered.
 - **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
 
 ## Commands

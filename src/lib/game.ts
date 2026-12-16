@@ -20,6 +20,8 @@ export const defaultReminders = (): Reminders => ({ on: false, practice: '19:00'
 export interface Settings {
   sound: boolean; haptics: boolean; readsArabic: boolean | null
   reminders: Reminders
+  /** colour theme; light unless the user picks dark (header button) */
+  theme: 'light' | 'dark'
   /** silences recitation, speech and effects */
   muted: boolean
   /** no longer used: listening is now switched off per lesson (kept so old saved data still type-checks) */
@@ -57,7 +59,7 @@ export const fresh = (): State => ({
   streak: { count: 0, lastDay: '', freezes: 0, best: 0 },
   lessons: {}, cards: {}, achievements: {}, dhikr: {}, course: 2,
   stats: { answered: 0, correct: 0, sessions: 0, perfect: 0, ms: 0, bestCombo: 0 },
-  settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders() },
+  settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders(), theme: 'light' },
 })
 
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */

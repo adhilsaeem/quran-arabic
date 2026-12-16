@@ -4,7 +4,8 @@ import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
 import { loadAll } from './lib/data'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
-import { commitWith, getState } from './lib/store'
+import { commit, commitWith, getState } from './lib/store'
+import { useTheme } from './lib/theme'
 import Adhkar from './pages/Adhkar'
 import Alphabet from './pages/Alphabet'
 import Credits from './pages/Credits'
@@ -28,6 +29,7 @@ export default function App() {
   const [data, setData] = useState<Data | null>(null)
   const [err, setErr] = useState(false)
   const [tries, setTries] = useState(0)
+  const theme = useTheme()
   const { pathname } = useLocation()
   const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
 
@@ -50,6 +52,7 @@ export default function App() {
         <Link to="/" className="brand" aria-label="Quran Arabic home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width={32} height={32} /><span className="brand-en">Quran Arabic</span></Link>
         <nav className="top-nav" aria-label="Main">
           <NavLink to="/words" className="icon-btn top-search" aria-label="Search words"><Icon name="search" size={22} /></NavLink>
+          <button className="icon-btn" onClick={() => commit(s => { s.settings.theme = theme === 'dark' ? 'light' : 'dark' })} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
           <NavLink to="/me" className="avatar" aria-label="Profile"><Icon name="user" size={20} /></NavLink>
         </nav>
       </header>}

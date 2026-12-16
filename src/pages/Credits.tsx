@@ -11,7 +11,7 @@ export default function Credits() {
         <li><strong>Prayers, dhikr and duas</strong>: the commonly used wordings as reported in the hadith collections named on each dua (Bukhari, Muslim, Abu Dawud, Tirmidhi and others). The translations are this project's own short renderings.</li>
         <li><strong>Verse translation</strong>: Saheeh International, as served by Quran.com.</li>
         <li><strong>Illustrations</strong>: original flat SVG drawings made for this project, plus system emoji.</li>
-        <li><strong>Arabic font</strong>: Amiri (SIL Open Font License).</li>
+        <li><strong>Fonts</strong>: Amiri for Arabic and Fraunces for headings (both SIL Open Font License).</li>
       </ul>
       <h2>Please note</h2>
       <p>Meanings are word-level glosses for study. They are not a substitute for a translation of the Quran or for a qualified teacher. Spotted a mistake? Please report it so it can be fixed.</p>
