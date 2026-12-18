@@ -3,6 +3,7 @@ import { type Reminders } from '../lib/game'
 import { disableReminders, enableReminders, pushStatus, sendTest, updateReminders, type PushStatus } from '../lib/push'
 import { useStore } from '../lib/store'
 import { toast } from './game/Toast'
+import { Icon } from './Icon'
 
 const NOTE: Partial<Record<PushStatus, string>> = {
   unconfigured: 'Reminders are coming soon.',
@@ -31,22 +32,22 @@ export default function RemindersSettings() {
   })
   const set = (patch: Partial<Reminders>) => run(() => updateReminders({ ...r, ...patch }))
   const time = (k: 'practice' | 'morning' | 'evening', label: string) => (
-    <div className="set-row rem-row" key={k}>
+    <div className="set-row g-row rem-row" key={k}>
       <label className="rem-label"><input type="checkbox" checked={r[k] !== null} disabled={busy || !r.on} onChange={e => set({ [k]: e.target.checked ? ({ practice: '19:00', morning: '06:30', evening: '17:30' } as const)[k] : null })} /> {label}</label>
       <input type="time" value={r[k] ?? ''} disabled={busy || !r.on || r[k] === null} aria-label={`${label} time`} onChange={e => e.target.value && set({ [k]: e.target.value })} />
     </div>
   )
 
   return (
-    <div className="settings card">
-      <label className="set-row"><span>Reminders<span className="small muted block">{note ?? 'Notifications on this device, even when the app is closed.'}</span></span>
-        <input type="checkbox" checked={r.on && status === 'ok'} disabled={busy || (status !== 'ok' && !r.on)} onChange={e => toggle(e.target.checked)} /></label>
+    <div className="settings group">
+      <label className="set-row g-row"><span className="sq" style={{ background: '#E5484D' }} aria-hidden><Icon name="bell" /></span><span className="g-label">Reminders<span className="small muted block">{note ?? 'Notifications on this device, even when the app is closed.'}</span></span>
+        <input type="checkbox" className="switch" checked={r.on && status === 'ok'} disabled={busy || (status !== 'ok' && !r.on)} onChange={e => toggle(e.target.checked)} /></label>
       {r.on && status === 'ok' && <>
         {time('practice', 'Daily practice')}
         {time('morning', 'Morning adhkar')}
         {time('evening', 'Evening adhkar')}
-        <p className="small muted">The practice reminder is skipped on days you have already met your goal.</p>
-        <button className="btn" disabled={busy} onClick={() => run(async () => { await sendTest(); toast({ icon: 'check', title: 'Test sent', body: 'It should arrive in a few seconds.' }) })}>Send a test notification</button>
+        <p className="small muted g-note">The practice reminder is skipped on days you have already met your goal.</p>
+        <button className="btn g-btn" disabled={busy} onClick={() => run(async () => { await sendTest(); toast({ icon: 'check', title: 'Test sent', body: 'It should arrive in a few seconds.' }) })}>Send a test notification</button>
       </>}
     </div>
   )

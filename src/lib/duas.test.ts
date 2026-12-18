@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { skel } from '../../scripts/skel.mjs'
-import type { DuaData, Root, Unit, Word } from './data'
+import type { DuaData, Form, Root, Unit, Word } from './data'
 import { buildData, syncCourse, type Data } from './DataContext'
 import { buildLesson, isGraded, isReview, itemWords } from './exercises'
 import { awardDhikr, canListen, DAY, dayKey, fresh, migrate } from './game'
@@ -10,7 +10,7 @@ const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public
 let d: Data
 beforeAll(() => {
   vi.stubGlobal('fetch', async (u: string) => ({ ok: true, json: async () => json(String(u).replace(/^.*data\//, '')) }))
-  d = buildData(json<Word[]>('words.json'), json<Root[]>('roots.json'), json<Unit[]>('curriculum.json'), json<DuaData>('duas.json'))
+  d = buildData(json<Word[]>('words.json'), json<Root[]>('roots.json'), json<Unit[]>('curriculum.json'), json<DuaData>('duas.json'), json<Form[]>('forms.json'))
 })
 
 describe('listening switch', () => {

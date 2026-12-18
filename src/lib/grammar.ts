@@ -1,0 +1,101 @@
+// The short grammar steps of the course (lesson kind 'grammar' in curriculum.json, placed by scripts/build-curriculum.mjs).
+// Each one explains a single change to a word in two or three cards, then checks it on forms of words the learner knows.
+// Until a step is done, the forms it explains don't appear: every word is first taught in its basic form.
+import { bare, gloss, type Lesson, type Word } from './data'
+import type { Data } from './DataContext'
+import type { Item, Opt } from './exercises'
+import type { State } from './game'
+
+/** one worked example: basic form → changed form */
+export interface RuleEx { from: string; fromEn: string; to: string; toEn: string; tr: string }
+export interface Rule { title: string; body: string; ex: RuleEx[] }
+export interface Grammar { id: string; cat: string; title: string; short: string; rules: Rule[] }
+
+const ex = (from: string, fromEn: string, to: string, toEn: string, tr: string): RuleEx => ({ from, fromEn, to, toEn, tr })
+
+export const GRAMMAR: Grammar[] = [
+  { id: 'g-the', cat: 'def', title: '“The”: al-', short: 'al- = the', rules: [
+    { title: 'al- means “the”', body: 'Arabic has no separate word for “the”. It is joined to the front of the word as ٱلْ (al-).', ex: [
+      ex('أَرْض', 'earth', 'ٱلْأَرْض', 'the earth', 'al-arḍ'), ex('كِتَاب', 'a book', 'ٱلْكِتَاب', 'the Book', 'al-kitāb')] },
+    { title: 'Sometimes the l is silent', body: 'Before letters like s, sh, n, r and t, the l is not said: the next letter is doubled instead (shadda ّ).', ex: [
+      ex('سَمَاء', 'sky', 'ٱلسَّمَاء', 'the sky', 'as-samāʾ'), ex('نَار', 'fire', 'ٱلنَّار', 'the fire', 'an-nār')] },
+  ] },
+  { id: 'g-and', cat: 'and', title: '“And”: wa-, fa-', short: 'wa- = and', rules: [
+    { title: 'wa- means “and”', body: 'وَ (wa) is written joined to the next word. فَ (fa) is “and so, then”.', ex: [
+      ex('لَا', 'not', 'وَلَا', 'and not', 'wa-lā'), ex('ٱللَّه', 'Allah', 'وَٱللَّه', 'and Allah', 'wa-llāh')] },
+    { title: 'The word itself stays the same', body: 'Take wa- or fa- off the front and the word you know is underneath.', ex: [
+      ex('إِذَا', 'when', 'فَإِذَا', 'then when', 'fa-idhā')] },
+  ] },
+  { id: 'g-prep', cat: 'prep', title: 'With, for, like: bi-, li-, ka-', short: 'bi- li- ka-', rules: [
+    { title: 'Three little words join on', body: 'بِ (bi) “with, by, in”, لِ (li) “for, to” and كَ (ka) “like” are written joined to the next word.', ex: [
+      ex('مَاء', 'water', 'بِمَاء', 'with water', 'bi-māʾ'), ex('مُؤْمِن', 'a believer', 'لِمُؤْمِن', 'for a believer', 'li-muʾmin')] },
+    { title: 'li- + al- = lil-', body: 'With “the”, li- and al- merge: لِلْ (lil-).', ex: [
+      ex('ٱلنَّاس', 'the people', 'لِلنَّاس', 'for the people', 'lin-nās')] },
+  ] },
+  { id: 'g-plural', cat: 'pl', title: 'More than one: plurals', short: 'plurals', rules: [
+    { title: 'Add -ūn / -īn', body: 'Many words for people add ـُونَ (-ūna) or ـِينَ (-īna).', ex: [
+      ex('مُؤْمِن', 'a believer', 'مُؤْمِنِينَ', 'believers', 'muʾminīna'), ex('كَافِر', 'a disbeliever', 'كَافِرُونَ', 'disbelievers', 'kāfirūna')] },
+    { title: 'Add -āt', body: 'Many other words, often those ending in ة (-a), end in ـَات (-āt).', ex: [
+      ex('ءَايَة', 'a sign', 'ءَايَات', 'signs, verses', 'āyāt'), ex('جَنَّة', 'a garden', 'جَنَّات', 'gardens', 'jannāt')] },
+    { title: 'Or change inside', body: 'Many plurals reshape the word around its root letters (“broken plurals”). Learn them as you meet them.', ex: [
+      ex('يَوْم', 'a day', 'أَيَّام', 'days', 'ayyām'), ex('رَسُول', 'a messenger', 'رُسُل', 'messengers', 'rusul')] },
+  ] },
+  { id: 'g-pron', cat: 'pron', title: 'My, your, his: endings', short: '-ī -ka -hu', rules: [
+    { title: 'Owners are endings', body: '“My”, “your”, “his” are endings on the word: ـِي (-ī) my, ـكَ (-ka) your, ـهُ (-hu) his, ـهَا (-hā) her.', ex: [
+      ex('رَبّ', 'Lord', 'رَبِّي', 'my Lord', 'rabbī'), ex('رَبّ', 'Lord', 'رَبُّكَ', 'your Lord', 'rabbuka')] },
+    { title: 'Plural owners', body: 'ـنَا (-nā) our, ـكُمْ (-kum) your (all), ـهُمْ (-hum) their. On little words they mean “me, you, them”.', ex: [
+      ex('رَبّ', 'Lord', 'رَبَّنَا', 'our Lord', 'rabbanā'), ex('عَلَى', 'on', 'عَلَيْهِمْ', 'on them', 'ʿalayhim')] },
+  ] },
+  { id: 'g-past', cat: 'past', title: 'I did, they did', short: 'past endings', rules: [
+    { title: 'The basic verb is “he did”', body: 'قَالَ is “he said”. Other people are endings on the same verb.', ex: [
+      ex('قَالَ', 'he said', 'قَالُوا', 'they said', 'qālū'), ex('قَالَ', 'he said', 'قَالَتْ', 'she said', 'qālat')] },
+    { title: 'I, you, we', body: 'ـتُ (-tu) I, ـتَ (-ta) you, ـتُمْ (-tum) you all, ـنَا (-nā) we.', ex: [
+      ex('خَلَقَ', 'he created', 'خَلَقْنَا', 'we created', 'khalaqnā'), ex('كَانَ', 'he was', 'كُنْتُمْ', 'you all were', 'kuntum')] },
+  ] },
+  { id: 'g-dual', cat: 'du', title: 'Two of them', short: '-ān / -ayn', rules: [
+    { title: 'Exactly two', body: 'Arabic has a form for two: ـَانِ (-āni) or ـَيْنِ (-ayni).', ex: [
+      ex('جَنَّة', 'a garden', 'جَنَّتَانِ', 'two gardens', 'jannatāni'), ex('زَوْج', 'one of a pair', 'زَوْجَيْنِ', 'a pair', 'zawjayni')] },
+  ] },
+  { id: 'g-pres', cat: 'pres', title: 'He does: the present', short: 'ya-…', rules: [
+    { title: 'Letters in front', body: 'The present tense adds a letter in front: يَـ (ya-) he, تَـ (ta-) you or she, أَ (a-) I, نَـ (na-) we.', ex: [
+      ex('عَلِمَ', 'he knew', 'يَعْلَمُ', 'he knows', 'yaʿlamu'), ex('عَلِمَ', 'he knew', 'نَعْلَمُ', 'we know', 'naʿlamu')] },
+    { title: 'They do, you all do', body: 'For “they” and “you all” it also ends in ـُونَ (-ūna).', ex: [
+      ex('عَلِمَ', 'he knew', 'يَعْلَمُونَ', 'they know', 'yaʿlamūna'), ex('قَالَ', 'he said', 'يَقُولُونَ', 'they say', 'yaqūlūna')] },
+    { title: 'sa- = will', body: 'سَـ (sa-) or سَوْفَ in front of a present verb means “will”.', ex: [
+      ex('عَلِمَ', 'he knew', 'سَيَعْلَمُونَ', 'they will know', 'sa-yaʿlamūna')] },
+  ] },
+  { id: 'g-cmd', cat: 'cmd', title: 'Do! Commands', short: 'commands', rules: [
+    { title: 'Drop the front letter', body: 'A command is the present verb without its front letter (an ٱ is added when needed to start the word).', ex: [
+      ex('قَالَ', 'he said', 'قُلْ', 'say!', 'qul'), ex('عَبَدَ', 'he worshipped', 'ٱعْبُدُوا', 'worship! (all of you)', 'uʿbudū')] },
+  ] },
+  { id: 'g-pass', cat: 'pass', title: 'It was done: the passive', short: 'u-…-i', rules: [
+    { title: 'Was done', body: 'Change the vowels to u…i and “he did” becomes “it was done”. You will hear it often: قِيلَ “it was said”.', ex: [
+      ex('أَنزَلَ', 'he sent down', 'أُنزِلَ', 'it was sent down', 'unzila'), ex('ءَاتَى', 'he gave', 'أُوتِيَ', 'he was given', 'ūtiya')] },
+  ] },
+]
+export const grammarById = new Map(GRAMMAR.map(g => [g.id, g]))
+export const grammarOfCat = new Map(GRAMMAR.map(g => [g.cat, g]))
+
+const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
+
+/**
+ * A grammar step: its rule cards, then three checks on forms that show it, of words the learner knows where possible:
+ * "Which one means 'the earth'?" with the form, its basic word and other forms as options. The checks are scored but
+ * don't count as learning those forms (they come later in a forms lesson, with their own card).
+ */
+export function buildGrammar(d: Data, s: State, lesson: Lesson): Item[] {
+  const g = grammarById.get(lesson.id)
+  if (!g) return []
+  const items: Item[] = g.rules.map(r => ({ t: 'rule', grammar: g.title, rule: r }))
+  const known = (id: number) => !!s.cards[id]
+  const cands = [...d.formsOf.values()].flat().filter(f => f.cats!.length === 1 && f.cats![0] === g.cat && bare(f.form) !== bare(d.byId.get(f.of!)!.form))
+  const pickd = [...shuffle(cands.filter(f => known(f.of!))), ...cands.filter(f => !known(f.of!))].slice(0, 3)
+  for (const f of pickd) {
+    const base = d.byId.get(f.of!)!
+    const others = shuffle(cands.filter(x => x.of !== f.of && gloss(x) !== gloss(f))).slice(0, 2)
+    const opts: Word[] = [f, base, ...others]
+    const options: Opt[] = shuffle(opts).map(w => ({ id: String(w.id), ar: w.form }))
+    items.push({ t: 'choice', kind: 'grammar', prompt: 'Which one means…', text: gloss(f), options, answer: String(f.id) })
+  }
+  return items
+}

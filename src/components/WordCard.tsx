@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { gloss, loadVerse, posLabel, translit, type Verse, type Word } from '../lib/data'
+import { gloss, isToken, loadVerse, ofWord, posLabel, translit, type Verse, type Word } from '../lib/data'
 import { Ar, Illustration, Speak } from './bits'
 import { Icon } from './Icon'
 import { useData } from '../lib/DataContext'
 import { useStore } from '../lib/store'
 import { Strength } from './bits'
+import { Arch, Ornament, StarIcon } from './Ornament'
+import { grammarOfCat } from '../lib/grammar'
+import { mainCat } from '../lib/DataContext'
+import type { State } from '../lib/game'
 
 /** A real verse that uses the word, with the word highlighted. Loads when `load` is true (swiped to, or next to it). */
 export function Example({ word, refKey, load = true }: { word: Word; refKey: string; load?: boolean }) {
@@ -19,7 +23,7 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
   if (!state.v) return state.err ? <div className="example muted small">Couldn't load the verse. Check your connection.</div> : null
   return (
     <figure className="example">
-      <div className="ar verse" dir="rtl" lang="ar">{state.v.w.map((w, i) => <span key={i} className={w[1] === word.id ? 'hl' : ''}>{w[0]} </span>)}</div>
+      <div className="ar verse" dir="rtl" lang="ar">{state.v.w.map((w, i) => <span key={i} className={(word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''}>{w[0]} </span>)}</div>
       <figcaption>
         <div className="verse-en">{state.v.t}</div>
         <div className="ref">Quran {refKey}</div>
@@ -55,21 +59,47 @@ export function Examples({ word }: { word: Word }) {
   )
 }
 
+/** what a form shows, in a few words: "Plural", "Present tense" */
+export const CAT_LABEL: Record<string, string> = { def: '“the”', and: '“and”', prep: 'bi-, li-, ka-', pl: 'plural', pron: 'an ending', past: 'past', du: 'two', pres: 'present', cmd: 'command', pass: 'passive' }
+export const formLabel = (w: Word) => CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form'
+/** forms of a word the learner can read: their grammar steps are done */
+export const openForms = (forms: Word[], s: State) => forms.filter(f => f.cats!.every(c => (s.lessons[grammarOfCat.get(c)?.id ?? '']?.crowns ?? 0) > 0))
+
 export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
   const [root, setRoot] = useState(false)
+  const d = useData()
+  const s = useStore()
+  const base = word.of ? d.byId.get(word.of) : undefined
+  const forms = base ? [] : openForms(d.formsOf.get(word.id) ?? [], s)
   return (
-    <article className={'card word-card' + (compact ? ' compact' : '')}>
-      {!compact && <div className="new-badge"><Icon name="sparkle" /> New</div>}
-      {word.img && <Illustration word={word} size={compact ? 64 : 88} />}
-      <div className="headword"><Ar className="big">{word.form}</Ar><Speak word={word} big /></div>
-      <div className="translit">{translit(word)}</div>
-      <div className="meaning">{gloss(word)}</div>
-      <div className="tags">
-        <span className="tag">{posLabel(word)}</span>
-        <span className="tag" title={`${word.freq.toLocaleString()} times in the Quran`}><Icon name="book" /> {word.freq.toLocaleString()}×</span>
-        {word.root && <button type="button" className="tag root" onClick={() => setRoot(true)} aria-label="Word family (root)"><Icon name="root" /> <Ar>{word.root.split('').join(' ')}</Ar></button>}
+    <article className={'word-card' + (compact ? ' compact' : '')}>
+      <div className="word-hero">
+        <Arch />
+        <div className="hero-in">
+          {!compact && <span className="kicker"><StarIcon size={13} />{base ? 'NEW FORM' : 'NEW WORD'}<StarIcon size={13} /></span>}
+          {word.img && !base && <Illustration word={word} size={compact ? 56 : 72} />}
+          <Ar className="big hero-ar">{word.form}</Ar>
+          <div className="translit">{translit(word)}</div>
+          <h2 className="meaning">{gloss(word)}</h2>
+          <Speak word={word} big label={`Listen: ${gloss(word)}`} />
+        </div>
       </div>
-      {word.ex.length > 0 && <Examples word={word} />}
+      <div className="info-tiles">
+        {base ? <>
+          <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
+          <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
+        </> : <>
+          <div className="info-tile"><span>Type</span><b>{posLabel(word)}</b></div>
+          <div className="info-tile" title={`${word.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{word.freq.toLocaleString()}×</b></div>
+        </>}
+        {word.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{word.root.split('').join(' ')}</Ar></button>
+          : <div className="info-tile"><span>Root</span><b>—</b></div>}
+      </div>
+      {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
+        <span className="caption-sm">Forms</span>
+        {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
+      </div>}
+      {word.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={word} /></div>}
       {root && word.root && <RootSheet root={word.root} current={word.id} onClose={() => setRoot(false)} />}
     </article>
   )

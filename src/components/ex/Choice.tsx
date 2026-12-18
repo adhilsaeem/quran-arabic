@@ -36,7 +36,7 @@ export default function Choice({ item, onAnswer, active = true }: { item: Choice
           {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar, hasAudio: true }} big />}
           {!item.audio && item.tts && item.kind !== 'hear-letter' && <SayIt text={item.tts} big />}
         </div>}
-        {item.text && <div className={item.kind === 'reverse' ? 'meaning big-meaning' : 'hint'}>{item.kind === 'reverse' ? `“${item.text}”` : item.text}</div>}
+        {item.text && <div className={item.kind === 'reverse' || item.kind === 'grammar' ? 'meaning big-meaning' : 'hint'}>{item.kind === 'reverse' || item.kind === 'grammar' ? `“${item.text}”` : item.text}</div>}
         {item.verse && <figure className="example gap">
           <div className="ar verse" dir="rtl" lang="ar">{item.verse.words.map((x, i) => i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { registerClips } from './audio'
-import type { Dua, DuaData, Lesson, Root, Unit, Word } from './data'
+import type { Dua, DuaData, Form, Lesson, Root, Unit, Word } from './data'
 import { LETTERS_UNIT } from './letters'
 import { coverage, type State } from './game'
 
@@ -25,8 +25,12 @@ export interface Data {
   /** every lesson in path order: letters, then the course */
   lessons: Lesson[]
   lessonById: Map<string, { lesson: Lesson; unit: Unit; index: number }>
-  /** stable distractor pool: the most frequent Quran words */
+  /** stable distractor pool: the most frequent Quran words (basic forms only) */
   pool: Word[]
+  /** other forms of each word (أَيَّام of يَوْم), as Words with `of` and `cats`; also in byId */
+  formsOf: Map<number, Word[]>
+  /** distractors for a word: dua words for dua words, forms showing the same grammar for a form, else the pool */
+  poolFor: (w: Word) => Word[]
   total: number
   cov: (s: State) => number
 }
@@ -34,13 +38,24 @@ export interface Data {
 /** Recitation marks that only matter before the next word (small meem of iqlāb/ikhfāʾ): shown as a stray letter on a word on its own. */
 const ALONE = /[\u06E2\u06ED]/g
 
-export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaData): Data {
+export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaData, fs: Form[] = []): Data {
   for (const w of words) w.form = w.form.replace(ALONE, '')
   const byId = new Map(words.map(w => [w.id, w]))
   // a dua word shows the picture of the Quran word it is
   const duaPool: Word[] = dd.words.map(w => ({ id: w.id, lemma: '', root: null, pos: 'D', sub: '', form: w.form, tr: w.tr, en: w.en, freq: 0, ex: [], img: (w.wid && byId.get(w.wid)?.img) || null, hasAudio: !!w.au, au: w.au }))
   for (const w of duaPool) byId.set(w.id, w)
-  registerClips([...words.filter(w => w.hasAudio && w.au).map(w => [w.id, w.au!] as [number, string]), ...dd.words.filter(w => w.au).map(w => [w.id, w.au!] as [number, string])])
+  // a form is learned like a word: its own card, clip and verses; the picture and root of its word
+  const formsOf = new Map<number, Word[]>(), formPool = new Map<string, Word[]>()
+  for (const f of fs) {
+    const b = byId.get(f.of)
+    if (!b) continue
+    const w: Word = { id: f.id, lemma: b.lemma, root: b.root, pos: b.pos, sub: b.sub, form: f.form.replace(ALONE, ''), tr: f.tr, en: f.en, freq: 0, ex: f.ex, img: b.img, hasAudio: !!f.au, au: f.au, of: f.of, cats: f.cats }
+    byId.set(w.id, w)
+    ;(formsOf.get(f.of) ?? formsOf.set(f.of, []).get(f.of)!).push(w)
+    for (const c of f.cats) (formPool.get(c) ?? formPool.set(c, []).get(c)!).push(w)
+  }
+  const allForms = [...formsOf.values()].flat()
+  registerClips([...words.filter(w => w.hasAudio && w.au).map(w => [w.id, w.au!] as [number, string]), ...allForms.filter(w => w.au).map(w => [w.id, w.au!] as [number, string]), ...dd.words.filter(w => w.au).map(w => [w.id, w.au!] as [number, string])])
   const total = words.reduce((s, w) => s + w.freq, 0)
   const lessonById = new Map<string, { lesson: Lesson; unit: Unit; index: number }>()
   const lessons: Lesson[] = []
@@ -50,10 +65,14 @@ export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaDa
     words, byId, roots, rootOf: new Map(roots.map(r => [r.root, r])), units,
     duas: dd.duas, duaById: new Map(dd.duas.map(d => [d.id, d])), cats: dd.cats, duaPool,
     linkOf, canon: id => linkOf.get(id) ?? id,
-    lessons, lessonById, pool: words.slice(0, 1500), total,
+    lessons, lessonById, pool: words.slice(0, 1500), total, formsOf,
+    poolFor: w => w.pos === 'D' ? duaPool : w.of ? [...(formPool.get(mainCat(w.cats!)) ?? []), ...allForms].slice(0, 400) : words.slice(0, 1500),
     cov: s => coverage(s, id => byId.get(id)?.freq ?? 0, total),
   }
 }
+
+/** the grammar a form is mostly about: its plural or tense rather than an "and" in front */
+export const mainCat = (cats: string[]) => cats.find(c => c !== 'def' && c !== 'and' && c !== 'prep') ?? cats.find(c => c !== 'and') ?? cats[0]
 
 export const DataCtx = createContext<Data>(null!)
 export const useData = () => useContext(DataCtx)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { typedOk } from '../components/ex/TypeIt'
 import { gloss, translit, type Word } from './data'
 import { distractors } from './exercises'
-import { addXp, applySession, coverage, DAY, dayKey, dueIds, fresh, gradeCard, level, liveStreak, migrate, xpFor } from './game'
+import { addXp, applySession, coverage, DAY, dayKey, dueIds, fresh, gradeCard, knownIds, level, liveStreak, migrate, xpFor } from './game'
 
 const at = (d: string) => Date.parse(d + 'T10:00')
 
@@ -18,6 +18,18 @@ describe('migrate', () => {
   it('fills fields missing from an older v2', () => {
     const s = migrate({ v: 2, xp: 40, settings: { sound: false } })
     expect(s.xp).toBe(40); expect(s.settings.sound).toBe(false); expect(s.settings.haptics).toBe(true); expect(s.streak.count).toBe(0)
+  })
+})
+
+describe('forms', () => {
+  it('learning another form of a word is not a new word', () => {
+    const s = fresh()
+    gradeCard(s, 5, true); gradeCard(s, 100003, true); gradeCard(s, 200010, true)
+    expect(knownIds(s)).toEqual([5, 100003])
+  })
+  it('progress saved before grammar steps and forms still loads', () => {
+    const s = migrate({ v: 2, course: 2, onboarded: true, xp: 300, lessons: { c1l1: { crowns: 1, best: 90 } }, cards: { 1: { box: 2, due: 0, seen: 2, wrong: 0, last: 0 } } })
+    expect(s.cards[1].box).toBe(2); expect(s.lessons.c1l1.crowns).toBe(1); expect(s.settings.theme).toBe('light')
   })
 })
 

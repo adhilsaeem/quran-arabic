@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
 import { loadAll } from './lib/data'
@@ -25,6 +25,15 @@ function ScrollToTop() {
   return null
 }
 
+/** iOS-style back: a chevron with the name of the screen it goes back to. */
+function BackLink({ pathname }: { pathname: string }) {
+  const nav = useNavigate()
+  const fromWords = pathname.startsWith('/root/')
+  const label = fromWords ? 'Words' : 'Summary'
+  const go = () => { if (fromWords && history.state?.idx > 0) nav(-1); else nav(fromWords ? '/words' : '/') }
+  return <button className="back-link" onClick={go} aria-label={`Back to ${label}`}><Icon name="chevL" size={24} />{label}</button>
+}
+
 export default function App() {
   const [data, setData] = useState<Data | null>(null)
   const [err, setErr] = useState(false)
@@ -32,11 +41,12 @@ export default function App() {
   const theme = useTheme()
   const { pathname } = useLocation()
   const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
+  const home = pathname === '/'
 
   useEffect(() => {
     setErr(false)
-    loadAll().then(([w, r, u, dd]) => {
-      const data = buildData(w, r, u, dd)
+    loadAll().then(([w, r, u, dd, f]) => {
+      const data = buildData(w, r, u, dd, f)
       // progress from the older two-course layout is matched to the one course, once
       if (getState().course < 2) commitWith(st => syncCourse(data, st))
       setData(data)
@@ -47,13 +57,12 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      {!focus && <header className="top">
-        {pathname !== '/' && <Link to="/" className="icon-btn top-back" aria-label="Back to home"><Icon name="back" size={22} /></Link>}
-        <Link to="/" className="brand" aria-label="Quran Arabic home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width={32} height={32} /><span className="brand-en">Quran Arabic</span></Link>
+      {!focus && <header className={'top' + (home ? ' home-bar' : '')}>
+        {!home && <BackLink pathname={pathname} />}
         <nav className="top-nav" aria-label="Main">
-          <NavLink to="/words" className="icon-btn top-search" aria-label="Search words"><Icon name="search" size={22} /></NavLink>
-          <button className="icon-btn" onClick={() => commit(s => { s.settings.theme = theme === 'dark' ? 'light' : 'dark' })} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
-          <NavLink to="/me" className="avatar" aria-label="Profile"><Icon name="user" size={20} /></NavLink>
+          {home && <NavLink to="/words" className="icon-btn tint" aria-label="Search words"><Icon name="search" size={22} /></NavLink>}
+          <button className="icon-btn tint" onClick={() => commit(s => { s.settings.theme = theme === 'dark' ? 'light' : 'dark' })} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} /></button>
+          {home && <NavLink to="/me" className="avatar" aria-label="Profile"><Icon name="user" size={20} /></NavLink>}
         </nav>
       </header>}
       <main className={focus ? 'focus' : ''}>

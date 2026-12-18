@@ -5,13 +5,27 @@ import WordCard from '../WordCard'
 import DuaText, { useDuaPlayer } from '../DuaText'
 import type { Dua } from '../../lib/data'
 import { Icon } from '../Icon'
+import { Ornament, StarIcon } from '../Ornament'
 
-type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' }>
+type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' }>
 
 /** Nothing plays on its own: sound only from the speaker buttons. `active` is still passed by the feed. */
 export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
   if (item.t === 'word') return <WordCard word={item.word} />
   if (item.t === 'dua') return <DuaCard dua={item.dua} lines={item.lines} />
+  if (item.t === 'rule') return (
+    <article className="card rule-card">
+      <span className="kicker"><StarIcon size={13} />GRAMMAR · {item.grammar.toUpperCase()}<StarIcon size={13} /></span>
+      <h2>{item.rule.title}</h2>
+      <p>{item.rule.body}</p>
+      <Ornament />
+      <ul className="rule-ex">{item.rule.ex.map(e => <li key={e.to}>
+        <span className="from"><Ar className="med">{e.from}</Ar><small>{e.fromEn}</small></span>
+        <Icon name="next" className="arrow" />
+        <span className="to"><Ar className="med">{e.to}</Ar><small><i>{e.tr}</i> · {e.toEn}</small></span>
+      </li>)}</ul>
+    </article>
+  )
   if (item.t === 'letter') {
     const l = item.letter, f = forms(l)
     return (

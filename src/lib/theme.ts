@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { useStore } from './store'
 
 export type Theme = 'light' | 'dark'
-const BAR: Record<Theme, string> = { light: '#F6F1E7', dark: '#0E1513' }
+const BAR: Record<Theme, string> = { light: '#F2F2F7', dark: '#000000' }
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t

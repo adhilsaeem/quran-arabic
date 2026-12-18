@@ -102,7 +102,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
       {!e.retry && isReview(e.item) && result === null && <div className="retry-badge review-badge" title="A word you learned before"><Icon name="refresh" /> Review</div>}
 
       <div className="session-body" key={e.key}>
-        {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua') && <Teach item={it} />}
+        {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua' || it.t === 'rule') && <Teach item={it} />}
         {it.t === 'choice' && <Choice item={it} onAnswer={onAnswer} />}
         {it.t === 'match' && <Match item={it} onAnswer={onAnswer} />}
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}
@@ -128,7 +128,9 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
 export function CorrectAnswer({ item }: { item: Item }) {
   if (item.t === 'choice') {
     const o = item.options.find(x => x.id === item.answer)
-    return <div className="small">Answer: {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}{item.word && <> · {translit(item.word)} · {gloss(item.word)}</>}</div>
+    // the word itself, how it's read and what it means (once), else just the right option
+    if (item.word && item.kind !== 'grammar') return <div className="small"><Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · <b>{gloss(item.word)}</b></div>
+    return <div className="small">Answer: {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}</div>
   }
   if (item.t === 'order') return <div className="small">Answer: <Ar className="med">{item.words.map(w => w.form).join(' ')}</Ar></div>
   if (item.t === 'build' || item.t === 'type') return <div className="small">Answer: <Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · {gloss(item.word)}</div>

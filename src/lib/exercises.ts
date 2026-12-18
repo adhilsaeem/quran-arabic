@@ -1,5 +1,6 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, loadVerse, translit, type Dua, type Lesson, type Word } from './data'
+import { bare, gloss, isToken, loadVerse, translit, type Dua, type Lesson, type Word } from './data'
+import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, type State } from './game'
 import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
@@ -8,11 +9,13 @@ import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: string }
 export interface VerseGap { words: string[]; blank: number; t: string; ref: string }
-export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter'
+export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter' | 'grammar'
 export type Item =
   | { t: 'word'; word: Word }
   | { t: 'letter'; letter: Letter }
   | { t: 'note'; title: string; body: string; ar?: string[] }
+  /** a grammar step's explanation card (src/lib/grammar.ts) */
+  | { t: 'rule'; grammar: string; rule: Rule }
   | { t: 'choice'; rv?: boolean; kind: ChoiceKind; wid?: number; word?: Word; prompt: string; ar?: string; text?: string; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
   | { t: 'match'; prompt: string; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
   | { t: 'build'; rv?: boolean; wid: number; word: Word; tiles: string[]; answer: string }
@@ -79,7 +82,8 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
     try {
       const v = await loadVerse(ref)
       if (!v || v.w.length > 14) continue
-      const blank = v.w.findIndex(x => x[1] === word.id)
+      // only where the verse has this very form, so the answer fits the gap
+      const blank = v.w.findIndex(x => isToken(word, x) && (!!word.of || bare(x[0]) === bare(word.form)))
       if (blank < 0) continue
       return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}` })
     } catch { return null }
@@ -129,7 +133,7 @@ export const boxOf = (d: Data, s: State, id: number) => s.cards[d.canon(id)]?.bo
 async function reviewItems(d: Data, s: State, ws: Word[]) {
   const out: Item[] = []
   for (const w of ws) {
-    const it = await exercise(pick(byBox(boxOf(d, s, w.id))), w, [], w.pos === 'D' ? d.duaPool : d.pool)
+    const it = await exercise(pick(byBox(boxOf(d, s, w.id))), w, [], d.poolFor(w))
     if (it.t === 'choice' || it.t === 'build' || it.t === 'type') it.rv = true
     out.push(it)
   }
@@ -146,6 +150,7 @@ export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<It
   listenOk = canListen(s)
   if (lesson.kind === 'letters') return buildLetters(d, lesson.id)
   if (lesson.kind === 'dua') return buildDua(d, s, lesson)
+  if (lesson.kind === 'grammar') return buildGrammar(d, s, lesson)
   const ws = lesson.words.map(id => d.byId.get(id)!).filter(Boolean)
   const crowns = s.lessons[lesson.id]?.crowns ?? 0
   const items: Item[] = []
@@ -179,7 +184,7 @@ export async function buildReview(d: Data, s: State, ids: number[]): Promise<Ite
   const ws = ids.map(id => d.byId.get(id)!).filter(Boolean)
   const items: Item[] = []
   // dua words take their distractors from other dua words
-  for (const w of ws) items.push(await exercise(pick(byBox(boxOf(d, s, w.id))), w, ws, w.pos === 'D' ? d.duaPool : d.pool))
+  for (const w of ws) items.push(await exercise(pick(byBox(boxOf(d, s, w.id))), w, ws, d.poolFor(w)))
   if (ws.length >= 5) items.splice(2, 0, match(ws))
   return items
 }

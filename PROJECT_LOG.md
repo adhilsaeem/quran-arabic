@@ -4,27 +4,37 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-16)
+## Status (2026-12-18)
 
 | Area | State |
 |---|---|
-| Navigation | No tab bar. Header: logo (home), search icon (→ Words), light/dark switch (moon/sun), profile avatar (→ Profile); a back arrow on other pages. Mute lives in Profile → Settings |
-| Course | No lesson path. Home = greeting + streak chip, level ring (level, tier, words to next), today-XP and Quran tiles, "Up next" words with meanings and reviews waiting, and a Play button fixed at the bottom (thumb zone). Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text) and 31 prayer & dua steps, in `curriculum.json` order |
-| Word order | First nouns (pictured first) → little words → more nouns → first verbs → the rest by frequency, word families together |
+| Navigation | No tab bar. iOS-style bar: on Home, search (→ Words), light/dark switch and profile avatar on the right; elsewhere a back chevron with the previous screen's name ("‹ Summary", "‹ Words") and the theme switch. Mute lives in Profile → Settings |
+| Course | No lesson path. Home ("Summary", design D) = date, title and a gold اليوم over a girih band; a Today card with three rings (XP today, words toward the next level, % of the Quran); Streak and Up next cards; This week XP bars; Continue fixed at the bottom. Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text), 10 grammar steps, form lessons and 31 prayer & dua steps, in `curriculum.json` order |
+| Word order | Every word first in its basic form (singular noun, "he did" verb). First nouns (pictured first, only words recited in their basic form) → little words → more nouns → first verbs → the rest by frequency, word families together. A word only ever recited with grammar not taught yet (ٱلنَّاس needs "the" + plurals) waits until those grammar steps are done |
+| Grammar | 10 short grammar steps in the feed (`src/lib/grammar.ts`), each a set of its own: 1–3 rule cards with worked examples, then 3 checks on forms of words already learned. Order: the (after lesson 2), and, bi-/li-/ka-, plurals, endings (my/your/his), past (I/they did), dual, present, commands, passive. After each, the learned words' forms it unlocks are queued (most frequent first) and a lesson of 6 forms comes after every 2nd word lesson. Forms (`public/data/forms.json`, ids from 200001) are learned like words but don't count as new words |
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
-| Feed screens | Home, feed cards and the set-complete card fit iPhone 13 and iPhone SE (Playwright walk of 2 sets). New-word cards: swipe across the verse box for more verses; small dots show only while swiping |
-| Look | "Ivory & emerald": warm ivory paper, deep emerald, antique gold, a faint eight-point-star pattern; soft shadows and gentle motion (no 3D button edges, no pulsing or bouncing). Light by default; dark (green-black, ivory text) from the header switch, saved in `settings.theme` and applied before first paint by a script in `index.html` (`src/lib/theme.ts`). Fraunces serif for headings and numbers, Amiri for Arabic, system sans for body. Text colours checked for WCAG AA contrast in both themes. Own logo in emerald and gold (eight-point star + open book), launch splash with the name, own line-icon set (`src/components/Icon.tsx`); no emoji in the interface |
+| Feed screens | Home, word, rule, form, question and set-complete cards fit iPhone 13 and iPhone SE in both themes (Playwright). Top bar: close, a thin progress line, headphones. The verdict is a floating rounded sheet (Continue / Got it). Set complete: khatam medallion, مَا شَاءَ ٱللَّٰه, 2×2 stats, new-word chips, level card |
+| Look | Design D: iOS-style grey ground with white rounded cards, system font, tint green #0B7A5F and gold #B08A3E (dark: black, #1C1C1E cards, mint and gold). A calm Islamic touch: a girih (eight-point star) band on Home and Set complete, a pointed arch with a gold hairline behind a new word, star (khatam) medallions for the level, awards and Set complete, a gold star above questions, a star-and-hairline divider. Rings only on Home. Light by default; dark from the header switch or Profile, saved in `settings.theme` and applied before first paint by a script in `index.html` (`src/lib/theme.ts`). Fraunces removed |
 | Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
 | Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
 | Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Mute in Profile → Settings. Nothing plays on its own: word, letter and listening audio only from a speaker button (clips are still downloaded in the background so a tap plays at once) |
 | Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 34 vitest tests (game rules, exercises, course order, engine sets/levels, progress migration) |
+| Tests | 40 vitest tests (game rules, exercises, course order, basic forms first, grammar before forms, grammar sets, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-18 · `HASH` Basic forms first, short grammar steps, design D
+- **Basic forms first.** New `scripts/build-forms.mjs` reads the Quranic Arabic Corpus morphology and tags every recited token with the grammar it shows (al-, wa-/fa-, bi-/li-/ka-, plural, dual, attached pronoun, past person, present, command, passive). Each word's base form is now its simplest recited form: a singular noun without affixes, a verb as "he did" (قَالَ he said), with its own clip and verses that have that very form. 943 base forms changed. A word never recited plainly gets `need` (the grammar it needs first); one only recited with wa-/bi- in front is shown without it (no clip then).
+- **Forms inventory.** `public/data/forms.json`: up to 4 common other forms of each of the top 1,600 words (2,297 in all), e.g. يَوْم → ٱلْيَوْم, أَيَّام, يَوْمَيْن; قَالَ → قَالُوا, يَقُولُونَ, قُلْ. Glosses are tidied (no "(the)", the person said for verbs: "they believed").
+- **Course.** `build-curriculum.mjs` places 10 grammar steps at fixed points, keeps words that need grammar until it is taught, and adds lessons of 6 forms (forms of words already learned that only need grammar already taught, most frequent first; right after a grammar step, its own forms). New invariants: no word or form before its grammar, no form before its word.
+- **App.** Lesson kinds `grammar` and `forms`; `src/lib/grammar.ts` (rule cards + checks), a rule card, a "New form" card ("Form of يَوْم · Shows plural"), a Forms line on word cards, forms under a word on Words and root pages. Distractors for a form come from forms showing the same grammar; "complete the verse" only uses a verse with that very form. Forms don't count toward words learned or levels.
+- **Design D in the app** (from the design board): new tokens, `src/components/Ornament.tsx` (girih, arch, khatam, star, divider), iOS-style header, Summary Home with three rings, new feed bar, floating verdict sheet, Set complete with medallion, arched word card with info tiles, white option cards with right/wrong badges, Profile with khatam level and awards, week dots, word strength bar and grouped settings with switches, Words with a search field and segmented filter. Fraunces removed (files, preload, precache, Credits).
+- Flag/report a word: postponed until there is a server (see Ideas).
+- Checked: 40 tests, build, Playwright on iPhone 13 and SE in light and dark (Home fits without scrolling, word/rule/form/question/verdict cards, a walk of 2 sets).
 
 ### 2026-12-16 · `e366151` Calm redesign: Ivory & emerald, light by default, dark switch
 - New palette and tokens in `src/index.css` for light and dark; the theme no longer follows the phone. Header moon/sun button switches it; no flash on load.
@@ -111,7 +121,9 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
   - `npm run duas` rebuilds `public/data/duas.json` from `scripts/duas-source.mjs`. Add new duas there (and add new lessons to `DUA_ORDER` in `build-curriculum.mjs`).
   - `npm run curriculum` rebuilds the one course from `words.json` + `duas.json`. Run it after `npm run duas`.
   - `npm run illustrate` sets word pictures from `PICTURES` in `scripts/svg-more.mjs` (keyed by lemma; add a gloss test for words with several meanings, like عَيْن eye/spring).
-  - `node scripts/fix-audio.mjs` re-checks word ↔ clip matches.
+  - `npm run forms` (`scripts/build-forms.mjs`) sets each word's base form, clip, verses and `need`, and writes `forms.json`. It needs `scripts/raw/morphology.txt` (gitignored; download `quran-morphology.txt` from github.com/mustafa0x/quran-morphology) and `public/data/verses/`. It rewrites `words.json` in place, so run it on a fresh `words.json` from `build-data.mjs` (or the committed one: it is idempotent enough, but check the counts it prints). Then `npm run illustrate && npm run curriculum`.
+  - `scripts/fix-audio.mjs` is superseded by `build-forms.mjs`; don't run it after `forms`.
+  - Grammar step content lives in `src/lib/grammar.ts`; their ids, categories and places are in `GRAMMAR` at the top of `build-curriculum.mjs` (keep the two in step).
 - **Reminders server (`push/`):** its own package (`cd push && npm ci && npm test`). Run locally with `npx wrangler d1 execute quran-arabic-push --local --file schema.sql`, a `push/.dev.vars` file with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (throwaway keys; ignored by git), then `npx wrangler dev --test-scheduled` (trigger the cron at `/__scheduled`). Build the app against it with `VITE_PUSH_URL=http://127.0.0.1:8787 VITE_PUSH_PUBLIC_KEY=… npx vite build`.
   - Deploy: `.github/workflows/push.yml` runs on changes under `push/`. It finds or creates the D1 database, applies `schema.sql` and deploys. Needs repo **secrets** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VAPID_PRIVATE_KEY` and repo **variable** `VAPID_PUBLIC_KEY`; without the Cloudflare ones it only tests.
   - The site build reads repo variables `VITE_PUSH_URL` (the Worker's workers.dev URL, set after the first deploy) and `VAPID_PUBLIC_KEY`.
@@ -132,6 +144,12 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - The "% of the Quran" figure counts only Quran words; dua-only words count as words learned but add no coverage.
 - The "Little words" unit has several words with the same English gloss (three words for "when", three for "not"). They are different Arabic words, but the glosses don't help tell them apart.
 - `scripts/build-data.mjs` still sets emoji pictures and an old curriculum; run `illustrate` and `curriculum` after it (noted at its top).
+- 2,114 of 4,778 words are never recited in their basic form; 108 of them are in the course and wait for their grammar step (e.g. ٱلنَّاس after plurals). Words only recited with wa-/bi- in front are shown without it and have no clip of their own.
+- Glosses come from quran.com's word-by-word English, tidied by rules (no "(the)", subject for verb forms); some are still contextual ("gives" for ءَاتَى, "he say"). Present-tense glosses of forms are the verse's own.
+- The corpus gives feminine nouns (مُؤْمِنَة) their own lemma, so there is no separate feminine step; "she did" is in the past step.
+- Only ~520 of the 2,297 forms come up in the course (6 per forms lesson); the rest show on word cards and the Words page once their grammar is done.
+- Amiri places vowel marks quite high at the largest sizes (e.g. جَنَّةٌ on the word card).
+- On iPhone SE, an exercise card with a long prompt can run about 10px past the screen and needs a small scroll.
 - GitHub Actions warns that `actions/deploy-pages@v4` targets Node 20 (deprecated, still works).
 
 ## Ideas / next
@@ -151,3 +169,8 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [ ] Complete morning/evening adhkar texts from Ḥiṣn al-Muslim
 - [x] Calm "Ivory & emerald" look, light by default with a dark switch
 - [ ] Optional "match my phone" theme setting (follow the system light/dark)
+- [x] Basic forms first; short grammar steps; other forms after their grammar
+- [x] Design D (Summary home, Islamic ornament) in the app
+- [ ] Flag / report a word while learning (wrong meaning, audio, form), once there is a server to send reports to
+- [ ] Feminine forms of adjectives and participles (needs linking corpus lemmas like مُؤْمِن / مُؤْمِنَة)
+- [ ] More grammar steps: the idāfa (رَسُولُ ٱللَّه), verb patterns (forms II–X), negation

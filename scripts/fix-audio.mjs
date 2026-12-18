@@ -1,3 +1,4 @@
+// Superseded by build-forms.mjs, which picks each word's base form and its clip together. Do not run this after it.
 // Re-points every word's recitation clip (words.json "au") at the right word.
 // The quran.com API's audio_url counted pause marks (ۖ ۗ ۚ …) as words, so after a pause mark the clip
 // belonged to a later word. Clips on the CDN are numbered by word position, which is what verses/*.json uses.

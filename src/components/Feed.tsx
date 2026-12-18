@@ -7,7 +7,10 @@ import { ACHIEVEMENTS, applySession, liveStreak, type SessionReward } from '../l
 import { feedback } from '../lib/sound'
 import { commit, commitWith, getState, useStore } from '../lib/store'
 import { enableReminders, pushStatus, reportGoalMet } from '../lib/push'
-import { Meter } from './bits'
+import { Ar, Meter } from './bits'
+import { Girih, Khatam, Ornament } from './Ornament'
+import { gloss, type Word } from '../lib/data'
+import { useData } from '../lib/DataContext'
 import Build from './ex/Build'
 import Choice from './ex/Choice'
 import Match from './ex/Match'
@@ -139,12 +142,14 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   return (
     <div className="feed-wrap">
       <div className="feed-top">
-        <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-        <div className="feed-ticks" aria-hidden>{ticks.map(t => <i key={t.key} className={t.key in answers ? (answers[t.key] ? 'ok' : 'bad') : ''} />)}</div>
-        <span className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={`${combo} correct in a row`}>{combo >= 3 && <><Icon name="flame" /> {combo}</>}</span>
-        {!muted && <button className={'icon-btn audio-toggle' + (quiet ? ' off' : '')} onClick={() => setLessonQuiet(!quiet)} aria-pressed={quiet}
+        <button className="close-btn" aria-label="Close" onClick={onClose}><span><Icon name="close" size={16} /></span></button>
+        <div className="feed-progress" role="progressbar" aria-label="Set progress" aria-valuemin={0} aria-valuemax={ticks.length} aria-valuenow={ticks.filter(t => t.key in answers).length}>
+          <div style={{ width: `${ticks.length ? (ticks.filter(t => t.key in answers).length / ticks.length) * 100 : 0}%` }} />
+        </div>
+        {combo >= 3 && <span className="combo hot" aria-label={`${combo} correct in a row`}><Icon name="flame" /> {combo}</span>}
+        {!muted && <button className={'icon-btn tint audio-toggle' + (quiet ? ' off' : '')} onClick={() => setLessonQuiet(!quiet)} aria-pressed={quiet}
           aria-label={quiet ? 'Turn audio back on' : 'Turn audio off for now'} title={quiet ? 'Audio off' : 'Audio on'}>
-          <Icon name="headphones" size={24} />{quiet && <i className="slash" aria-hidden />}
+          <Icon name="headphones" size={22} />{quiet && <i className="slash" aria-hidden />}
         </button>}
       </div>
       {flash && <div className="combo-flash" role="status">{flash}</div>}
@@ -173,7 +178,7 @@ function ItemCard({ item, active, result, retry, onAnswer, next, canNext }: {
     <>
       {retry && result === null && <div className="retry-badge"><Icon name="refresh" /> Once more</div>}
       <div className="feed-body">
-        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua') && <Teach item={item} active={active} />}
+        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule') && <Teach item={item} active={active} />}
         {item.t === 'ayah' && <Ayah item={item} />}
         {item.t === 'choice' && <Choice item={item} onAnswer={onAnswer} active={active} />}
         {item.t === 'match' && <Match item={item} onAnswer={onAnswer} />}
@@ -183,12 +188,13 @@ function ItemCard({ item, active, result, retry, onAnswer, next, canNext }: {
       </div>
       {graded && result !== null && <div className={'feed-verdict ' + (result ? 'right' : 'wrong')} role="status">
         <div className="verdict">
-          <strong>{result ? <>{PRAISE[Math.floor(Math.random() * PRAISE.length)]} <span className="xp-pop">+{XP_RIGHT}</span></> : 'Not quite'}</strong>
-          {!result && <CorrectAnswer item={item} />}
+          <span className="v-ico" aria-hidden><Icon name={result ? 'check' : 'close'} /></span>
+          <div className="v-text"><strong>{result ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : 'Not quite'}</strong><CorrectAnswer item={item} /></div>
+          {result && <div className="v-xp"><b>+{XP_RIGHT}</b><span>XP</span></div>}
         </div>
-        {!result && canNext && <button className="btn primary danger" onClick={next}>Next</button>}
+        {canNext && <button className={'btn wide ' + (result ? 'ok-btn' : 'bad-btn')} onClick={next}>{result ? 'Continue' : 'Got it'}</button>}
       </div>}
-      {(!graded || result) && canNext && <button className="swipe-hint" onClick={next} aria-label="Next card"><Icon name="up" /></button>}
+      {!graded && canNext && <button className="swipe-hint" onClick={next} aria-label="Next card"><Icon name="up" /></button>}
     </>
   )
 }
@@ -208,26 +214,33 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
 
 function SetEnd({ st, next, onClose }: { st: FeedSet; next?: () => void; onClose: () => void }) {
   const s = getState()
+  const d = useData()
   if (!st.reward) return <span className="spinner" aria-label="Saving" />
   const r = st.reward, lv = levelInfo(s), up = st.level && st.level.after > st.level.before
+  const fresh = st.play.fresh.map(id => d.byId.get(id)).filter((w): w is Word => !!w)
+  const words = fresh.filter(w => !w.of).length
   return (
     <div className="set-end">
+      <Girih height={330} />
       <Confetti />
-      <div className={'end-badge' + (r.perfectBonus ? ' perfect' : '')} aria-hidden><Icon name={up ? 'crown' : r.perfectBonus ? 'gem' : 'starFill'} /></div>
+      <Khatam size={88} className="medal"><Icon name={up ? "crown" : r.perfectBonus ? "gem" : "check"} size={38} /></Khatam>
+      <Ar className="mashaallah">مَا شَاءَ ٱللَّٰه</Ar>
       <h1>{up ? `Level ${lv.level}!` : r.perfectBonus ? 'Perfect set!' : 'Set complete'}</h1>
-      {up && <p className="muted">{lv.name}</p>}
       <div className="end-stats">
-        <div className="stat xp"><b>+{r.xp}</b><span>XP</span></div>
-        <div className="stat"><b>{Math.round(r.accuracy * 100)}%</b><span>accuracy</span></div>
-        <div className="stat"><b>{st.play.fresh.length}</b><span>new words</span></div>
+        <div className="stat"><span>XP earned</span><b className="tint">+{r.xp}</b></div>
+        <div className="stat"><span>Accuracy</span><b>{Math.round(r.accuracy * 100)}%</b></div>
+        <div className="stat"><span>{words || !fresh.length ? 'New words' : 'New forms'}</span><b>{words || fresh.length}</b></div>
+        <div className="stat"><span>Streak</span><b className="flame-text">{liveStreak(s)} {liveStreak(s) === 1 ? 'day' : 'days'}</b></div>
       </div>
-      <div className="lv-line"><span>Level {lv.level} · {lv.name}</span><span className="muted">{lv.words}/{lv.next} words</span></div>
-      <Meter value={lv.into / lv.need} label="Progress to the next level" />
-      {r.streakUp && <div className="streak-up"><span className="big-flame" aria-hidden><Icon name="flame" /></span><b>{liveStreak(s)}-day streak!</b></div>}
+      {fresh.length > 0 && <><Ornament /><div className="new-chips">{fresh.slice(0, 4).map(w => <span key={w.id} className="form-chip"><Ar>{w.form}</Ar><span>{gloss(w)}</span></span>)}</div></>}
+      <div className="card lv-card">
+        <div className="lv-line"><b>Level {lv.level} · {lv.name}</b><span className="muted">{lv.words} / {lv.next} words</span></div>
+        <Meter value={lv.into / lv.need} label="Progress to the next level" />
+      </div>
       <RemindOffer />
-      <div className="row center end-actions">
-        <button className="btn" onClick={onClose}>Done</button>
-        <button className="btn primary" onClick={next} disabled={!next}>{next ? <>Keep going <Icon name="up" /></> : 'Getting the next set…'}</button>
+      <div className="end-actions">
+        <button className="btn primary wide" onClick={next} disabled={!next}>{next ? 'Keep going' : 'Getting the next set…'}</button>
+        <button className="btn plain wide" onClick={onClose}>Done</button>
       </div>
     </div>
   )

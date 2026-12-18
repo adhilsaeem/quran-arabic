@@ -18,3 +18,20 @@ export function StreakFlame({ s }: { s: State }) {
   const n = liveStreak(s), today = todayXp(s) >= s.goal
   return <span className={'flame' + (n && today ? ' lit' : n ? ' pending' : '')} title={today ? `${n}-day streak` : n ? 'Reach your daily goal to keep your streak' : 'Start a streak today'} aria-label={`${n} day streak`}><Icon name="flame" /><b>{n}</b></span>
 }
+
+/** Concentric activity rings (Home only): each [fraction, colour var, soft track var], outermost first. */
+export function Rings({ size, width, gap = 2, rings }: { size: number; width: number; gap?: number; rings: [number, string, string][] }) {
+  let r = size / 2 - width / 2
+  return (
+    <svg className="rings" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+      {rings.map(([f, col, soft], i) => {
+        const rr = r, c = 2 * Math.PI * rr
+        r -= width + gap
+        return <g key={i}>
+          <circle cx={size / 2} cy={size / 2} r={rr} fill="none" stroke={`var(${soft})`} strokeWidth={width} />
+          {f > 0 && <circle cx={size / 2} cy={size / 2} r={rr} fill="none" stroke={`var(${col})`} strokeWidth={width} strokeLinecap="round" strokeDasharray={`${c * Math.min(1, Math.max(0.01, f))} ${c}`} />}
+        </g>
+      })}
+    </svg>
+  )
+}

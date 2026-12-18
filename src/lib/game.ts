@@ -139,7 +139,8 @@ export function gradeCard(s: State, id: number, ok: boolean, now = Date.now()) {
 }
 export const dueIds = (s: State, now = Date.now()) => Object.entries(s.cards).filter(([, c]) => c.due <= now).sort((a, b) => a[1].due - b[1].due).map(([id]) => +id)
 export const weakIds = (s: State) => Object.entries(s.cards).sort((a, b) => (a[1].box - b[1].box) || (b[1].wrong - a[1].wrong)).map(([id]) => +id)
-export const knownIds = (s: State) => Object.entries(s.cards).filter(([, c]) => c.box >= KNOWN_BOX).map(([id]) => +id)
+/** words learned: Quran and dua words; other forms of a word (ids from 200001) don't count as new words */
+export const knownIds = (s: State) => Object.entries(s.cards).filter(([id, c]) => c.box >= KNOWN_BOX && +id < 200000).map(([id]) => +id)
 
 /** Share of all word occurrences in the Quran covered by the words the learner knows (0..1). */
 export function coverage(s: State, freqOf: (id: number) => number, total: number) {

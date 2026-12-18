@@ -3,13 +3,15 @@
 // with a big review backlog it switches to catch-up (fewer new words).
 import { bare, loadVerse, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
+import { buildGrammar } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, isGraded, itemWords, match, pick, setListen, shuffle, type Item, type Kind } from './exercises'
 import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
 
-/** One thing to learn next: a pair of words, a prayer/dua, or a letters lesson. */
+/** One thing to learn next: a pair of words (or of forms of words), a prayer/dua, a grammar step, or a letters lesson. */
 export type Step =
   | { kind: 'words'; lesson: string; ids: number[] }
+  | { kind: 'grammar'; lesson: Lesson }
   | { kind: 'dua'; lesson: Lesson }
   | { kind: 'letters'; lesson: Lesson }
 
@@ -21,14 +23,16 @@ const introduced = (d: Data, s: State, id: number) => !!s.cards[d.canon(id)]
 
 /**
  * The learning stream, in course order (curriculum.json: first nouns, little words, more nouns, first verbs, then by
- * frequency, with a prayer/dua lesson after every second word lesson), skipping what has already been learned.
+ * frequency, with a prayer/dua lesson after every second word lesson, short grammar steps, and lessons of other forms
+ * of known words once their grammar is taught), skipping what has already been learned.
  * People who can't read Arabic yet start with the letters lessons.
  */
 export function* stream(d: Data, s: State): Generator<Step> {
   if (s.settings.readsArabic === false) for (const l of LETTERS_UNIT.lessons) if (!s.lessons[l.id]?.crowns) yield { kind: 'letters', lesson: l }
   for (const u of d.units) for (const l of u.lessons) {
     if (l.kind === 'dua') { if (!s.lessons[l.id]?.crowns) yield { kind: 'dua', lesson: l } }
-    else if (l.kind === 'lesson') {
+    else if (l.kind === 'grammar') { if (!s.lessons[l.id]?.crowns) yield { kind: 'grammar', lesson: l } }
+    else if (l.kind === 'lesson' || l.kind === 'forms') {
       const fresh = l.words.filter(id => d.byId.has(id) && !introduced(d, s, id))
       for (let i = 0; i < fresh.length; i += 2) yield { kind: 'words', lesson: l.id, ids: fresh.slice(i, i + 2) }
     }
@@ -64,7 +68,7 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const due = dueIds(s).filter(id => d.byId.has(id))
   const mode = due.length > BACKLOG ? 'catch-up' : 'learn'
   let steps = nextSteps(d, s, newStepsFor(due.length))
-  // a prayer/dua is a big step: it comes on its own (with reviews), never next to new words
+  // a prayer/dua or a grammar step is a big step: it comes on its own (with reviews), never next to new words
   steps = steps[0]?.kind === 'words' ? steps.filter(x => x.kind === 'words') : steps.slice(0, 1)
   if (steps[0]?.kind === 'letters') return { items: await buildLesson(d, s, steps[0].lesson), lessons: [steps[0].lesson.id], fresh: [], mode }
 
@@ -75,11 +79,15 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
       blocks.push(await buildDua(d, s, st.lesson, true)); lessons.push(st.lesson.id)
       continue
     }
+    if (st.kind === 'grammar') {
+      blocks.push(buildGrammar(d, s, st.lesson)); lessons.push(st.lesson.id)
+      continue
+    }
     const ws = st.ids.map(id => d.byId.get(id)!).filter(Boolean)
     const near = d.lessonById.get(st.lesson)?.lesson.words.map(id => d.byId.get(id)!).filter(Boolean) ?? ws
     const block: Item[] = []
     ws.forEach(w => block.push({ t: 'word', word: w }))
-    for (const [i, w] of ws.entries()) block.push(await exercise(i ? 'easy' : 'meaning', w, near, d.pool))
+    for (const [i, w] of ws.entries()) block.push(await exercise(i ? 'easy' : 'meaning', w, near, d.poolFor(w)))
     blocks.push(block); fresh.push(...ws)
   }
   const used = new Set([...fresh.map(w => d.canon(w.id)), ...blocks.flat().flatMap(itemWords).map(d.canon)])
@@ -91,14 +99,14 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const rev: Item[] = []
   for (const id of [...new Set(revIds)].slice(0, room)) {
     const w = d.byId.get(id)!
-    const it = await exercise(pick(byBox(boxOf(d, s, id))), w, [], w.pos === 'D' ? d.duaPool : d.pool)
+    const it = await exercise(pick(byBox(boxOf(d, s, id))), w, [], d.poolFor(w))
     if (it.t === 'choice' || it.t === 'build' || it.t === 'type') it.rv = true
     rev.push(it)
   }
 
   // new words once more, a little harder, near the end
   const again: Item[] = []
-  for (const w of shuffle(fresh)) again.push(await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.pool))
+  for (const w of shuffle(fresh)) again.push(await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.poolFor(w)))
 
   // a matching round when there are enough different words (a dua block has its own)
   const pairWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1)
