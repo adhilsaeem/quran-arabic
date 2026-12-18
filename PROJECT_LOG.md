@@ -27,7 +27,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-18 · `HASH` Basic forms first, short grammar steps, design D
+### 2026-12-18 · `22bb851` Basic forms first, short grammar steps, design D
 - **Basic forms first.** New `scripts/build-forms.mjs` reads the Quranic Arabic Corpus morphology and tags every recited token with the grammar it shows (al-, wa-/fa-, bi-/li-/ka-, plural, dual, attached pronoun, past person, present, command, passive). Each word's base form is now its simplest recited form: a singular noun without affixes, a verb as "he did" (قَالَ he said), with its own clip and verses that have that very form. 943 base forms changed. A word never recited plainly gets `need` (the grammar it needs first); one only recited with wa-/bi- in front is shown without it (no clip then).
 - **Forms inventory.** `public/data/forms.json`: up to 4 common other forms of each of the top 1,600 words (2,297 in all), e.g. يَوْم → ٱلْيَوْم, أَيَّام, يَوْمَيْن; قَالَ → قَالُوا, يَقُولُونَ, قُلْ. Glosses are tidied (no "(the)", the person said for verbs: "they believed").
 - **Course.** `build-curriculum.mjs` places 10 grammar steps at fixed points, keeps words that need grammar until it is taught, and adds lessons of 6 forms (forms of words already learned that only need grammar already taught, most frequent first; right after a grammar step, its own forms). New invariants: no word or form before its grammar, no form before its word.
