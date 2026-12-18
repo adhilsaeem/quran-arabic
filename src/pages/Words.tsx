@@ -19,10 +19,12 @@ export default function Words() {
   const dq = useDeferredValue(q)
   const res = useMemo(() => {
     const t = dq.trim(), en = t.toLowerCase(), ar = bare(t), lt = latin(t)
-    return words.filter(w => (!pos || w.pos === pos)
+    // feminine words that show as a form of their masculine word (مُؤْمِنَة under مُؤْمِن)
+    const asForm = (w: Word) => !!w.femOf && !!formsOf.get(w.femOf)?.some(f => f.pos !== 'V' && f.cats!.includes('fem'))
+    return words.filter(w => !asForm(w) && (!pos || w.pos === pos)
       && (!learned || (learned === 'yes') === (w.id in s.cards))
       && (!t || gloss(w).toLowerCase().includes(en) || (lt && latin(w.tr).includes(lt)) || (ar && (bare(w.form).includes(ar) || bare(w.lemma).includes(ar) || (w.root ?? '').includes(ar)))))
-  }, [words, dq, pos, learned, s.cards])
+  }, [words, formsOf, dq, pos, learned, s.cards])
   const TYPES = [['', 'All'], ['N', 'Nouns'], ['V', 'Verbs'], ['P', 'Particles'], ['PN', 'Names']] as const
   return (
     <div className="list-page">

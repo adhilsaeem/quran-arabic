@@ -57,6 +57,7 @@ function catsOf(segs) {
     if (f.includes('IMPF')) cats.add('pres')
     else if (f.includes('IMPV')) cats.add('cmd')
     else if (pgnOf(f) !== '3MS') cats.add('past')
+    if (/F/.test(pgnOf(f))) cats.add('fem') // she did / she does / you (a woman) …
     if (f.includes('MOOD:JUS') && f.includes('IMPF') && !cats.has('x')) { /* jussive after lam / in conditions: still present */ }
   } else if (stem.tag === 'N') {
     const g = pgnOf(f) || (f.includes('P') ? 'P' : f.includes('D') ? 'D' : '') // broken plurals are tagged just P
@@ -83,6 +84,26 @@ for (let c = 1; c <= 114; c++) {
   }
 }
 
+// ---- feminine describing words: the corpus files مُؤْمِنَة under its own lemma; pair it with مُؤْمِن so it becomes a form
+// (same root and part of speech, both describing words, lemma = masculine lemma + ـَة). A few have their own meaning.
+const DESC = /ADJ|PCPL/
+const lemN = l => l.normalize('NFC').replace(/\u0670/g, 'ا').replace(/\u0640/g, '')
+const lemBare = l => lemN(l).replace(/[\u064B-\u0652]/g, '')
+const KEEP_APART = new Set(['مصيبة', 'واقعة', 'صالحة'])
+const byLem = new Map()
+for (const w of words) if (w.lemma) (byLem.get(lemN(w.lemma)) ?? byLem.set(lemN(w.lemma), []).get(lemN(w.lemma))).push(w)
+const femsOf = new Map() // masculine id → feminine words
+for (const w of words) {
+  delete w.femOf
+  if (!w.lemma || !DESC.test(w.sub ?? '') || KEEP_APART.has(lemBare(w.lemma))) continue
+  const l = lemN(w.lemma)
+  if (!l.endsWith('\u064Eة')) continue
+  const m = (byLem.get(l.slice(0, -2)) ?? []).find(x => x.root === w.root && x.pos === w.pos && DESC.test(x.sub ?? ''))
+  if (!m) continue
+  w.femOf = m.id
+  ;(femsOf.get(m.id) ?? femsOf.set(m.id, []).get(m.id)).push(w)
+}
+
 const mostCommon = arr => { const m = new Map(); for (const x of arr) m.set(x, (m.get(x) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] }
 /** the clip to play for a spelling: verse-initial for words starting with hamzat al-wasl, so the clip starts cleanly */
 const bestOcc = os => os.reduce((a, b) => {
@@ -102,21 +123,30 @@ const KEEP_CAPS = /^(Allah|Lord|I|Quran|Messenger|Book)$/
 /** quran.com capitalises sentence starts and some nouns ("A Day", "the Hereafter"); lower-case all but names */
 const lower = (w, en) => w.pos === 'PN' ? en.replace(/^(And|Then|So|But|In|With|By|For|To|Like|Of|The)\b/, m => m.toLowerCase()) : en.split(' ').map(t => KEEP_CAPS.test(t.replace(/[^A-Za-z]/g, '')) ? t : t.toLowerCase()).join(' ')
 /** how much grammar a form needs: "the" is taught first, so a word only ever seen with it is nearly basic */
-const COST = { def: 1, and: 2, prep: 2, pl: 3, pron: 3, past: 3, du: 4, pres: 4, cmd: 4, pass: 5 }
+const COST = { def: 1, and: 2, prep: 2, pl: 3, pron: 3, past: 3, fem: 3, du: 4, pres: 4, cmd: 4, pass: 5 }
 
 /** a form's gloss; "the" only where the form has al- (وَيَوْمَ "and (the) day" → "and day") */
-const SUBJ = { '1S': 'I', '1P': 'we', '2MS': 'you', '2FS': 'you', '2MP': 'you all', '2FP': 'you all', '2D': 'you two', '3MS': 'he', '3FS': 'she', '3MP': 'they', '3FP': 'they', '3MD': 'they two', '3FD': 'they two' }
+const SUBJ = { '1S': 'I', '1P': 'we', '2MS': 'you', '2FS': 'you', '2MP': 'you all', '2FP': 'you all', '2D': 'you two', '3MS': 'he', '3FS': 'she/it', '3MP': 'they', '3FP': 'they', '3MD': 'they two', '3FD': 'they two' }
 const PRONS = /^\(?(?:i|we|you|you all|he|she|it|they|those who|who)\)?\s+/i
 const IRR = new Set('said came went made gave took saw knew sent found brought sat ate wrote heard left got set put did became was were had told thought struck fought met led fell rose built drew bore spoke sold bought held kept forgot forgave swore threw slew understood stood took overtook began'.split(' '))
 const isPast = x => { const v = x.replace(/^(?:has|have|had)\s+/, '').split(/[\s(]/)[0]; return /ed$/.test(v) || IRR.has(v) }
 const core = e => e.replace(/\[[^\]]*\]\s*/g, '').replace(PRONS, '')
+const MODAL = /^(will|would|can|could|shall|should|may|might|must|is|was|has|had|does|did|not|never|almost|as)$/
+/** "he/she … " in the present: guide → guides, reciting → is reciting, not → is not */
+const third = (verb, pres) => {
+  const [v, ...rest] = verb.split(' ')
+  if (v === 'not') return `is ${verb}`
+  if (!pres || !v || MODAL.test(v) || isPast(v) || /[^a-z]/.test(v) || /s$/.test(v)) return verb
+  const s = /ing$/.test(v) ? `is ${v}` : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + 'ies' : /(sh|ch|x|o|z)$/.test(v) ? v + 'es' : v + 's'
+  return [s, ...rest].join(' ')
+}
 const formEn = (w, g) => {
   let e = lower(w, cleanEn(g.os))
   // verbs: the person comes from the ending, so say it ("ءَامَنُوا۟" → "they believed", not the verse's "believe")
   const pgn = mostCommon(g.os.map(o => o.pgn))
   if (w.pos === 'V' && SUBJ[pgn] && !g.cats.includes('cmd') && !g.cats.includes('pass')) {
     const verb = g.cats.includes('past') && isPast(core(w.en)) ? core(w.en) : core(e)
-    e = `${SUBJ[pgn]} ${/^3MS|^3FS/.test(pgn) ? verb : verb.replace(/^has\b/, 'have').replace(/^is\b/, 'are').replace(/^was\b/, 'were')}`.replace(/^I are/, 'I am').replace(/^I were/, 'I was')
+    e = `${SUBJ[pgn]} ${/^3MS|^3FS/.test(pgn) ? third(verb, g.cats.includes('pres')) : verb.replace(/^has\b/, 'have').replace(/^is\b/, 'are').replace(/^was\b/, 'were')}`.replace(/^I are/, 'I am').replace(/^I were/, 'I was')
   }
   if (!g.cats.includes('def') && !g.os[0].f.startsWith('ٱل') && w.pos !== 'PN') e = e.replace(/\(the\)\s*/g, '').replace(/^((?:and|then|so|but|in|with|by|for|to|like)\s+)?the\s+/, '$1')
   return e.replace(/\s+/g, ' ').trim()
@@ -141,8 +171,8 @@ for (const w of words) {
   const minC = Math.min(...usable.map(cost))
   const near = usable.filter(o => cost(o) === minC)
   const f = mostCommon(near.map(o => o.f)), same = near.filter(o => o.f === f), b = bestOcc(same)
-  // verses for the word card and gaps: ones that have this very form first (short ones), then the old ones
-  w.ex = [...new Set([...[...same].sort((x, y) => x.len - y.len).map(o => o.ref).slice(0, 3), ...w.ex])].slice(0, Math.max(3, w.ex.length))
+  // verses: the short ones build-data chose (the word card shows the first), then up to 2 short ones with this very form (for gaps)
+  w.ex = [...new Set([...w.ex, ...[...same].filter(o => o.len <= 8).sort((x, y) => x.len - y.len).map(o => o.ref).slice(0, 2)])]
   w.form = f; w.tr = mostCommon(same.map(o => o.tr)) || b.tr; w.en = lower(w, cleanEn(same) || w.en); w.au = b.au; w.hasAudio = true
   delete w.heard
   if (same[0].cats.length) { w.need = same[0].cats; noPlain++ } else delete w.need
@@ -169,7 +199,9 @@ for (const w of words) {
   if (!COURSE.has(w.id) || /PRON|DEM/.test(w.sub) || !w.lemma) continue
   // other forms: by spelling, most frequent first; nothing the course doesn't teach
   const groups = new Map()
-  for (const o of os) {
+  // feminine words paired with this one: their occurrences are this word's feminine forms
+  const femOs = (femsOf.get(w.id) ?? []).flatMap(fw => (occ.get(fw.id) ?? []).map(o => ({ ...o, cats: [...new Set([...o.cats, 'fem'])].sort(), lem: w.lemma })))
+  for (const o of [...os, ...femOs]) {
     if (!o.cats.length || o.cats.includes('x') || caseless(o.f) === caseless(w.form) || o.lem !== w.lemma) continue
     const cats = [...o.cats]
     const k = caseless(o.f) + '|' + cats.sort().join()
@@ -181,6 +213,9 @@ for (const w of words) {
   const ranked = [...groups.values()].filter(g => g.os.length >= 2 && g.cats.length <= 2)
     .sort((a, b) => (plainPrefix(a) - plainPrefix(b)) || (a.cats.length - b.cats.length) || (b.os.length - a.os.length))
   const top = [...ranked.filter(g => !plainPrefix(g)).slice(0, 4), ...ranked.filter(plainPrefix).slice(0, 1)].slice(0, 4)
+  // a word with feminine forms always shows one (مُؤْمِن → مُؤْمِنَة)
+  const fem1 = ranked.find(g => g.cats.includes('fem'))
+  if (fem1 && !top.some(g => g.cats.includes('fem'))) top.splice(Math.min(top.length, 3), 1, fem1)
   for (const g of top) {
     const f = mostCommon(g.os.map(o => o.f)), b = bestOcc(g.os.filter(o => o.f === f))
     for (const c of g.cats) catCount[c] = (catCount[c] ?? 0) + 1
@@ -191,6 +226,7 @@ for (const w of words) {
 fs.writeFileSync('public/data/words.json', JSON.stringify(words))
 fs.writeFileSync('public/data/forms.json', JSON.stringify(forms))
 console.log(`base forms changed for ${changed} words; ${noPlain} words never recited in their basic form (they need grammar first); ${forms.length} forms`)
+console.log('feminine words paired:', [...femsOf.values()].flat().length)
 console.log('forms per grammar:', JSON.stringify(catCount))
 const show = id => { const w = byId.get(id); return `${w.form} ${w.tr} "${w.en}"${w.need ? ` [needs ${w.need}]` : ''} → ${forms.filter(f => f.of === id).map(f => `${f.form} "${f.en}" [${f.cats}]`).join(', ')}` }
 for (const id of words.slice(0, 30).map(w => w.id)) console.log(show(id))

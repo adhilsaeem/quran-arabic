@@ -65,7 +65,21 @@ describe('basic forms first', () => {
         known.add(id)
       }
     }
-    expect(taught.size).toBe(10)
+    expect(taught.size).toBe(11)
+  })
+  it('teaches feminine words as forms of their masculine word, after the feminine step', () => {
+    const order = path().flatMap(l => l.kind === 'grammar' ? [l.id] : l.words.map(String))
+    const fem = order.indexOf('g-fem')
+    expect(fem).toBeGreaterThan(order.indexOf('g-past'))
+    const muMin = d.words.find(w => w.lemma === 'مُؤْمِن')!, muMina = d.words.find(w => w.lemma === 'مُؤْمِنَة')!
+    expect(muMina.femOf).toBe(muMin.id)
+    const f = d.formsOf.get(muMin.id)!.find(f => f.cats!.includes('fem'))!
+    expect(order.indexOf(String(f.id))).toBeGreaterThan(fem)
+    // the feminine word is not also taught on its own
+    expect(order).not.toContain(String(muMina.id))
+    // "she said" is a feminine form of "he said"
+    const qala = d.words.find(w => w.lemma === 'قالَ')!
+    expect(d.formsOf.get(qala.id)!.some(f => f.cats!.join() === 'fem,past')).toBe(true)
   })
   it('a grammar step is a set of its own: rule cards, then checks on forms of words the learner knows', async () => {
     const s = fresh(); s.settings.readsArabic = true

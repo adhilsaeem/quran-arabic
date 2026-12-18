@@ -4,6 +4,8 @@ export interface Word {
   need?: string[]
   /** for a form (ids from 200001): the word it is a form of, and the grammar it shows */
   of?: number; cats?: string[]
+  /** a feminine describing word paired with its masculine word (مُؤْمِنَة → مُؤْمِن); it is taught as a form of that word */
+  femOf?: number
 }
 /** Another form of a word (public/data/forms.json, built by scripts/build-forms.mjs): أَيَّام "days" of يَوْم "day". */
 export interface Form { id: number; of: number; form: string; tr: string; en: string; cats: string[]; n: number; au: string; ex: string[] }

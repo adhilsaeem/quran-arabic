@@ -48,9 +48,17 @@ export const GRAMMAR: Grammar[] = [
   ] },
   { id: 'g-past', cat: 'past', title: 'I did, they did', short: 'past endings', rules: [
     { title: 'The basic verb is “he did”', body: 'قَالَ is “he said”. Other people are endings on the same verb.', ex: [
-      ex('قَالَ', 'he said', 'قَالُوا', 'they said', 'qālū'), ex('قَالَ', 'he said', 'قَالَتْ', 'she said', 'qālat')] },
+      ex('قَالَ', 'he said', 'قَالُوا', 'they said', 'qālū'), ex('قَالَ', 'he said', 'قُلْنَا', 'we said', 'qulnā')] },
     { title: 'I, you, we', body: 'ـتُ (-tu) I, ـتَ (-ta) you, ـتُمْ (-tum) you all, ـنَا (-nā) we.', ex: [
       ex('خَلَقَ', 'he created', 'خَلَقْنَا', 'we created', 'khalaqnā'), ex('كَانَ', 'he was', 'كُنْتُمْ', 'you all were', 'kuntum')] },
+  ] },
+  { id: 'g-fem', cat: 'fem', title: 'She, her: feminine forms', short: 'feminine -a, -at', rules: [
+    { title: 'ـَة makes it feminine', body: 'A word that describes someone adds ة (-a) for a woman.', ex: [
+      ex('مُؤْمِن', 'a believer', 'مُؤْمِنَة', 'a believing woman', 'muʾmina'), ex('مُشْرِك', 'a polytheistic man', 'مُشْرِكَة', 'a polytheistic woman', 'mushrika')] },
+    { title: 'Women, more than one: -āt', body: 'For a group of women, ة becomes ـَات (-āt).', ex: [
+      ex('مُؤْمِن', 'a believer', 'مُؤْمِنَات', 'believing women', 'muʾmināt')] },
+    { title: 'She did: -at', body: 'A verb adds ـَتْ (-at) for “she”. Arabic also says “she” for things and for groups of things: تَجْرِي “it flows” (rivers).', ex: [
+      ex('قَالَ', 'he said', 'قَالَتْ', 'she said', 'qālat'), ex('كَانَ', 'he was', 'كَانَتْ', 'she/it was', 'kānat')] },
   ] },
   { id: 'g-dual', cat: 'du', title: 'Two of them', short: '-ān / -ayn', rules: [
     { title: 'Exactly two', body: 'Arabic has a form for two: ـَانِ (-āni) or ـَيْنِ (-ayni).', ex: [

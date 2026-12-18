@@ -11,7 +11,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Navigation | No tab bar. iOS-style bar: on Home, search (→ Words), light/dark switch and profile avatar on the right; elsewhere a back chevron with the previous screen's name ("‹ Summary", "‹ Words") and the theme switch. Mute lives in Profile → Settings |
 | Course | No lesson path. Home ("Summary", design D) = date, title and a gold اليوم over a girih band; a Today card with three rings (XP today, words toward the next level, % of the Quran); Streak and Up next cards; This week XP bars; Continue fixed at the bottom. Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text), 10 grammar steps, form lessons and 31 prayer & dua steps, in `curriculum.json` order |
 | Word order | Every word first in its basic form (singular noun, "he did" verb). First nouns (pictured first, only words recited in their basic form) → little words → more nouns → first verbs → the rest by frequency, word families together. A word only ever recited with grammar not taught yet (ٱلنَّاس needs "the" + plurals) waits until those grammar steps are done |
-| Grammar | 10 short grammar steps in the feed (`src/lib/grammar.ts`), each a set of its own: 1–3 rule cards with worked examples, then 3 checks on forms of words already learned. Order: the (after lesson 2), and, bi-/li-/ka-, plurals, endings (my/your/his), past (I/they did), dual, present, commands, passive. After each, the learned words' forms it unlocks are queued (most frequent first) and a lesson of 6 forms comes after every 2nd word lesson. Forms (`public/data/forms.json`, ids from 200001) are learned like words but don't count as new words |
+| Grammar | 11 short grammar steps in the feed (`src/lib/grammar.ts`), each a set of its own: 1–3 rule cards with worked examples, then 3 checks on forms of words already learned. Order: the (after lesson 2), and, bi-/li-/ka-, plurals, endings (my/your/his), past (I/they did), feminine (-a, -āt, she did), dual, present, commands, passive. After each, the learned words' forms it unlocks are queued (most frequent first) and a lesson of 6 forms comes after every 2nd word lesson. Forms (`public/data/forms.json`, ids from 200001) are learned like words but don't count as new words |
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
@@ -23,9 +23,15 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 40 vitest tests (game rules, exercises, course order, basic forms first, grammar before forms, grammar sets, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 41 vitest tests (game rules, exercises, course order, basic forms first, grammar before forms, feminine forms, grammar sets, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-18 · `HASH` Feminine grammar step
+- **New step g-fem "She, her: feminine forms"** after the past step (word lesson 22): ـَة for a woman (مُؤْمِن → مُؤْمِنَة), -āt for women, and ـَتْ "she did" (قَالَ → قَالَتْ), with a note that Arabic says "she" for things too. The past step's examples no longer use "she said".
+- **Data:** `build-forms.mjs` tags verbs with a feminine person (3FS, 2FS, 3FP…) as `fem`, and pairs 71 feminine describing words with their masculine word (`femOf` in words.json); their occurrences become that word's feminine forms (77 feminine forms). Present glosses get their -s ("she/it guides"). Paired feminine words of course words are no longer taught as separate words and are hidden from the Words list (they show as forms); saved progress on them is kept.
+- **Example verses:** a word keeps the short verses build-data chose first (the word card shows the first); up to 2 short verses with its very form are added after them for gap exercises, so cards still fit the screen.
+- **App:** form label "feminine"; a test checks مُؤْمِنَة comes as a form of مُؤْمِن after g-fem and "she said" is a form of قَالَ. 41 tests.
 
 ### 2026-12-18 · `22bb851` Basic forms first, short grammar steps, design D
 - **Basic forms first.** New `scripts/build-forms.mjs` reads the Quranic Arabic Corpus morphology and tags every recited token with the grammar it shows (al-, wa-/fa-, bi-/li-/ka-, plural, dual, attached pronoun, past person, present, command, passive). Each word's base form is now its simplest recited form: a singular noun without affixes, a verb as "he did" (قَالَ he said), with its own clip and verses that have that very form. 943 base forms changed. A word never recited plainly gets `need` (the grammar it needs first); one only recited with wa-/bi- in front is shown without it (no clip then).
@@ -146,7 +152,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - `scripts/build-data.mjs` still sets emoji pictures and an old curriculum; run `illustrate` and `curriculum` after it (noted at its top).
 - 2,114 of 4,778 words are never recited in their basic form; 108 of them are in the course and wait for their grammar step (e.g. ٱلنَّاس after plurals). Words only recited with wa-/bi- in front are shown without it and have no clip of their own.
 - Glosses come from quran.com's word-by-word English, tidied by rules (no "(the)", subject for verb forms); some are still contextual ("gives" for ءَاتَى, "he say"). Present-tense glosses of forms are the verse's own.
-- The corpus gives feminine nouns (مُؤْمِنَة) their own lemma, so there is no separate feminine step; "she did" is in the past step.
+- Feminine pairing is by rule (feminine lemma = masculine + ـَة, both describing words, same root), so some pairs are missed (كَبِيرَة has no sub tag) and a few lexicalised ones are kept apart by hand (`KEEP_APART` in build-forms.mjs: مُصِيبَة, ٱلْوَاقِعَة, صَالِحَات). Feminine present glosses read "she/it …" since Arabic uses "she" for things too.
 - Only ~520 of the 2,297 forms come up in the course (6 per forms lesson); the rest show on word cards and the Words page once their grammar is done.
 - Amiri places vowel marks quite high at the largest sizes (e.g. جَنَّةٌ on the word card).
 - On iPhone SE, an exercise card with a long prompt can run about 10px past the screen and needs a small scroll.
@@ -172,5 +178,5 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Basic forms first; short grammar steps; other forms after their grammar
 - [x] Design D (Summary home, Islamic ornament) in the app
 - [ ] Flag / report a word while learning (wrong meaning, audio, form), once there is a server to send reports to
-- [ ] Feminine forms of adjectives and participles (needs linking corpus lemmas like مُؤْمِن / مُؤْمِنَة)
+- [x] Feminine forms: grammar step g-fem, مُؤْمِنَة as a form of مُؤْمِن, "she did" verb forms
 - [ ] More grammar steps: the idāfa (رَسُولُ ٱللَّه), verb patterns (forms II–X), negation

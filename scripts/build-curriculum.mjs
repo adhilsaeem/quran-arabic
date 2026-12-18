@@ -28,6 +28,7 @@ const GRAMMAR = [
   ['g-plural', 'pl', 'More than one: plurals', 15],
   ['g-pron', 'pron', 'My, your, his: endings', 17],
   ['g-past', 'past', 'I did, they did', 20],
+  ['g-fem', 'fem', 'She, her: feminine forms', 22],
   ['g-dual', 'du', 'Two of them', 23],
   ['g-pres', 'pres', 'He does: the present', 25],
   ['g-cmd', 'cmd', 'Do! Commands', 28],
@@ -46,7 +47,10 @@ let seed = 7
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
 
 const CATS = new Set(GRAMMAR.map(g => g[1]))
-const usable = w => w.form && w.en.trim() && !/^[وبلكفتسأ]$/.test(w.lemma) && (w.need ?? []).every(c => CATS.has(c))
+// a feminine word paired with its masculine one (مُؤْمِنَة → مُؤْمِن, see build-forms.mjs) comes as a form of it,
+// when that word has forms (the first 1,600)
+const FORM_WORDS = new Set(words.slice(0, 1600).map(w => w.id))
+const usable = w => !(w.femOf && FORM_WORDS.has(w.femOf)) && w.form && w.en.trim() && !/^[وبلكفتسأ]$/.test(w.lemma) && (w.need ?? []).every(c => CATS.has(c))
 const needs = w => w.need ?? []
 const top = words.filter(usable).slice(0, WORDS)
 const placed = new Set()

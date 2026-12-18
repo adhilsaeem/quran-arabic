@@ -60,7 +60,7 @@ export function Examples({ word }: { word: Word }) {
 }
 
 /** what a form shows, in a few words: "Plural", "Present tense" */
-export const CAT_LABEL: Record<string, string> = { def: '“the”', and: '“and”', prep: 'bi-, li-, ka-', pl: 'plural', pron: 'an ending', past: 'past', du: 'two', pres: 'present', cmd: 'command', pass: 'passive' }
+export const CAT_LABEL: Record<string, string> = { def: '“the”', and: '“and”', prep: 'bi-, li-, ka-', pl: 'plural', pron: 'an ending', past: 'past', fem: 'feminine', du: 'two', pres: 'present', cmd: 'command', pass: 'passive' }
 export const formLabel = (w: Word) => CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form'
 /** forms of a word the learner can read: their grammar steps are done */
 export const openForms = (forms: Word[], s: State) => forms.filter(f => f.cats!.every(c => (s.lessons[grammarOfCat.get(c)?.id ?? '']?.crowns ?? 0) > 0))
