@@ -27,7 +27,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-18 · `HASH` Feminine grammar step
+### 2026-12-18 · `015a351` Feminine grammar step
 - **New step g-fem "She, her: feminine forms"** after the past step (word lesson 22): ـَة for a woman (مُؤْمِن → مُؤْمِنَة), -āt for women, and ـَتْ "she did" (قَالَ → قَالَتْ), with a note that Arabic says "she" for things too. The past step's examples no longer use "she said".
 - **Data:** `build-forms.mjs` tags verbs with a feminine person (3FS, 2FS, 3FP…) as `fem`, and pairs 71 feminine describing words with their masculine word (`femOf` in words.json); their occurrences become that word's feminine forms (77 feminine forms). Present glosses get their -s ("she/it guides"). Paired feminine words of course words are no longer taught as separate words and are hidden from the Words list (they show as forms); saved progress on them is kept.
 - **Example verses:** a word keeps the short verses build-data chose first (the word card shows the first); up to 2 short verses with its very form are added after them for gap exercises, so cards still fit the screen.
