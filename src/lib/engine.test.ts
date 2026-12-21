@@ -105,6 +105,25 @@ describe('basic forms first', () => {
     const f = (set.items[form] as { word: { parts?: unknown[] } }).word
     expect(f.parts?.length).toBeGreaterThan(1) // ٱلْ "the" + the word
   })
+  it('explains iḍāfa, negation and verb patterns once each, right before a word they explain', async () => {
+    const softs = path().filter(l => l.soft)
+    expect(softs.map(l => l.soft).sort()).toEqual(['g-idafa', 'g-neg', 'g-vf'])
+    expect(d.words.filter(w => w.gram?.includes('vf')).every(w => w.pos === 'V' && w.vf! > 1)).toBe(true)
+    for (const l of softs) {
+      const g = grammarById.get(l.soft!)!
+      expect(l.words.some(id => d.byId.get(id)!.gram?.includes(g.cat))).toBe(true)
+      const s = fresh(); s.settings.readsArabic = true
+      const li = path().indexOf(l)
+      for (const x of path().slice(0, li)) { for (const id of [...x.words, ...Object.values(x.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY); if (x.kind === 'dua' || x.intro || x.soft) s.lessons[x.kind === 'dua' ? x.id : (x.intro ?? x.soft)!] = { crowns: 1, best: 100 } }
+      let set = await buildSet(d, s)
+      for (let k = 0; k < 4 && !set.lessons.includes(g.id); k++) { for (const id of set.fresh) s.cards[id] = card(1, Date.now() + DAY); set = await buildSet(d, s) }
+      expect(set.lessons, g.id).toContain(g.id)
+      const rule = set.items.findIndex(i => i.t === 'rule' && i.grammar === g.title)
+      const word = set.items.findIndex(i => i.t === 'word' && !!i.word.gram?.includes(g.cat))
+      expect(rule).toBeGreaterThanOrEqual(0)
+      expect(rule).toBeLessThan(word)
+    }
+  })
   it('compares look-alikes side by side and checks them in a verse', async () => {
     const s = fresh(); s.settings.readsArabic = true
     const ma = d.words.filter(w => w.form === 'مَا')

@@ -18,6 +18,8 @@ export interface Word {
   note?: string
   /** course words with the same English meaning, taught side by side (إِذَا, إِذْ, لَمَّا “when”) */
   same?: number[]
+  /** grammar steps that explain it (iḍāfa, negation, verb pattern) and, for a derived verb, its pattern number (2–10) */
+  gram?: string[]; vf?: number
 }
 /** [arabic, kind, english]; kind: and, the, prep, more (sa-, la-, a-, yā), word, end (attached pronoun), subj (verb ending) */
 export type Part = [string, string, string]
@@ -32,7 +34,9 @@ export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters' 
   /** word lesson: forms taught right after each word (word id → form ids) */
   fam?: Record<string, number[]>
   /** word lesson: the grammar rule (src/lib/grammar.ts id) it introduces, shown right before the first word or form that needs it */
-  intro?: string }
+  intro?: string
+  /** word lesson: a grammar step that explains one of its words without blocking any (src/lib/grammar.ts id) */
+  soft?: string }
 export interface Unit { id: number; title: string; lessons: Lesson[] }
 /** [uthmani text, word id (-1 if unknown), English, transliteration] */
 /** a verse word: [as written, word id, gloss here, transliteration, its pieces when more than one] */
@@ -61,7 +65,10 @@ export async function loadVerse(ref: string) {
 }
 
 export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'particle', PN: 'name' }
-export const posLabel = (w: Word) => /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative' : POS_LABEL[w.pos] ?? w.pos
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+/** a derived verb's pattern as a Roman numeral (II–X), else '' */
+export const vfName = (w: Word) => (w.vf && ROMAN[w.vf]) || ''
+export const posLabel = (w: Word) => vfName(w) ? `verb, form ${vfName(w)}` : /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative' : POS_LABEL[w.pos] ?? w.pos
 /** dictionary meanings worth showing next to a gloss: not the gloss itself */
 export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== gloss(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
 export const clean = (s: string) => s.replace(/[()]/g, '').replace(/\s+/g, ' ').trim()

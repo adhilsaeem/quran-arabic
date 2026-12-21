@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dictMeanings, gloss, isToken, loadVerse, ofWord, posLabel, translit, type Verse, type Word } from '../lib/data'
+import { dictMeanings, gloss, isToken, loadVerse, ofWord, posLabel, translit, vfName, type Verse, type Word } from '../lib/data'
 import { Ar, Illustration, Speak } from './bits'
 import { VerseText } from './WordSheet'
 import { Icon } from './Icon'
@@ -91,7 +91,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
           <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
           <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
         </> : <>
-          <div className="info-tile"><span>Type</span><b>{posLabel(word)}</b></div>
+          {vfName(word) ? <div className="info-tile"><span>Verb form</span><b>{vfName(word)}</b></div> : <div className="info-tile"><span>Type</span><b>{posLabel(word)}</b></div>}
           <div className="info-tile" title={`${word.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{word.freq.toLocaleString()}×</b></div>
         </>}
         {word.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{word.root.split('').join(' ')}</Ar></button>

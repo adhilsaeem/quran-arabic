@@ -80,6 +80,31 @@ export const GRAMMAR: Grammar[] = [
     { title: 'Was done', body: 'Change the vowels to u…i and “he did” becomes “it was done”. You will hear it often: قِيلَ “it was said”.', ex: [
       ex('أَنزَلَ', 'he sent down', 'أُنزِلَ', 'it was sent down', 'unzila'), ex('ءَاتَى', 'he gave', 'أُوتِيَ', 'he was given', 'ūtiya')] },
   ] },
+  // explained just in time but blocking nothing (curriculum `soft`): no lesson of their own, no forms behind them
+  { id: 'g-idafa', cat: 'idafa', title: 'Of: two nouns together', short: 'X of Y', rules: [
+    { title: 'No word for “of”', body: 'Put a noun right before another and it means “the X of Y”: the iḍāfa.', ex: [
+      ex('رَسُول', 'a messenger', 'رَسُولُ ٱللَّهِ', 'the Messenger of Allah', 'rasūlu llāh'), ex('رَبّ', 'Lord', 'رَبُّ ٱلْعَالَمِينَ', 'Lord of the worlds', 'rabbu l-ʿālamīn')] },
+    { title: 'The first noun drops al- and -n', body: 'The first noun never takes ٱلْ or the -n ending: the second noun makes it “the”. The second ends in -i.', ex: [
+      ex('ٱلْكِتَاب', 'the Book', 'أَهْلُ ٱلْكِتَابِ', 'People of the Book', 'ahlu l-kitāb'), ex('يَوْم', 'a day', 'يَوْمِ ٱلدِّينِ', 'Day of Judgment', 'yawmi d-dīn')] },
+    { title: 'Endings work the same way', body: 'رَبِّي “my Lord” is the same idea: the ending takes the place of the second noun.', ex: [
+      ex('رَبّ', 'Lord', 'رَبِّي', 'my Lord', 'rabbī'), ex('كِتَاب', 'a book', 'كِتَابَهُ', 'his book', 'kitābahu')] },
+  ] },
+  { id: 'g-neg', cat: 'neg', title: 'Saying no', short: 'lā mā lam lan', rules: [
+    { title: 'Does not: lā', body: 'لَا before a present verb: “does not”. Before a noun: “no …”. Before a command: “don’t!”', ex: [
+      ex('يَعْلَمُونَ', 'they know', 'لَا يَعْلَمُونَ', 'they do not know', 'lā yaʿlamūna'), ex('رَيْب', 'doubt', 'لَا رَيْبَ', 'no doubt', 'lā rayba')] },
+    { title: 'Did not: mā, lam', body: 'مَا before a past verb: “did not”. لَمْ also means “did not”, but takes the present form.', ex: [
+      ex('كَانَ', 'he was', 'مَا كَانَ', 'he was not', 'mā kāna'), ex('يَلِدُ', 'he begets', 'لَمْ يَلِدْ', 'He did not beget', 'lam yalid')] },
+    { title: 'Never, is not: lan, laysa', body: 'لَنْ before a present verb: “will never”. لَيْسَ is a verb of its own: “is not”.', ex: [
+      ex('تَرَىٰ', 'you see', 'لَن تَرَىٰنِي', 'you’ll never see Me', 'lan tarānī'), ex('كَانَ', 'he was', 'لَيْسَ', 'he is not', 'laysa')] },
+  ] },
+  { id: 'g-vf', cat: 'vf', title: 'Verb patterns', short: 'forms II–X', rules: [
+    { title: 'One root, many verbs', body: 'Most verbs so far are the basic pattern فَعَلَ (form I). Others add a shadda or letters to the root, and change the meaning in regular ways.', ex: [
+      ex('عَلِمَ', 'he knew', 'عَلَّمَ', 'he taught', 'ʿallama · II'), ex('نَزَلَ', 'it came down', 'أَنزَلَ', 'he sent down', 'anzala · IV')] },
+    { title: 'II and IV: making it happen', body: 'II فَعَّلَ (middle letter doubled) and IV أَفْعَلَ (a- in front) often mean making it happen, or doing it a lot.', ex: [
+      ex('خَرَجَ', 'he went out', 'أَخْرَجَ', 'he brought out', 'akhraja · IV'), ex('كَذَبَ', 'he lied', 'كَذَّبَ', 'he denied', 'kadhdhaba · II')] },
+    { title: 'V, VIII, X: for yourself', body: 'V تَفَعَّلَ and VIII ٱفْتَعَلَ: doing it to or for yourself. X ٱسْتَفْعَلَ: asking for it.', ex: [
+      ex('ذَكَرَ', 'he remembered', 'تَذَكَّرَ', 'he took heed', 'tadhakkara · V'), ex('غَفَرَ', 'he forgave', 'ٱسْتَغْفَرَ', 'he asked forgiveness', 'istaghfara · X')] },
+  ] },
 ]
 export const grammarById = new Map(GRAMMAR.map(g => [g.id, g]))
 export const grammarOfCat = new Map(GRAMMAR.map(g => [g.cat, g]))

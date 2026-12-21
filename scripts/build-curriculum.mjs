@@ -192,6 +192,23 @@ while (pending.length) {
 closeUnit()
 if (duaQueue.length) throw new Error('not every dua lesson was placed')
 
+// soft grammar: rules that explain words but block nothing ([id, gram tag, title, earliest word lesson]); each is
+// shown in the first lesson from `earliest` on that brings a word with its tag (words.json `gram`), right before it
+const SOFT = [
+  ['g-idafa', 'idafa', 'Of: the iḍāfa', 10],
+  ['g-neg', 'neg', 'Saying no', 19],
+  ['g-vf', 'vf', 'Verb patterns', 20],
+]
+{
+  const vl = units.flatMap(u => u.lessons.filter(l => l.kind === 'lesson'))
+  for (const [id, tag, , earliest] of SOFT) {
+    const has = l => l.words.some(w => wordById.get(w).gram?.includes(tag))
+    const l = vl.find((l, i) => i >= earliest && !l.soft && !l.intro && has(l)) ?? vl.find((l, i) => i >= earliest && !l.soft && has(l))
+    if (!l) throw new Error(`soft rule ${id} has no lesson`)
+    l.soft = id
+  }
+}
+
 // invariants
 const vocab = units.flatMap(u => u.lessons.filter(l => l.kind === 'lesson'))
 const all = vocab.flatMap(l => l.words)
@@ -225,6 +242,9 @@ vocab.forEach((l, i) => l.review.forEach(id => { if (!(firstLesson.get(id) < i))
 fs.writeFileSync('public/data/curriculum.json', JSON.stringify(units))
 const total = words.reduce((s, w) => s + w.freq, 0), cov = all.reduce((s, id) => s + wordById.get(id).freq, 0)
 const nForms = units.flatMap(u => u.lessons).reduce((s, l) => s + (l.kind === 'forms' ? l.words.length : Object.values(l.fam ?? {}).flat().length), 0)
+const softs = units.flatMap(u => u.lessons).filter(l => l.soft)
+if (softs.length !== SOFT.length || new Set(softs.map(l => l.soft)).size !== SOFT.length) throw new Error('not every soft grammar rule was placed once')
+console.log('soft grammar', softs.map(l => `${l.soft}@${l.id}`).join(' '))
 console.log(`units ${units.length}, lessons ${units.reduce((s, u) => s + u.lessons.length, 0)} (${duaLessons.size} prayer & dua), grammar introduced in ${units.flatMap(u => u.lessons).filter(l => l.intro).map(l => l.intro + '@' + l.id).join(' ')}, words ${all.length}, forms ${nForms} of ${forms.length}, coverage ${(100 * cov / total).toFixed(1)}%`)
 const fById = new Map(forms.map(f => [f.id, f]))
 for (const u of units.slice(0, 7)) console.log(u.id, u.title, '|', u.lessons.map(l => l.kind === 'lesson' ? (l.intro ? `<<${l.intro}>> ` : '') + l.words.map(id => wordById.get(id).form + (l.fam?.[id] ? `{${l.fam[id].map(f => fById.get(f).form).join(',')}}` : '')).join(' ') : l.kind === 'dua' ? `[${l.title}]` : l.kind === 'grammar' ? `<<${l.title}>>` : l.kind === 'forms' ? `{${l.words.map(id => fById.get(id).form).join(' ')}}` : '').filter(Boolean).join(' / '))

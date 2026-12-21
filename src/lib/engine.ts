@@ -3,7 +3,7 @@
 // with a big review backlog it switches to catch-up (fewer new words).
 import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
-import { buildGrammar, grammarOfCat } from './grammar'
+import { buildGrammar, grammarById, grammarOfCat } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
 import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
@@ -154,12 +154,19 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
 async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lessons: string[]): Promise<Item[]> {
   const near = d.lessonById.get(lessonId)?.lesson.words.map(id => d.byId.get(id)!).filter(Boolean) ?? ws
   const block: Item[] = [], checks: Item[] = []
+  const soft = d.lessonById.get(lessonId)?.lesson.soft
   for (const w of ws) {
     for (const c of w.cats ?? w.need ?? []) {
       const g = grammarOfCat.get(c)
       if (!g || s.lessons[g.id]?.crowns || lessons.includes(g.id)) continue
       lessons.push(g.id)
       block.push(...g.rules.map(r => ({ t: 'rule' as const, grammar: g.title, rule: r })))
+    }
+    // a step that explains without blocking (iḍāfa, negation, verb patterns): before the first word it explains
+    const sg = soft && w.gram?.length ? grammarById.get(soft) : undefined
+    if (sg && w.gram!.includes(sg.cat) && !s.lessons[sg.id]?.crowns && !lessons.includes(sg.id)) {
+      lessons.push(sg.id)
+      block.push(...sg.rules.map(r => ({ t: 'rule' as const, grammar: sg.title, rule: r })))
     }
     block.push({ t: 'word', word: w })
   }

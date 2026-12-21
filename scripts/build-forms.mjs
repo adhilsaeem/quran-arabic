@@ -78,7 +78,12 @@ for (let c = 1; c <= 114; c++) {
       if (!segs) return
       const { cats, stem } = catsOf(segs)
       const lem = stem.f.find(x => x.startsWith('LEM:'))?.slice(4) ?? ''
-      const o = { segs, f: t[0].replace(PAUSE, ''), pgn: stem.tag === 'V' ? pgnOf(stem.f) : '', en: t[2] ?? '', tr: t[3] ?? '', cats, lem, ref: `${c}:${v.n}`, au: `wbw/${pad(c)}_${pad(v.n)}_${pad(i + 1)}.mp3`, first: i === 0, len: v.w.length }
+      const nx = morph.get(`${c}:${v.n}:${i + 2}`), nxStem = nx?.find(x => !x.f.includes('PREF') && !x.f.includes('SUFF'))
+      // iḍāfa: a plain noun (no al-, no -n, no ending) followed by a definite noun in the genitive: رَبِّ ٱلْعَالَمِينَ
+      const idf = stem.tag === 'N' && stem.f.some(x => x.startsWith('ROOT:')) && !stem.f.some(x => /^(PN|ADJ|INDEF)$/.test(x)) && !segs.some(x => x.f.includes('DET') || (x.f.includes('SUFF') && x.f.includes('PRON')))
+        && !!nxStem && nxStem.tag === 'N' && nxStem.f.includes('GEN') && (nxStem.f.includes('PN') || nx.some(x => x.f.includes('DET')))
+      const vf = stem.tag === 'V' ? +(stem.f.find(x => x.startsWith('VF:'))?.slice(3) ?? 1) : 0
+      const o = { idf, vf, segs, f: t[0].replace(PAUSE, ''), pgn: stem.tag === 'V' ? pgnOf(stem.f) : '', en: t[2] ?? '', tr: t[3] ?? '', cats, lem, ref: `${c}:${v.n}`, au: `wbw/${pad(c)}_${pad(v.n)}_${pad(i + 1)}.mp3`, first: i === 0, len: v.w.length }
       ;(occ.get(id) ?? occ.set(id, []).get(id)).push(o)
     })
   }
@@ -406,6 +411,24 @@ for (const grp of LITTLE) for (const [id, en, note] of grp) {
   if (!w) throw new Error(`LITTLE: no word ${id}`)
   w.en = en; w.note = note; w.same = grp.map(g => g[0]).filter(x => x !== id)
 }
+
+// ---- tags for the grammar steps that explain but don't block a word (`gram`; placed by build-curriculum.mjs):
+// vf = derived verb pattern (II–X, `vf` = its number), neg = a "not" word, idafa = a noun mostly heard as "the X of …"
+const NEG = new Set([5, 15, 31, 105, 114])
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+for (const w of words) {
+  delete w.gram; delete w.vf
+  const os = occ.get(w.id) ?? [], gram = []
+  if (w.pos === 'V' && os.length) {
+    const n = new Map(); for (const o of os) if (o.vf) n.set(o.vf, (n.get(o.vf) ?? 0) + 1)
+    const vf = [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 1
+    if (vf > 1 && ROMAN[vf]) { w.vf = vf; gram.push('vf') }
+  }
+  if (NEG.has(w.id)) gram.push('neg')
+  if (w.pos === 'N' && os.length) { const k = os.filter(o => o.idf).length; if (k >= 5 && k >= 0.3 * os.length) gram.push('idafa') }
+  if (gram.length) w.gram = gram
+}
+console.log('grammar tags', ['vf', 'neg', 'idafa'].map(g => `${g} ${words.filter(w => w.gram?.includes(g)).length}`).join(', '))
 
 // ---- look-alikes: course words written with the same letters (مَا what / مَا not, مِن from / مَن who, عَلِمَ / عِلْم):
 // taught side by side, so the difference is learned at the same time

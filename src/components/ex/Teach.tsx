@@ -36,7 +36,7 @@ export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
       <ul className="rule-ex">{item.rule.ex.map(e => <li key={e.to}>
         <span className="from"><Ar className="med">{e.from}</Ar><small>{e.fromEn}</small></span>
         <Icon name="next" className="arrow" />
-        <span className="to"><Ar className="med">{e.to}</Ar><small><i>{e.tr}</i> · {e.toEn}</small></span>
+        <span className="to"><Ar className={e.to.includes(' ') ? 'med phrase' : 'med'}>{e.to}</Ar><small><i>{e.tr}</i> · {e.toEn}</small></span>
       </li>)}</ul>
     </article>
   )
