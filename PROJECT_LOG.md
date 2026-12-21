@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` The same hint in "What does the highlighted word mean here?"
+### 2026-12-21 · `20a19e6` The same hint in "What does the highlighted word mean here?"
 - The look-alike and several-meaning verse check now also highlights the word's meaning in the translation, with the same rule (only while the verse has other words the learner doesn't know). Shared helper `hintSpan()` in `src/lib/exercises.ts`.
 - 48 tests (the sense check gets the hint for over half of its verses, and loses it once the other words are known).
 
