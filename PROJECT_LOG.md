@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` "Complete the verse": the missing word's meaning highlighted in the translation
+### 2026-12-21 · `45c5db5` "Complete the verse": the missing word's meaning highlighted in the translation
 - **Why:** beginners couldn't tell which part of the English belonged to the blank.
 - `glossSpan()` in `src/lib/exercises.ts` finds the word's own word-by-word gloss in the verse translation by its content words (pronouns, "surely", "may"… don't count on their own); it finds a place in about 79% of course verses and highlights nothing otherwise.
 - The hint shows only while the verse still has other words the learner doesn't know (box ≥ 1); once all the others are known, the verse is the clue. Known words are set per session by `setSession()`.
