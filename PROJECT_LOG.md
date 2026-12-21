@@ -27,7 +27,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` Word families: each word with its forms, look-alikes and meanings together; grammar just in time
+### 2026-12-21 · `b552c09` Word families: each word with its forms, look-alikes and meanings together; grammar just in time
 - **Why:** learners found the path hard to follow: words and their forms came apart, grammar steps came on their own, and look-alikes (مَا what / مَا not) and words with several meanings were met separately, so they got mixed up. The marhaba! app's idea of grammar shown on the word itself (tap a word for labelled pieces) fits this.
 - **Families:** each word lesson carries `fam` (word → up to 2 forms); the feed teaches the word, then its forms, each form card showing **How it's built**: colour-coded pieces (`parts` in forms.json, from the corpus segments) with what each piece means, and what changed in the word (plural, past…). Remaining forms come in "More forms" lessons, a few forms of one word at a time. A form's check asks its meaning among its own family.
 - **Look-alikes together:** `alike` in words.json links course words written with the same letters (60 groups); they go in the same lesson and the same step, with a compare card and a check on a real verse: "What does the highlighted word mean here?"
