@@ -178,7 +178,7 @@ function ItemCard({ item, active, result, retry, onAnswer, next, canNext }: {
     <>
       {retry && result === null && <div className="retry-badge"><Icon name="refresh" /> Once more</div>}
       <div className="feed-body">
-        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule') && <Teach item={item} active={active} />}
+        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule' || item.t === 'compare') && <Teach item={item} active={active} />}
         {item.t === 'ayah' && <Ayah item={item} />}
         {item.t === 'choice' && <Choice item={item} onAnswer={onAnswer} active={active} />}
         {item.t === 'match' && <Match item={item} onAnswer={onAnswer} />}

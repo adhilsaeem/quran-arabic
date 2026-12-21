@@ -102,7 +102,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
       {!e.retry && isReview(e.item) && result === null && <div className="retry-badge review-badge" title="A word you learned before"><Icon name="refresh" /> Review</div>}
 
       <div className="session-body" key={e.key}>
-        {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua' || it.t === 'rule') && <Teach item={it} />}
+        {(it.t === 'word' || it.t === 'letter' || it.t === 'note' || it.t === 'dua' || it.t === 'rule' || it.t === 'compare') && <Teach item={it} />}
         {it.t === 'choice' && <Choice item={it} onAnswer={onAnswer} />}
         {it.t === 'match' && <Match item={it} onAnswer={onAnswer} />}
         {it.t === 'build' && <Build item={it} onAnswer={onAnswer} />}

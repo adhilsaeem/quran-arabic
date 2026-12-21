@@ -4,14 +4,14 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-18)
+## Status (2026-12-21)
 
 | Area | State |
 |---|---|
 | Navigation | No tab bar. iOS-style bar: on Home, search (→ Words), light/dark switch and profile avatar on the right; elsewhere a back chevron with the previous screen's name ("‹ Summary", "‹ Words") and the theme switch. Mute lives in Profile → Settings |
 | Course | No lesson path. Home ("Summary", design D) = date, title and a gold اليوم over a girih band; a Today card with three rings (XP today, words toward the next level, % of the Quran); Streak and Up next cards; This week XP bars; Continue fixed at the bottom. Play opens a swipe feed of sets (~14 cards) built by `src/lib/engine.ts` from one stream: 1,200 Quran words (91% of the Quran's text), 10 grammar steps, form lessons and 31 prayer & dua steps, in `curriculum.json` order |
-| Word order | Every word first in its basic form (singular noun, "he did" verb). First nouns (pictured first, only words recited in their basic form) → little words → more nouns → first verbs → the rest by frequency, word families together. A word only ever recited with grammar not taught yet (ٱلنَّاس needs "the" + plurals) waits until those grammar steps are done |
-| Grammar | 11 short grammar steps in the feed (`src/lib/grammar.ts`), each a set of its own: 1–3 rule cards with worked examples, then 3 checks on forms of words already learned. Order: the (after lesson 2), and, bi-/li-/ka-, plurals, endings (my/your/his), past (I/they did), feminine (-a, -āt, she did), dual, present, commands, passive. After each, the learned words' forms it unlocks are queued (most frequent first) and a lesson of 6 forms comes after every 2nd word lesson. Forms (`public/data/forms.json`, ids from 200001) are learned like words but don't count as new words |
+| Word order | Every word first in its basic form (singular noun, "he did" verb), then its family right away: up to 2 of its forms after it (يَوْم → ٱلْيَوْم, أَيَّام), each card showing how the form is built (وَ "and" + ٱلْ "the" + يَوْم "day"). Words written with the same letters (مَا what / مَا not, مِن / مَن, إِنَّ / إِن, عَلِمَ / عِلْم / عَلَّمَ; 60 groups) come in the same lesson with a "Same letters, different words" card and a "what does the highlighted word mean here?" verse check. 18 hand-picked words with clearly different meanings (ءَايَة sign / verse, دِين religion / judgment, يَد hand / before…) get a "One word, different meanings" card, one verse per meaning. Phases: first nouns → little words → more nouns → first verbs → the rest by frequency. Other forms come later in "More forms" lessons, a few forms of one word at a time |
+| Grammar | 11 rules (`src/lib/grammar.ts`), taught just in time: each is introduced in the first lesson (from its earliest lesson on) that has a word or form needing it, and its rule cards come right before that word or form in the same set; passing the set marks the rule done. Order and earliest lesson: the (3), bi-/li-/ka- (5), and (6), endings (9), plurals (12), past (17), present (19), feminine (22), dual (25), commands (28), passive (34), at most one new rule per lesson |
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
@@ -23,9 +23,17 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 155 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 41 vitest tests (game rules, exercises, course order, basic forms first, grammar before forms, feminine forms, grammar sets, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 43 vitest tests (game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-21 · `HASH` Word families: each word with its forms, look-alikes and meanings together; grammar just in time
+- **Why:** learners found the path hard to follow: words and their forms came apart, grammar steps came on their own, and look-alikes (مَا what / مَا not) and words with several meanings were met separately, so they got mixed up. The marhaba! app's idea of grammar shown on the word itself (tap a word for labelled pieces) fits this.
+- **Families:** each word lesson carries `fam` (word → up to 2 forms); the feed teaches the word, then its forms, each form card showing **How it's built**: colour-coded pieces (`parts` in forms.json, from the corpus segments) with what each piece means, and what changed in the word (plural, past…). Remaining forms come in "More forms" lessons, a few forms of one word at a time. A form's check asks its meaning among its own family.
+- **Look-alikes together:** `alike` in words.json links course words written with the same letters (60 groups); they go in the same lesson and the same step, with a compare card and a check on a real verse: "What does the highlighted word mean here?"
+- **Several meanings:** `senses` (hand-picked list in build-forms.mjs, 18 words) with one verse per meaning, found by the per-verse gloss; compare card and the same verse check. The word's main meaning is its first sense.
+- **Grammar just in time:** no separate grammar steps any more; `intro` on the lesson that first needs a rule, whose cards come inline right before that word or form. Earliest lessons spaced out (the 3 … passive 34); a due rule pulls forward the next word that shows it.
+- Engine: word steps group look-alikes and families (`wordSteps`), one step per set when it has 4+ cards. 43 tests; feed walk on iPhone 13 and SE: no overflowing cards, no errors.
 
 ### 2026-12-18 · `015a351` Feminine grammar step
 - **New step g-fem "She, her: feminine forms"** after the past step (word lesson 22): ـَة for a woman (مُؤْمِن → مُؤْمِنَة), -āt for women, and ـَتْ "she did" (قَالَ → قَالَتْ), with a note that Arabic says "she" for things too. The past step's examples no longer use "she said".
@@ -129,7 +137,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
   - `npm run illustrate` sets word pictures from `PICTURES` in `scripts/svg-more.mjs` (keyed by lemma; add a gloss test for words with several meanings, like عَيْن eye/spring).
   - `npm run forms` (`scripts/build-forms.mjs`) sets each word's base form, clip, verses and `need`, and writes `forms.json`. It needs `scripts/raw/morphology.txt` (gitignored; download `quran-morphology.txt` from github.com/mustafa0x/quran-morphology) and `public/data/verses/`. It rewrites `words.json` in place, so run it on a fresh `words.json` from `build-data.mjs` (or the committed one: it is idempotent enough, but check the counts it prints). Then `npm run illustrate && npm run curriculum`.
   - `scripts/fix-audio.mjs` is superseded by `build-forms.mjs`; don't run it after `forms`.
-  - Grammar step content lives in `src/lib/grammar.ts`; their ids, categories and places are in `GRAMMAR` at the top of `build-curriculum.mjs` (keep the two in step).
+  - Grammar rule content lives in `src/lib/grammar.ts`; their ids, categories, order and earliest lesson are in `GRAMMAR` at the top of `build-curriculum.mjs` (keep the two in step). The hand-picked several-meaning words are `SENSES` in `build-forms.mjs`.
 - **Reminders server (`push/`):** its own package (`cd push && npm ci && npm test`). Run locally with `npx wrangler d1 execute quran-arabic-push --local --file schema.sql`, a `push/.dev.vars` file with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (throwaway keys; ignored by git), then `npx wrangler dev --test-scheduled` (trigger the cron at `/__scheduled`). Build the app against it with `VITE_PUSH_URL=http://127.0.0.1:8787 VITE_PUSH_PUBLIC_KEY=… npx vite build`.
   - Deploy: `.github/workflows/push.yml` runs on changes under `push/`. It finds or creates the D1 database, applies `schema.sql` and deploys. Needs repo **secrets** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VAPID_PRIVATE_KEY` and repo **variable** `VAPID_PUBLIC_KEY`; without the Cloudflare ones it only tests.
   - The site build reads repo variables `VITE_PUSH_URL` (the Worker's workers.dev URL, set after the first deploy) and `VAPID_PUBLIC_KEY`.
@@ -179,4 +187,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Design D (Summary home, Islamic ornament) in the app
 - [ ] Flag / report a word while learning (wrong meaning, audio, form), once there is a server to send reports to
 - [x] Feminine forms: grammar step g-fem, مُؤْمِنَة as a form of مُؤْمِن, "she did" verb forms
+- [ ] Tap any word in a verse to see its pieces and grammar labels (like marhaba!), using the same `parts`
+- [ ] Classical grammar terms on each rule (ٱلْجَمْع, ٱلْمُثَنَّى…, from the tradition Sībawayh began); planned, put off for now
+- [ ] Example verses on the look-alike compare card (one per word)
 - [ ] More grammar steps: the idāfa (رَسُولُ ٱللَّه), verb patterns (forms II–X), negation

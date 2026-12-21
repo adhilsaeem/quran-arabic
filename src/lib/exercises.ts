@@ -9,13 +9,15 @@ import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: string }
 export interface VerseGap { words: string[]; blank: number; t: string; ref: string }
-export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter' | 'grammar'
+export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter' | 'grammar' | 'sense'
 export type Item =
   | { t: 'word'; word: Word }
   | { t: 'letter'; letter: Letter }
   | { t: 'note'; title: string; body: string; ar?: string[] }
   /** a grammar step's explanation card (src/lib/grammar.ts) */
   | { t: 'rule'; grammar: string; rule: Rule }
+  /** side by side: words with the same letters (مَا what / مَا not), or one word's meanings (ءَايَة sign / verse) */
+  | { t: 'compare'; title: string; sub: string; rows: CompareRow[] }
   | { t: 'choice'; rv?: boolean; kind: ChoiceKind; wid?: number; word?: Word; prompt: string; ar?: string; text?: string; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
   | { t: 'match'; prompt: string; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
   | { t: 'build'; rv?: boolean; wid: number; word: Word; tiles: string[]; answer: string }
@@ -24,6 +26,8 @@ export type Item =
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
   /** a verse where the learner already knows some words (shown, not graded) */
   | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number }
+
+export interface CompareRow { ar: string; tr?: string; en: string; note?: string; ref?: string; wid?: number }
 
 /** a review of an earlier word, mixed into the lesson by spaced repetition */
 export const isReview = (i: Item) => (i.t === 'choice' || i.t === 'build' || i.t === 'type') && !!i.rv
@@ -104,6 +108,32 @@ export async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]):
   if (kind === 'build') return build(w) ?? choice('reverse', w, near, pool)
   if (kind === 'type') return w.tr.length <= 14 ? { t: 'type', wid: w.id, word: w } : choice('reverse', w, near, pool)
   return choice(kind, w, near, pool)
+}
+
+/**
+ * "What does مَا mean here?": a verse with the word highlighted, the answer one of the meanings being compared.
+ * For look-alikes the verse is one where that very word occurs (by id); for a word's meanings, the sense's own verse.
+ */
+export async function senseCheck(word: Word, rows: CompareRow[], target: number): Promise<Item | null> {
+  const row = rows[target]
+  const refs = row.ref ? [row.ref] : (row.wid ? word.ex : [])
+  for (const ref of refs.slice(0, 3)) {
+    try {
+      const v = await loadVerse(ref)
+      if (!v || v.w.length > 16) continue
+      const at = row.wid && !row.ref ? v.w.findIndex(x => x[1] === row.wid) : v.w.findIndex(x => x[1] === (word.of ?? word.id) && bare(x[0]) === bare(row.ar))
+      const i = at >= 0 ? at : v.w.findIndex(x => x[1] === (word.of ?? word.id))
+      if (i < 0) continue
+      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), blank: i, t: v.t, ref: `Quran ${ref}` },
+        options: shuffle(rows.map((r, k) => ({ id: String(k), text: r.en }))), answer: String(target) }
+    } catch { return null }
+  }
+  return null
+}
+
+/** a word and its forms the learner meets together: their meanings side by side as the options ("Which one means 'the day'?") */
+export function familyCheck(f: Word, family: Word[], pool: Word[]): Item {
+  return choice('reverse', f, family.filter(x => x.id !== f.id), pool)
 }
 
 export function match(ws: Word[]): Item {

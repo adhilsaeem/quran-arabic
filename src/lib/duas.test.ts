@@ -61,8 +61,10 @@ describe('duas course', () => {
     const [u1, u2, u3, u4] = d.units
     expect([u1.title, u2.title, u3.title, u4.title]).toEqual(['First nouns', 'Little words', 'More nouns', 'First verbs'])
     const posOf = (u: Unit) => u.lessons.filter(l => l.kind === 'lesson').flatMap(l => l.words).map(id => d.byId.get(id)!.pos)
-    expect(posOf(u1).every(p => p === 'N' || p === 'PN')).toBe(true)
-    expect(posOf(u4).every(p => p === 'V')).toBe(true)
+    // mostly: a look-alike (كِتَاب / كَتَبَ) comes along with its word
+    const share = (ps: string[], ok: (p: string) => boolean) => ps.filter(ok).length / ps.length
+    expect(share(posOf(u1), p => p === 'N' || p === 'PN')).toBeGreaterThan(0.8)
+    expect(share(posOf(u4), p => p === 'V')).toBeGreaterThan(0.6)
     const ids = d.units.flatMap(u => u.lessons).map(l => l.id)
     expect(ids[0]).toBe('c1l1')
     expect(ids.filter(id => /^d\d+$/.test(id))).toHaveLength(31)

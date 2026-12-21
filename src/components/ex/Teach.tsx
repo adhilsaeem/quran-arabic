@@ -7,12 +7,24 @@ import type { Dua } from '../../lib/data'
 import { Icon } from '../Icon'
 import { Ornament, StarIcon } from '../Ornament'
 
-type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' }>
+type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' | 'compare' }>
 
 /** Nothing plays on its own: sound only from the speaker buttons. `active` is still passed by the feed. */
 export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
   if (item.t === 'word') return <WordCard word={item.word} />
   if (item.t === 'dua') return <DuaCard dua={item.dua} lines={item.lines} />
+  if (item.t === 'compare') return (
+    <article className="card rule-card compare-card">
+      <span className="kicker"><StarIcon size={13} />COMPARE<StarIcon size={13} /></span>
+      <h2>{item.title}</h2>
+      <p>{item.sub}</p>
+      <Ornament />
+      <ul className="compare-rows">{item.rows.map((r, i) => <li key={i}>
+        <Ar className="med">{r.ar}</Ar>
+        <span className="cr-en"><b>{r.en}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note}</small>}{r.ref && <small className="ref">Quran {r.ref}</small>}</span>
+      </li>)}</ul>
+    </article>
+  )
   if (item.t === 'rule') return (
     <article className="card rule-card">
       <span className="kicker"><StarIcon size={13} />GRAMMAR · {item.grammar.toUpperCase()}<StarIcon size={13} /></span>

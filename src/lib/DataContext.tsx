@@ -49,7 +49,7 @@ export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaDa
   for (const f of fs) {
     const b = byId.get(f.of)
     if (!b) continue
-    const w: Word = { id: f.id, lemma: b.lemma, root: b.root, pos: b.pos, sub: b.sub, form: f.form.replace(ALONE, ''), tr: f.tr, en: f.en, freq: 0, ex: f.ex, img: b.img, hasAudio: !!f.au, au: f.au, of: f.of, cats: f.cats }
+    const w: Word = { id: f.id, lemma: b.lemma, root: b.root, pos: b.pos, sub: b.sub, form: f.form.replace(ALONE, ''), tr: f.tr, en: f.en, freq: 0, ex: f.ex, img: b.img, hasAudio: !!f.au, au: f.au, of: f.of, cats: f.cats, parts: f.parts }
     byId.set(w.id, w)
     ;(formsOf.get(f.of) ?? formsOf.set(f.of, []).get(f.of)!).push(w)
     for (const c of f.cats) (formPool.get(c) ?? formPool.set(c, []).get(c)!).push(w)

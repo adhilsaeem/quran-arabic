@@ -84,7 +84,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
           <Speak word={word} big label={`Listen: ${gloss(word)}`} />
         </div>
       </div>
-      <div className="info-tiles">
+      {base && word.parts && word.parts.length > 1 ? <Parts word={word} base={base} /> : <div className="info-tiles">
         {base ? <>
           <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
           <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
@@ -94,7 +94,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         </>}
         {word.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{word.root.split('').join(' ')}</Ar></button>
           : <div className="info-tile"><span>Root</span><b>—</b></div>}
-      </div>
+      </div>}
       {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
         <span className="caption-sm">Forms</span>
         {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
@@ -102,6 +102,24 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
       {word.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={word} /></div>}
       {root && word.root && <RootSheet root={word.root} current={word.id} onClose={() => setRoot(false)} />}
     </article>
+  )
+}
+
+/** labels for a form's pieces; the word piece also says what changed in it (plural, she did…) */
+const STEM_TAG: Record<string, string> = { pl: 'plural', du: 'two', fem: 'feminine', past: 'past', pres: 'present', cmd: 'command', pass: 'passive' }
+/** How a form is built, right to left as it is written: وَ "and" + ٱلْ "the" + يَوْم "day" + ـهُ "his". */
+export function Parts({ word, base }: { word: Word; base: Word }) {
+  const tag = (word.cats ?? []).map(c => STEM_TAG[c]).filter(Boolean).join(', ')
+  return (
+    <div className="parts" aria-label="How this form is built">
+      <span className="caption-sm">How it's built · from <Ar>{base.form}</Ar> {gloss(base)}</span>
+      <div className="parts-row" dir="rtl">
+        {word.parts!.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
+          <Ar>{ar}</Ar>
+          <small>{k === 'word' ? `${en || gloss(base)}${tag ? ` · ${tag}` : ''}` : en}</small>
+        </span>)}
+      </div>
+    </div>
   )
 }
 

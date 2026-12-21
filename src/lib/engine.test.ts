@@ -5,6 +5,7 @@ import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
 import { isGraded, isReview, itemWords, type Item } from './exercises'
 import { DAY, fresh } from './game'
+import { grammarById } from './grammar'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
 let d: Data
@@ -15,18 +16,17 @@ beforeAll(() => {
 const card = (box: number, due: number) => ({ box, due, seen: 1, wrong: 0, last: 0 })
 
 describe('learning stream', () => {
-  it('starts with the first course words, then the first grammar step and prayer lesson in course order', () => {
+  it('starts with the first course words, in course order, with a prayer lesson soon', () => {
     const s = fresh(); s.settings.readsArabic = true
     const first = d.units[0].lessons[0]
     const steps = nextSteps(d, s, 14)
-    expect(steps[0]).toEqual({ kind: 'words', lesson: first.id, ids: first.words.slice(0, 2) })
+    expect(steps[0]).toMatchObject({ kind: 'words', lesson: first.id })
+    expect(steps[0].kind === 'words' && steps[0].ids[0]).toBe(first.words[0])
     const order = d.units.flatMap(u => u.lessons).map(l => l.id)
     const at = (st: (typeof steps)[number]) => order.indexOf(st.kind === 'words' ? st.lesson : st.lesson.id)
     for (let i = 1; i < steps.length; i++) expect(at(steps[i])).toBeGreaterThanOrEqual(at(steps[i - 1]))
-    const gi = steps.findIndex(x => x.kind === 'grammar'), di = steps.findIndex(x => x.kind === 'dua')
-    expect(gi).toBeGreaterThan(0)
-    expect(di).toBeGreaterThan(gi)
-    expect(steps[gi].kind === 'grammar' && steps[gi].lesson.id).toBe('g-the')
+    expect(steps.some(x => x.kind === 'dua')).toBe(true)
+    expect(steps.some(x => x.kind === 'grammar')).toBe(false) // grammar comes inside word steps now
   })
   it('skips words already learned and duas already done', () => {
     const s = fresh(); s.settings.readsArabic = true
@@ -54,57 +54,74 @@ describe('basic forms first', () => {
     expect(yawm.need).toBeUndefined()
     expect(d.formsOf.get(yawm.id)!.map(f => f.cats!.join())).toContain('pl')
   })
+  /** lesson contents in path order: words with their families, forms lessons, and where each rule is introduced */
+  const flat = () => path().flatMap(l => [...(l.intro ? ['@' + l.intro] : []),
+    ...(l.kind === 'lesson' ? l.words.flatMap(id => [id, ...(l.fam?.[id] ?? [])]) : l.kind === 'forms' ? l.words : []).map(String)])
   it('never shows a word or a form before the grammar it needs', () => {
     const taught = new Set<string>(), known = new Set<number>()
-    for (const l of path()) {
-      if (l.kind === 'grammar') taught.add(l.g!)
-      for (const id of l.kind === 'lesson' || l.kind === 'forms' ? l.words : []) {
-        const w = d.byId.get(id)!
-        for (const c of w.cats ?? w.need ?? []) expect(taught.has(c), `${w.form} needs ${c}`).toBe(true)
-        if (w.of) expect(known.has(w.of), `${w.form} before its word`).toBe(true)
-        known.add(id)
-      }
+    for (const x of flat()) {
+      if (x.startsWith('@')) { taught.add(grammarById.get(x.slice(1))!.cat); continue }
+      const w = d.byId.get(+x)!
+      for (const c of w.cats ?? w.need ?? []) expect(taught.has(c), `${w.form} needs ${c}`).toBe(true)
+      if (w.of) expect(known.has(w.of), `${w.form} before its word`).toBe(true)
+      known.add(w.id)
     }
     expect(taught.size).toBe(11)
   })
-  it('teaches feminine words as forms of their masculine word, after the feminine step', () => {
-    const order = path().flatMap(l => l.kind === 'grammar' ? [l.id] : l.words.map(String))
-    const fem = order.indexOf('g-fem')
-    expect(fem).toBeGreaterThan(order.indexOf('g-past'))
+  it('teaches a word with its family: forms right after it, and look-alikes in the same lesson', () => {
+    const l = path().find(l => l.kind === 'lesson' && l.fam && Object.keys(l.fam).length)!
+    const [wid, fids] = Object.entries(l.fam!)[0]
+    for (const f of fids) expect(d.byId.get(f)!.of).toBe(+wid)
+    // مَا "what" and مَا "not" are written the same: same lesson
+    const ma = d.words.filter(w => w.form === 'مَا').map(w => w.id)
+    expect(ma).toHaveLength(2)
+    const lessonOf = (id: number) => path().find(l => l.kind === 'lesson' && l.words.includes(id))!.id
+    expect(lessonOf(ma[0])).toBe(lessonOf(ma[1]))
+  })
+  it('teaches feminine words as forms of their masculine word, after the feminine rule', () => {
+    const order = flat()
+    const fem = order.indexOf('@g-fem')
+    expect(fem).toBeGreaterThan(order.indexOf('@g-past'))
     const muMin = d.words.find(w => w.lemma === 'مُؤْمِن')!, muMina = d.words.find(w => w.lemma === 'مُؤْمِنَة')!
     expect(muMina.femOf).toBe(muMin.id)
     const f = d.formsOf.get(muMin.id)!.find(f => f.cats!.includes('fem'))!
-    expect(order.indexOf(String(f.id))).toBeGreaterThan(fem)
-    // the feminine word is not also taught on its own
+    if (order.includes(String(f.id))) expect(order.indexOf(String(f.id))).toBeGreaterThan(fem)
     expect(order).not.toContain(String(muMina.id))
-    // "she said" is a feminine form of "he said"
     const qala = d.words.find(w => w.lemma === 'قالَ')!
     expect(d.formsOf.get(qala.id)!.some(f => f.cats!.join() === 'fem,past')).toBe(true)
   })
-  it('a grammar step is a set of its own: rule cards, then checks on forms of words the learner knows', async () => {
+  it('explains a rule right before the first form that needs it, in the same set', async () => {
     const s = fresh(); s.settings.readsArabic = true
-    const before = path().slice(0, path().findIndex(l => l.id === 'g-the'))
-    for (const l of before) for (const id of l.words) s.cards[id] = card(1, Date.now() + DAY)
-    expect(nextSteps(d, s, 1)[0]).toMatchObject({ kind: 'grammar' })
-    const set = await buildSet(d, s)
-    expect(set.lessons).toEqual(['g-the'])
-    expect(set.fresh).toEqual([])
-    const rules = set.items.filter(i => i.t === 'rule'), checks = set.items.filter(i => i.t === 'choice' && i.kind === 'grammar')
-    expect(rules.length).toBeGreaterThanOrEqual(2)
-    expect(checks.length).toBe(3)
-    // the checks use words already learned, and don't mark forms as learned
-    for (const c of checks) if (c.t === 'choice') { expect(c.wid).toBeUndefined(); expect(s.cards[d.byId.get(+c.answer)!.of!]).toBeDefined() }
+    const li = path().findIndex(l => l.intro === 'g-the')
+    for (const l of path().slice(0, li)) for (const id of [...l.words, ...Object.values(l.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY)
+    for (const l of path().slice(0, li)) if (l.kind === 'dua') s.lessons[l.id] = { crowns: 1, best: 100 }
+    let set = await buildSet(d, s)
+    for (let k = 0; k < 4 && !set.lessons.includes('g-the'); k++) { for (const id of set.fresh) s.cards[id] = card(1, Date.now() + DAY); set = await buildSet(d, s) }
+    expect(set.lessons).toContain('g-the')
+    const rule = set.items.findIndex(i => i.t === 'rule')
+    const form = set.items.findIndex(i => i.t === 'word' && i.word.cats?.includes('def'))
+    expect(rule).toBeGreaterThanOrEqual(0)
+    expect(rule).toBeLessThan(form)
+    const f = (set.items[form] as { word: { parts?: unknown[] } }).word
+    expect(f.parts?.length).toBeGreaterThan(1) // ٱلْ "the" + the word
   })
-  it('after the grammar step come forms of known words, taught like words', async () => {
+  it('compares look-alikes side by side and checks them in a verse', async () => {
     const s = fresh(); s.settings.readsArabic = true
-    const upTo = path().findIndex(l => l.id === 'g-the')
-    for (const l of path().slice(0, upTo)) for (const id of l.words) s.cards[id] = card(1, Date.now() + DAY)
-    s.lessons['g-the'] = { crowns: 1, best: 100 }
-    const st = nextSteps(d, s, 1)[0]
-    expect(st.kind).toBe('words')
-    const f = st.kind === 'words' ? d.byId.get(st.ids[0])! : null
-    expect(f?.of).toBeDefined()
-    expect(f?.cats).toEqual(['def'])
+    const ma = d.words.filter(w => w.form === 'مَا')
+    const l = path().find(l => l.kind === 'lesson' && l.words.includes(ma[0].id))!
+    const li = path().indexOf(l)
+    for (const x of path().slice(0, li)) { for (const id of [...x.words, ...Object.values(x.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY); if (x.kind === 'dua' || x.intro) s.lessons[x.kind === 'dua' ? x.id : x.intro!] = { crowns: 1, best: 100 } }
+    for (const id of l.words) if (!ma.some(m => m.id === id)) s.cards[id] = card(1, Date.now() + DAY)
+    const set = await buildSet(d, s)
+    const cmp = set.items.find(i => i.t === 'compare')
+    expect(cmp && cmp.t === 'compare' && cmp.rows.map(r => r.wid).sort()).toEqual(ma.map(m => m.id).sort())
+    const chk = set.items.find(i => i.t === 'choice' && i.kind === 'sense')
+    expect(chk && chk.t === 'choice' && chk.verse).toBeDefined()
+  })
+  it('gives a word with several meanings one verse for each', () => {
+    const aya = d.words.find(w => w.lemma === 'آيَة')!
+    expect(aya.senses!.map(x => x.en)).toEqual(['a sign', 'a verse'])
+    for (const x of aya.senses!) expect(x.ref).toMatch(/^\d+:\d+$/)
   })
 })
 

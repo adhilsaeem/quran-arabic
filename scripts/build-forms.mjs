@@ -78,7 +78,7 @@ for (let c = 1; c <= 114; c++) {
       if (!segs) return
       const { cats, stem } = catsOf(segs)
       const lem = stem.f.find(x => x.startsWith('LEM:'))?.slice(4) ?? ''
-      const o = { f: t[0].replace(PAUSE, ''), pgn: stem.tag === 'V' ? pgnOf(stem.f) : '', en: t[2] ?? '', tr: t[3] ?? '', cats, lem, ref: `${c}:${v.n}`, au: `wbw/${pad(c)}_${pad(v.n)}_${pad(i + 1)}.mp3`, first: i === 0, len: v.w.length }
+      const o = { segs, f: t[0].replace(PAUSE, ''), pgn: stem.tag === 'V' ? pgnOf(stem.f) : '', en: t[2] ?? '', tr: t[3] ?? '', cats, lem, ref: `${c}:${v.n}`, au: `wbw/${pad(c)}_${pad(v.n)}_${pad(i + 1)}.mp3`, first: i === 0, len: v.w.length }
       ;(occ.get(id) ?? occ.set(id, []).get(id)).push(o)
     })
   }
@@ -152,6 +152,65 @@ const formEn = (w, g) => {
   return e.replace(/\s+/g, ' ').trim()
 }
 
+// ---- a form in pieces, for the word card: وَ "and" + ٱلْ "the" + يَوْم "day" + ـهُ "his"
+// [arabic, kind, english]; kinds: and, the, prep, more (sa- will, la- surely, a- question, yā O), word, end (pronoun), subj
+const PRON_EN = { '1S': 'my, me', '1P': 'our, us', '2MS': 'your, you', '2FS': 'your, you', '2MP': 'your, you (all)', '2FP': 'your, you (all)', '2D': 'your, you (two)', '3MS': 'his, him, it', '3FS': 'her, it', '3MP': 'their, them', '3FP': 'their, them', '3D': 'their, them (two)', '3MD': 'their, them (two)', '3FD': 'their, them (two)' }
+const PREP_EN = { 'ب': 'with, by, in', 'ل': 'for, to', 'ك': 'like' }
+const wordEn = w => (w.pos === 'V' ? core(w.en).replace(/^he\s+/, '') : w.en.replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/^\s*(?:a|an|the)\s+/i, '')).replace(/\s+/g, ' ').trim()
+function partsOf(segs, w) {
+  const stem = segs.find(s => !s.f.includes('PREF') && !s.f.includes('SUFF')) ?? segs[0]
+  const out = []
+  let subj = false
+  const glue = t => { if (out.length) out[out.length - 1][0] += t; else out.push([t, 'word', wordEn(w)]) }
+  for (const s of segs) {
+    const t = s.form, f = s.f
+    if (f.includes('PREF')) {
+      if (f.includes('DET')) out.push([t, 'the', 'the'])
+      else if (f.includes('FUT')) out.push([t, 'more', 'will'])
+      else if (f.includes('EMPH')) out.push([t, 'more', 'surely'])
+      else if (f.includes('INTG')) out.push([t, 'more', 'is it…?'])
+      else if (f.includes('VOC')) out.push([t, 'more', 'O'])
+      else if (f.includes('PRP')) out.push([t, 'prep', 'so that'])
+      else if (s.tag === 'P' && f.includes('P') && PREP_EN[t[0]]) out.push([t, 'prep', PREP_EN[t[0]]])
+      else if (/^[وف]/.test(t)) out.push([t, 'and', t[0] === 'و' ? 'and' : 'so'])
+      else out.push([t, 'more', ''])
+    } else if (f.includes('SUFF')) {
+      if (!f.includes('PRON')) { glue(t); continue }
+      const pg = pgnOf(f)
+      if (stem.tag === 'V' && !subj && pgnOf(stem.f) !== '3MS' && pg === pgnOf(stem.f)) { subj = true; out.push([t, 'subj', SUBJ[pg] ?? '']); continue }
+      out.push([t, 'end', PRON_EN[pg] ?? ''])
+    } else if (s === stem) out.push([t, 'word', wordEn(w)])
+    else glue(t)
+  }
+  // a prefix-only piece glued before the word (هَٰ in هَٰذَا) or a silent one: fold empties into the next piece
+  for (let i = out.length - 2; i >= 0; i--) if (!out[i][2] && out[i][1] === 'more') { out[i + 1][0] = out[i][0] + out[i + 1][0]; out.splice(i, 1) }
+  return out
+}
+
+// ---- one word, several meanings: hand-picked, each meaning matched to the verses where quran.com's gloss says so
+// [lemma, [meaning, gloss regex, note?]…]
+const SENSES = [
+  ['آيَة', ['a sign', /sign/], ['a verse', /verse/, 'a verse of the Quran']],
+  ['أَمْر', ['a command', /command|order/], ['a matter, an affair', /matter|affair/]],
+  ['دِين', ['religion, way of life', /religion/], ['judgment, recompense', /judg/, 'يَوْمِ ٱلدِّينِ: the Day of Judgment']],
+  ['أَهْل', ['people (of a place or a book)', /people/], ['family', /family|household/]],
+  ['يَد', ['a hand', /hand/], ['before, in front of', /before/, 'with بَيْنَ: بَيْنَ يَدَيْهِ “before him”']],
+  ['كِتاب', ['a book, scripture', /book|scripture/], ['a record of deeds', /record/]],
+  ['حَقّ', ['the truth', /truth/], ['a right, a duty', /\bright\b|duty|due/]],
+  ['أَرْض', ['the earth', /earth/], ['a land, a country', /land/]],
+  ['سَماء', ['the heavens', /heaven/], ['the sky', /sky/]],
+  ['نَفْس', ['a soul, a life', /soul|life|lives/], ['oneself', /self|selves/, 'with an ending: أَنفُسَهُمْ “themselves”']],
+  ['ذِكْر', ['remembrance', /remembrance/], ['a reminder, a message', /reminder|message/]],
+  ['عَيْن', ['an eye', /eye/], ['a spring of water', /spring/]],
+  ['ضَرَبَ', ['he struck', /strik|struck/], ['he set forth (an example)', /set(s)? forth/], ['he travelled', /travel/, 'ضَرَبَ فِي ٱلْأَرْضِ “struck in the land”: travelled']],
+  ['كانَ', ['he was', /^(?:and )?(?:he |it )?was$/], ['he used to', /used/], ['he is (always)', /^(?:and )?is$/, 'كَانَ ٱللَّهُ غَفُورًا: Allah is ever Forgiving']],
+  ['قَضَى', ['he decreed', /decree/], ['he judged', /judge/], ['he completed', /complet|finish|fulfil/]],
+  ['صَلاة', ['the prayer', /prayer/], ['blessings', /blessing/, 'from Allah on the Prophet ﷺ']],
+  ['سَبِيل', ['a way, a path', /\bway\b|path/], ['the traveller', /wayfarer/, 'ٱبْنَ ٱلسَّبِيلِ “son of the road”']],
+  ['رُوح', ['the spirit', /spirit|soul/], ['inspiration', /inspiration/]],
+]
+const sensesFor = new Map(SENSES.map(([l, ...ss]) => [l, ss]))
+
 // ---- course words (forms only for those; the curriculum script picks from the top of words.json)
 const COURSE = new Set(words.slice(0, 1600).map(w => w.id))
 
@@ -195,6 +254,19 @@ for (const w of words) {
 
   if (w.form !== before) changed++
 
+  // several meanings: one short verse for each
+  delete w.senses
+  const ss = sensesFor.get(w.lemma)
+  if (ss) {
+    const got = []
+    for (const [en, re, note] of ss) {
+      const hit = os.filter(o => re.test(o.en.toLowerCase()) && !o.cats.includes('x')).sort((a, b) => (a.cats.length - b.cats.length) || (a.len - b.len))[0]
+      if (hit) got.push({ en, ...(note ? { note } : {}), ref: hit.ref, f: hit.f, gl: hit.en })
+    }
+    if (got.length >= 2) { w.senses = got; w.en = got[0].en } // the word's main meaning first
+    else console.warn('senses: fewer than 2 found for', w.lemma)
+  }
+
   // pronouns, demonstratives and relatives are separate words in Arabic (hum, hādhihi, alladhīna); no forms for them
   if (!COURSE.has(w.id) || /PRON|DEM/.test(w.sub) || !w.lemma) continue
   // other forms: by spelling, most frequent first; nothing the course doesn't teach
@@ -219,9 +291,29 @@ for (const w of words) {
   for (const g of top) {
     const f = mostCommon(g.os.map(o => o.f)), b = bestOcc(g.os.filter(o => o.f === f))
     for (const c of g.cats) catCount[c] = (catCount[c] ?? 0) + 1
-    forms.push({ id: nextId++, of: w.id, form: f, tr: mostCommon(g.os.map(o => o.tr)) || b.tr, en: formEn(w, g), cats: g.cats, n: g.os.length, au: b.au, ex: [...new Set(g.os.sort((x, y) => x.len - y.len).map(o => o.ref))].slice(0, 3) })
+    forms.push({ id: nextId++, of: w.id, parts: partsOf(b.segs, w), form: f, tr: mostCommon(g.os.map(o => o.tr)) || b.tr, en: formEn(w, g), cats: g.cats, n: g.os.length, au: b.au, ex: [...new Set(g.os.sort((x, y) => x.len - y.len).map(o => o.ref))].slice(0, 3) })
   }
 }
+
+// ---- look-alikes: course words written with the same letters (مَا what / مَا not, مِن from / مَن who, عَلِمَ / عِلْم):
+// taught side by side, so the difference is learned at the same time
+const skel = f => f.normalize('NFC').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/ٱ/g, 'ا')
+const groupsA = new Map()
+for (const w of words.slice(0, 1600)) {
+  delete w.alike
+  if (w.femOf || !w.form || w.need) continue
+  const k = skel(w.form)
+  if (k.length < 2) continue
+  ;(groupsA.get(k) ?? groupsA.set(k, []).get(k)).push(w)
+}
+let nAlike = 0
+for (const g of groupsA.values()) {
+  const gs = g.filter((w, i) => g.findIndex(x => x.en.toLowerCase() === w.en.toLowerCase()) === i).sort((a, b) => b.freq - a.freq).slice(0, 3)
+  if (gs.length < 2) continue
+  for (const w of gs) w.alike = gs.filter(x => x !== w).map(x => x.id)
+  nAlike++
+}
+console.log('look-alike groups:', nAlike, '· words with several meanings:', words.filter(w => w.senses).length)
 
 fs.writeFileSync('public/data/words.json', JSON.stringify(words))
 fs.writeFileSync('public/data/forms.json', JSON.stringify(forms))

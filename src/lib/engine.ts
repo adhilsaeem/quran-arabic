@@ -1,10 +1,10 @@
 // The learning engine behind Play: one stream of things to learn, and sets of cards built from it.
 // Like the exam-prep recommender, each set mixes new ground, what is due for review, and words that need strengthening;
 // with a big review backlog it switches to catch-up (fewer new words).
-import { bare, loadVerse, type Lesson, type Word } from './data'
+import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
-import { buildGrammar } from './grammar'
-import { boxOf, buildDua, buildLesson, byBox, exercise, isGraded, itemWords, match, pick, setListen, shuffle, type Item, type Kind } from './exercises'
+import { buildGrammar, grammarOfCat } from './grammar'
+import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, isGraded, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
 import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
 
@@ -32,10 +32,36 @@ export function* stream(d: Data, s: State): Generator<Step> {
   for (const u of d.units) for (const l of u.lessons) {
     if (l.kind === 'dua') { if (!s.lessons[l.id]?.crowns) yield { kind: 'dua', lesson: l } }
     else if (l.kind === 'grammar') { if (!s.lessons[l.id]?.crowns) yield { kind: 'grammar', lesson: l } }
-    else if (l.kind === 'lesson' || l.kind === 'forms') {
+    else if (l.kind === 'lesson') yield* wordSteps(d, s, l)
+    else if (l.kind === 'forms') {
+      // a few forms of one word at a time
       const fresh = l.words.filter(id => d.byId.has(id) && !introduced(d, s, id))
-      for (let i = 0; i < fresh.length; i += 2) yield { kind: 'words', lesson: l.id, ids: fresh.slice(i, i + 2) }
+      const bases = [...new Set(fresh.map(id => d.byId.get(id)!.of))]
+      for (const b of bases) yield { kind: 'words', lesson: l.id, ids: fresh.filter(id => d.byId.get(id)!.of === b) }
     }
+  }
+}
+
+/**
+ * A word lesson in steps: each word with its family (the forms taught with it), look-alikes (مَا what / مَا not) in
+ * the same step; a lone word with a small family is paired with the next one.
+ */
+function* wordSteps(d: Data, s: State, l: Lesson): Generator<Step> {
+  const ws = l.words.filter(id => d.byId.has(id))
+  const famOf = (id: number) => (l.fam?.[id] ?? []).filter(f => d.byId.has(f) && !introduced(d, s, f))
+  const todo = (id: number) => !introduced(d, s, id) || famOf(id).length > 0
+  const done = new Set<number>()
+  const alikeIn = (id: number) => (d.byId.get(id)!.alike ?? []).filter(a => ws.includes(a) && !done.has(a) && todo(a))
+  for (const id of ws) {
+    if (done.has(id) || !todo(id)) continue
+    const grp = [id, ...alikeIn(id)]
+    grp.forEach(x => done.add(x))
+    if (grp.length === 1) {
+      const nx = ws.find(x => !done.has(x) && todo(x) && !alikeIn(x).length)
+      if (nx && famOf(id).length + famOf(nx).length <= 2) { grp.push(nx); done.add(nx) }
+    }
+    const ids = grp.flatMap(x => [...(introduced(d, s, x) ? [] : [x]), ...famOf(x)])
+    if (ids.length) yield { kind: 'words', lesson: l.id, ids }
   }
 }
 
@@ -68,8 +94,10 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const due = dueIds(s).filter(id => d.byId.has(id))
   const mode = due.length > BACKLOG ? 'catch-up' : 'learn'
   let steps = nextSteps(d, s, newStepsFor(due.length))
-  // a prayer/dua or a grammar step is a big step: it comes on its own (with reviews), never next to new words
+  // a prayer/dua or a grammar step is a big step: it comes on its own (with reviews), never next to new words;
+  // a word step with its family is enough on its own too
   steps = steps[0]?.kind === 'words' ? steps.filter(x => x.kind === 'words') : steps.slice(0, 1)
+  if (steps[0]?.kind === 'words' && steps[0].ids.length >= 4) steps = steps.slice(0, 1)
   if (steps[0]?.kind === 'letters') return { items: await buildLesson(d, s, steps[0].lesson), lessons: [steps[0].lesson.id], fresh: [], mode }
 
   const blocks: Item[][] = [], lessons: string[] = [], fresh: Word[] = []
@@ -84,11 +112,7 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
       continue
     }
     const ws = st.ids.map(id => d.byId.get(id)!).filter(Boolean)
-    const near = d.lessonById.get(st.lesson)?.lesson.words.map(id => d.byId.get(id)!).filter(Boolean) ?? ws
-    const block: Item[] = []
-    ws.forEach(w => block.push({ t: 'word', word: w }))
-    for (const [i, w] of ws.entries()) block.push(await exercise(i ? 'easy' : 'meaning', w, near, d.poolFor(w)))
-    blocks.push(block); fresh.push(...ws)
+    blocks.push(await wordBlock(d, s, ws, st.lesson, lessons)); fresh.push(...ws)
   }
   const used = new Set([...fresh.map(w => d.canon(w.id)), ...blocks.flat().flatMap(itemWords).map(d.canon)])
   const graded = blocks.flat().filter(isGraded).length
@@ -115,6 +139,53 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const ayah = await ayahCard(d, s, [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!)].filter(Boolean))
   if (ayah) items.push(ayah)
   return { items: spread(items), lessons, fresh: fresh.map(w => w.id), mode }
+}
+
+/**
+ * New words with their families, taught together:
+ *  1. the grammar a word or form needs, if not met yet: its rule cards, right before it (and the rule counts as done
+ *     when the set is passed);
+ *  2. the word, then its forms (وَ "and" + ٱلْ "the" + يَوْم "day" on each form card);
+ *  3. look-alikes (مَا what / مَا not) or a word's different meanings side by side, with a "what does it mean in this
+ *     verse?" check;
+ *  4. a quick check on each: the word's meaning; for a form, its meaning among its family.
+ */
+async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lessons: string[]): Promise<Item[]> {
+  const near = d.lessonById.get(lessonId)?.lesson.words.map(id => d.byId.get(id)!).filter(Boolean) ?? ws
+  const block: Item[] = [], checks: Item[] = []
+  for (const w of ws) {
+    for (const c of w.cats ?? w.need ?? []) {
+      const g = grammarOfCat.get(c)
+      if (!g || s.lessons[g.id]?.crowns || lessons.includes(g.id)) continue
+      lessons.push(g.id)
+      block.push(...g.rules.map(r => ({ t: 'rule' as const, grammar: g.title, rule: r })))
+    }
+    block.push({ t: 'word', word: w })
+  }
+  // side by side: look-alikes among these words (or already known), and words with several meanings
+  const shown = new Set<number>()
+  for (const w of ws.filter(w => !w.of)) {
+    const mates = (w.alike ?? []).map(id => d.byId.get(id)!).filter(m => m && (ws.includes(m) || introduced(d, s, m.id)) && !shown.has(m.id))
+    if (mates.length && !shown.has(w.id)) {
+      const grp = [w, ...mates]; grp.forEach(m => shown.add(m.id))
+      const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: gloss(m), wid: m.id }))
+      block.push({ t: 'compare', title: 'Same letters, different words', sub: 'Look at the vowel marks, and at the verse around it.', rows })
+      const k = Math.floor(Math.random() * grp.length)
+      const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
+    }
+    if (w.senses?.length) {
+      const rows: CompareRow[] = w.senses.map(x => ({ ar: x.f, en: x.en, note: x.note, ref: x.ref }))
+      block.push({ t: 'compare', title: 'One word, different meanings', sub: 'The verse tells you which one is meant.', rows })
+      const chk = await senseCheck(w, rows, Math.floor(Math.random() * rows.length)); if (chk) checks.push(chk)
+    }
+  }
+  for (const [i, w] of ws.entries()) {
+    if (w.of) {
+      const family = [d.byId.get(w.of)!, ...(d.formsOf.get(w.of) ?? []).filter(f => ws.includes(f) || introduced(d, s, f.id))].filter(Boolean)
+      block.push(familyCheck(w, family, d.poolFor(w)))
+    } else block.push(await exercise(i ? 'easy' : 'meaning', w, near, d.poolFor(w)))
+  }
+  return [...block, ...checks]
 }
 
 /** Teaching blocks spaced out with reviews in between, then the second look at new words, then the rest. */

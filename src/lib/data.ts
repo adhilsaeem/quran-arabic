@@ -6,13 +6,27 @@ export interface Word {
   of?: number; cats?: string[]
   /** a feminine describing word paired with its masculine word (مُؤْمِنَة → مُؤْمِن); it is taught as a form of that word */
   femOf?: number
+  /** a form in pieces: وَ "and" + ٱلْ "the" + يَوْم "day" (see Part) */
+  parts?: Part[]
+  /** course words written with the same letters (مَا what / مَا not): taught side by side */
+  alike?: number[]
+  /** a word with clearly different meanings in different verses (ءَايَة a sign / a verse) */
+  senses?: Sense[]
 }
+/** [arabic, kind, english]; kind: and, the, prep, more (sa-, la-, a-, yā), word, end (attached pronoun), subj (verb ending) */
+export type Part = [string, string, string]
+/** one meaning of a word, with a verse that has it: `f` is the word as written there */
+export interface Sense { en: string; note?: string; ref: string; f: string }
 /** Another form of a word (public/data/forms.json, built by scripts/build-forms.mjs): أَيَّام "days" of يَوْم "day". */
-export interface Form { id: number; of: number; form: string; tr: string; en: string; cats: string[]; n: number; au: string; ex: string[] }
+export interface Form { id: number; of: number; parts?: Part[]; form: string; tr: string; en: string; cats: string[]; n: number; au: string; ex: string[] }
 /** form ids start here (Quran words < 100000, dua study words 100001…) */
 export const FORM_ID = 200000
 export interface Root { root: string; freq: number; words: number[] }
-export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters' | 'dua' | 'grammar' | 'forms'; title: string; words: number[]; review: number[]; items?: string[]; /** grammar step: the category it teaches */ g?: string }
+export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters' | 'dua' | 'grammar' | 'forms'; title: string; words: number[]; review: number[]; items?: string[]; /** grammar step: the category it teaches */ g?: string
+  /** word lesson: forms taught right after each word (word id → form ids) */
+  fam?: Record<string, number[]>
+  /** word lesson: the grammar rule (src/lib/grammar.ts id) it introduces, shown right before the first word or form that needs it */
+  intro?: string }
 export interface Unit { id: number; title: string; lessons: Lesson[] }
 /** [uthmani text, word id (-1 if unknown), English, transliteration] */
 export type VerseWord = [string, number, string, string?]
