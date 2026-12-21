@@ -385,6 +385,21 @@ console.log('look-alike groups:', nAlike, '· words with several meanings:', wor
 
 fs.writeFileSync('public/data/words.json', JSON.stringify(words))
 fs.writeFileSync('public/data/forms.json', JSON.stringify(forms))
+// ---- every verse word in pieces (tap a word in a verse): token[4] = parts, when it has more than one piece
+let nParts = 0
+for (let c = 1; c <= 114; c++) {
+  const file = `public/data/verses/${c}.json`, vs = JSON.parse(fs.readFileSync(file, 'utf8'))
+  for (const v of vs) v.w.forEach((t, i) => {
+    t.length = Math.min(t.length, 4)
+    const segs = morph.get(`${c}:${v.n}:${i + 1}`), w = byId.get(t[1])
+    if (!segs || !w || segs.length < 2) return
+    const ps = partsOf(segs, w)
+    // the app fills in "the" and the word's own gloss (smaller files)
+    if (ps.length > 1) { while (t.length < 4) t.push(''); t.push(ps.map(([ar, k, en]) => k === 'word' || k === 'the' ? [ar, k] : [ar, k, en])); nParts++ }
+  })
+  fs.writeFileSync(file, JSON.stringify(vs))
+}
+console.log('verse words in pieces:', nParts)
 console.log(`base forms changed for ${changed} words; ${noPlain} words never recited in their basic form (they need grammar first); ${forms.length} forms`)
 console.log('feminine words paired:', [...femsOf.values()].flat().length)
 console.log('forms per grammar:', JSON.stringify(catCount))

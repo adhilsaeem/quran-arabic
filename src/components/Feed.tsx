@@ -20,6 +20,7 @@ import TypeIt from './ex/TypeIt'
 import Confetti from './game/Confetti'
 import { toast } from './game/Toast'
 import { Icon } from './Icon'
+import { VerseText } from './WordSheet'
 import { CorrectAnswer, isListening, PRAISE } from './Session'
 
 /** One set of the feed, with what happened in it. */
@@ -208,7 +209,8 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
     <article className="card ayah-card">
       <div className="ayah-score"><b>{item.known}</b>/{all}</div>
       <p className="muted small">words of this ayah you know</p>
-      <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>
+      {item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
+        : <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>}
       <p className="verse-en">{item.en}</p>
       <p className="ref">Quran {item.ref}</p>
     </article>

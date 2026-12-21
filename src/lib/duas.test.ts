@@ -119,6 +119,11 @@ describe('word data', () => {
     const odd = words.slice(0, 1200).filter(w => w.pos === 'V' && !w.need && !/^(he|it|they|how) /.test(w.en))
     expect(odd.map(w => `${w.form} ${w.en}`)).toEqual([])
   })
+  it('has every verse word in pieces when it has more than one (ٱلْكِتَـٰبُ = the + book)', () => {
+    const v = json<{ n: number; w: [string, number, string, string, [string, string, string?][]?][] }[]>('verses/2.json').find(x => x.n === 2)!
+    expect(v.w[1][4]?.map(p => p[1])).toEqual(['the', 'word'])
+    expect(v.w[0][4]).toBeUndefined()
+  })
   it('has dictionary meanings for most course words, and pairs feminine words like كَبِيرَة', () => {
     expect(words.slice(0, 1200).filter(w => w.dict?.length).length).toBeGreaterThan(800)
     const big = words.find(w => w.lemma === 'كَبِير')!

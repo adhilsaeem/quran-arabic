@@ -9,6 +9,8 @@ import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: string }
 export interface VerseGap { words: string[]; blank: number; t: string; ref: string
+  /** the verse's words with ids and pieces, so they can be tapped once answered */
+  toks?: VerseWord[]
   /** where the missing word's meaning is in the translation `t` (start, end), shown highlighted as a hint */
   hl?: [number, number] }
 
@@ -56,7 +58,7 @@ export type Item =
   | { t: 'dua'; dua: Dua; lines: number[] }
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
   /** a verse where the learner already knows some words (shown, not graded) */
-  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number }
+  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number; toks?: VerseWord[] }
 
 export interface CompareRow { ar: string; tr?: string; en: string; note?: string; ref?: string; wid?: number
   /** a few words of a verse around it: [before, the word, after] */
@@ -145,7 +147,7 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
       const blank = v.w.findIndex(x => isToken(word, x) && (!!word.of || bare(x[0]) === bare(word.form)))
       if (blank < 0) continue
       const hl = hintSpan(v, blank, word.of ?? word.id)
-      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) })
+      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), toks: v.w, blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) })
     } catch { return null }
   }
   return null
@@ -185,7 +187,7 @@ export async function senseCheck(word: Word, rows: CompareRow[], target: number)
       const i = at >= 0 ? at : v.w.findIndex(x => x[1] === (word.of ?? word.id))
       if (i < 0) continue
       const hl = hintSpan(v, i, v.w[i][1])
-      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), blank: i, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) },
+      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), toks: v.w, blank: i, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) },
         options: shuffle(rows.map((r, k) => ({ id: String(k), text: r.en }))), answer: String(target) }
     } catch { return null }
   }

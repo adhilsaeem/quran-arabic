@@ -141,3 +141,5 @@ export async function playSequence(items: { key: string; url: string }[], onStep
   }
 }
 export const clipUrl = (path: string) => CDN + path
+/** any word clip by its full url (a word at a verse position) */
+export const playClip = (url: string) => playUrl(url, `c:${url}`)

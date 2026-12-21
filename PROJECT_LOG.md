@@ -15,7 +15,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | "Complete the verse" and "What does the highlighted word mean here?" highlight the missing word's meaning in the translation until every other word of the verse is known. Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
-| Feed screens | Home, word, rule, form, question and set-complete cards fit iPhone 13 and iPhone SE in both themes (Playwright). Top bar: close, a thin progress line, headphones. The verdict is a floating rounded sheet (Continue / Got it). Set complete: khatam medallion, مَا شَاءَ ٱللَّٰه, 2×2 stats, new-word chips, level card |
+| Feed screens | Tap any verse word for its meaning, pieces and base word. Home, word, rule, form, question and set-complete cards fit iPhone 13 and iPhone SE in both themes (Playwright). Top bar: close, a thin progress line, headphones. The verdict is a floating rounded sheet (Continue / Got it). Set complete: khatam medallion, مَا شَاءَ ٱللَّٰه, 2×2 stats, new-word chips, level card |
 | Look | Design D: iOS-style grey ground with white rounded cards, system font, tint green #0B7A5F and gold #B08A3E (dark: black, #1C1C1E cards, mint and gold). A calm Islamic touch: a girih (eight-point star) band on Home and Set complete, a pointed arch with a gold hairline behind a new word, star (khatam) medallions for the level, awards and Set complete, a gold star above questions, a star-and-hairline divider. Rings only on Home. Arabic in Scheherazade New (vowel marks sit on their letters; Amiri set them in a high row). Light by default; dark from the header switch or Profile, saved in `settings.theme` and applied before first paint by a script in `index.html` (`src/lib/theme.ts`). Fraunces removed |
 | Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
 | Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
@@ -24,9 +24,14 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 48 vitest tests ("Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 49 vitest tests (verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-21 · `HASH` Tap a word in a verse
+- Any word of a verse can be tapped: on word-card verses, the ayah card, and in verse checks once answered. A sheet shows the word as written, its transliteration and meaning in this verse, a play button for that very clip, **How it's built** (و "and" + ٱلْ "the" + word + ـهُ "his"…) and the word it comes from (meaning, type, root, times in the Quran, Learned / New).
+- Data: `build-forms.mjs` writes each verse word's pieces as a 5th element of the token in `public/data/verses/*.json` (41,598 words in more than one piece; the app fills in "the" and the word's own gloss). Verse files +25% gzipped.
+- New `src/components/WordSheet.tsx` (`VerseText`, `WordSheet`); `playClip()` in audio.ts.
 
 ### 2026-12-21 · `d09dd72` "Can't listen now? Skip" on listening questions
 - For learners in a public place: a listening question ("Tap the word you hear", and "hear a letter" in the letters course) has a **Can't listen now? Skip** button. Skipping doesn't count as wrong; the set's other listening questions (and their retries) drop out. Audio stays on, and the next set has listening again. The lesson player (Run page) does the same for the rest of that lesson.
@@ -212,7 +217,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Skip a listening question ("Can't listen now?"), with no more listening in that set
 - [ ] Flag / report a word while learning (wrong meaning, audio, form), once there is a server to send reports to
 - [x] Feminine forms: grammar step g-fem, مُؤْمِنَة as a form of مُؤْمِن, "she did" verb forms
-- [ ] Tap any word in a verse to see its pieces and grammar labels (like marhaba!), using the same `parts`
+- [x] Tap any word in a verse to see its pieces and grammar labels (like marhaba!), using the same `parts`
 - [ ] Classical grammar terms on each rule (ٱلْجَمْع, ٱلْمُثَنَّى…, from the tradition Sībawayh began); planned, put off for now
 - [x] Example verses on the look-alike compare card (one per word)
 - [x] Highlight the word's meaning in the translation in "Complete the verse" and the meaning-in-a-verse check while the verse has unknown words

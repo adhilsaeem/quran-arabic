@@ -234,7 +234,7 @@ async function ayahCard(d: Data, s: State, ws: Word[]): Promise<Item | null> {
     }
   }
   if (!best?.v) return null
-  return { t: 'ayah', ref: best.ref, en: best.v.t, known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })) }
+  return { t: 'ayah', ref: best.ref, en: best.v.t, known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })), toks: best.v.w }
 }
 
 // ---- levels: by words learned, so a level means "this much Arabic"

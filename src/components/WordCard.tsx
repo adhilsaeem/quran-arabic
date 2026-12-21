@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { dictMeanings, gloss, isToken, loadVerse, ofWord, posLabel, translit, type Verse, type Word } from '../lib/data'
 import { Ar, Illustration, Speak } from './bits'
+import { VerseText } from './WordSheet'
 import { Icon } from './Icon'
 import { useData } from '../lib/DataContext'
 import { useStore } from '../lib/store'
@@ -23,7 +24,7 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
   if (!state.v) return state.err ? <div className="example muted small">Couldn't load the verse. Check your connection.</div> : null
   return (
     <figure className="example">
-      <div className="ar verse" dir="rtl" lang="ar">{state.v.w.map((w, i) => <span key={i} className={(word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''}>{w[0]} </span>)}</div>
+      <VerseText words={state.v.w} refKey={refKey} cls={w => (word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''} />
       <figcaption>
         <div className="verse-en">{state.v.t}</div>
         <div className="ref">Quran {refKey}</div>

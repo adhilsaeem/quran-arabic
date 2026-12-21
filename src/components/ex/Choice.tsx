@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Item } from '../../lib/exercises'
 import { Ar, Illustration, SayIt, Speak } from '../bits'
 import { Icon } from '../Icon'
+import { VerseText } from '../WordSheet'
 
 type ChoiceItem = Extract<Item, { t: 'choice' }>
 
@@ -42,11 +43,14 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
         </div>}
         {item.text && <div className={item.kind === 'reverse' || item.kind === 'grammar' ? 'meaning big-meaning' : 'hint'}>{item.kind === 'reverse' || item.kind === 'grammar' ? `“${item.text}”` : item.text}</div>}
         {item.verse && <figure className="example gap">
-          <div className="ar verse" dir="rtl" lang="ar">{item.verse.words.map((x, i) => i === item.verse!.blank && item.kind === 'sense'
+          {picked !== null && item.verse.toks
+            // answered: every word can be tapped for its meaning and pieces
+            ? <VerseText words={item.verse.toks} refKey={item.verse.ref.replace(/^Quran /, '')} cls={(_, i) => i === item.verse!.blank ? (item.kind === 'sense' ? 'hl' : 'blank filled') : ''} />
+            : <div className="ar verse" dir="rtl" lang="ar">{item.verse.words.map((x, i) => i === item.verse!.blank && item.kind === 'sense'
             ? <span key={i} className="hl">{x} </span>
             : i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
-            : <span key={i}>{x} </span>)}</div>
+            : <span key={i}>{x} </span>)}</div>}
           <figcaption><div className="verse-en">{item.verse.hl ? <>{item.verse.t.slice(0, item.verse.hl[0])}<mark className="gap-hl">{item.verse.t.slice(...item.verse.hl)}</mark>{item.verse.t.slice(item.verse.hl[1])}</> : item.verse.t}</div><div className="ref">{item.verse.ref}</div></figcaption>
         </figure>}
       </div>

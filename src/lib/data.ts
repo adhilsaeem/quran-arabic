@@ -31,7 +31,10 @@ export interface Lesson { id: string; kind: 'lesson' | 'checkpoint' | 'letters' 
   intro?: string }
 export interface Unit { id: number; title: string; lessons: Lesson[] }
 /** [uthmani text, word id (-1 if unknown), English, transliteration] */
-export type VerseWord = [string, number, string, string?]
+/** a verse word: [as written, word id, gloss here, transliteration, its pieces when more than one] */
+export type VerseWord = [string, number, string, string?, VersePart[]?]
+/** [arabic, kind, english]; the app fills in "the" and the word's own gloss */
+export type VersePart = [string, string, string?]
 export interface Verse { n: number; w: VerseWord[]; t: string }
 
 const cache: Record<string, Promise<unknown>> = {}

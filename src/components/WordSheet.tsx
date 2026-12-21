@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { gloss, posLabel, translit, type VerseWord } from '../lib/data'
+import { clipUrl, playClip } from '../lib/audio'
+import { useData } from '../lib/DataContext'
+import { KNOWN_BOX } from '../lib/game'
+import { useStore } from '../lib/store'
+import { Ar, Speak } from './bits'
+import { Icon } from './Icon'
+
+const pad = (n: number) => String(n).padStart(3, '0')
+
+/**
+ * A verse whose words can be tapped (when `tap`): each opens the word sheet. `cls` gives a word its class (highlight,
+ * known…). Words with no entry (id ≤ 0) are plain text.
+ */
+export function VerseText({ words, refKey, tap = true, cls, render }: {
+  words: VerseWord[]; refKey: string; tap?: boolean; cls?: (w: VerseWord, i: number) => string
+  /** custom content for a word (a blank in a check) */
+  render?: (w: VerseWord, i: number) => React.ReactNode | undefined
+}) {
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <>
+      <div className="ar verse" dir="rtl" lang="ar">{words.map((w, i) => {
+        const custom = render?.(w, i)
+        if (custom !== undefined) return custom
+        const c = cls?.(w, i) ?? ''
+        return tap && w[1] > 0
+          ? <span key={i}><button type="button" className={'vw ' + c} onClick={e => { e.stopPropagation(); setOpen(i) }} aria-label={`${w[2] || 'word'}: details`}>{w[0]}</button> </span>
+          : <span key={i} className={c}>{w[0]} </span>
+      })}</div>
+      {open !== null && <WordSheet w={words[open]} refKey={refKey} pos={open + 1} onClose={() => setOpen(null)} />}
+    </>
+  )
+}
+
+/** One word of a verse: what it means here, its pieces (and + the + word + his) and the word it comes from. */
+export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: string; pos: number; onClose: () => void }) {
+  const d = useData()
+  const s = useStore()
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  const base = d.byId.get(w[1])
+  const [c, v] = refKey.split(':').map(Number)
+  const known = (s.cards[w[1]]?.box ?? 0) >= KNOWN_BOX
+  const parts = w[4]
+  const here = w[2]?.replace(/\s+/g, ' ').trim()
+  return createPortal(
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet word-sheet" role="dialog" aria-modal="true" aria-label="Word in this verse" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head">
+          <Ar className="med">{w[0]}</Ar>
+          <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}<b>{here}</b></span>
+          {c > 0 && v > 0 && <button type="button" className="speak" aria-label="Listen to this word" onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>}
+          <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus><Icon name="close" /></button>
+        </div>
+        {parts && parts.length > 1 && <div className="parts ws-parts">
+          <span className="caption-sm">How it's built</span>
+          <div className="parts-row" dir="rtl">
+            {parts.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
+              <Ar>{ar}</Ar><small>{k === 'the' ? 'the' : k === 'word' ? (base ? gloss(base) : '') : en}</small>
+            </span>)}
+          </div>
+        </div>}
+        {base && <div className="ws-base">
+          <span className="caption-sm">From the word</span>
+          <div className="ws-row">
+            <Ar className="med">{base.form}</Ar>
+            <span className="sl-en"><b>{gloss(base)}</b><span className="small muted">{translit(base)} · {posLabel(base)}{base.root ? ` · root ${base.root.split('').join(' ')}` : ''} · {base.freq.toLocaleString()}× in the Quran</span></span>
+            <span className={'ws-badge' + (known ? ' on' : '')}>{known ? 'Learned' : 'New'}</span>
+            <Speak word={base} />
+          </div>
+        </div>}
+      </div>
+    </div>,
+    document.body,
+  )
+}

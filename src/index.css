@@ -724,3 +724,17 @@ input.switch:disabled { opacity:.45 }
 /* a listening question: "Can't listen now? Skip" leaves out this set's listening questions */
 .skip-listen { display:inline-flex; align-items:center; gap:6px; margin-top:12px; min-height:40px; padding:0 14px; border:0; border-radius:20px; background:var(--fill); color:var(--sec); font:inherit; font-size:14px; cursor:pointer }
 .skip-listen b { color:var(--tint); font-weight:600 } .skip-listen .icon { color:var(--sec) }
+
+/* tap a word in a verse */
+.vw { background:none; border:0; padding:0 1px; margin:0; font:inherit; color:inherit; line-height:inherit; cursor:pointer; border-radius:6px; -webkit-tap-highlight-color:transparent }
+.vw:hover, .vw:focus-visible { background:var(--fill); outline:none }
+.vw.hl { background:var(--gold-soft) } .vw.blank.filled { color:var(--tint) }
+.word-sheet { display:flex; flex-direction:column; gap:12px; padding-bottom:calc(20px + env(safe-area-inset-bottom)) }
+.word-sheet .sheet-head .ar { font-size:34px; line-height:1.7 }
+.ws-head { flex:1; display:flex; flex-direction:column; min-width:0 } .ws-head i { font-size:14px; color:var(--sec) } .ws-head b { font-size:18px }
+.ws-parts { background:var(--bg) }
+.ws-base { display:flex; flex-direction:column; gap:4px }
+.ws-row { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:12px; background:var(--bg); border-radius:16px; padding:6px 12px }
+.ws-row .ar { font-size:28px; line-height:1.6 }
+.ws-badge { font-size:12px; font-weight:600; padding:3px 8px; border-radius:10px; background:var(--fill); color:var(--sec) } .ws-badge.on { background:var(--tint-soft); color:var(--tint) }
+.ws-row .sl-en { display:flex; flex-direction:column; min-width:0 } .ws-row .sl-en b { font-size:17px }
