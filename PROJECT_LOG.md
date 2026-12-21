@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` Open dictionary (Wiktionary), Scheherazade font, aligned lists, more meanings
+### 2026-12-21 · `34a73f5` Open dictionary (Wiktionary), Scheherazade font, aligned lists, more meanings
 - **Dictionary:** Oxford's API is paid and closed, so the open one is Wiktionary (CC BY-SA 4.0) through the kaikki.org extract. `scripts/dict-filter.mjs` keeps the 11,003 entries that match course words; `scripts/build-dict.mjs` picks each word's entry and senses by how well they fit quran.com's per-verse glosses (قَوْم → "people", not the verbal noun "rising"; ثُمَّ → "then"), and writes `scripts/dict.json` (2,480 words, 973 of the first 1,198). Credited on the Credits page.
 - **Inconsistencies fixed with it:** every basic verb now reads "he did" (عَمِلَ "does" → "he did", ءَاتَى "gives" → "he gave", "has taken" → "he took"; a small checked table for the rest); feminine words the corpus didn't tag are paired from the dictionary when glossed alike (كَبِيرَة → كَبِير; حَسَنَة, سَيِّئَة kept apart); 7 more several-meaning words found by the dictionary (جَنَّة, يَمِين, أَخَذَ, بَعَثَ, لِسان, جِنَّة, ذَكَرَ; 25 in all). Word cards show a quiet "Dictionary" line with up to 3 meanings.
 - **Alignment:** Arabic font Amiri → Scheherazade New (Amiri set vowel marks in a high row above the letters); Words list has a fixed Arabic column so meanings line up, and a word's forms line up under it; Profile's Daily goal no longer truncates; pronouns show "pronoun" (not "noun"); Allah reads "allāhi", "wallāhu" (not "al-lahi").
