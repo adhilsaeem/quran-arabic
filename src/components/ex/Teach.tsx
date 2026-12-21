@@ -21,7 +21,9 @@ export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
       <Ornament />
       <ul className="compare-rows">{item.rows.map((r, i) => <li key={i}>
         <Ar className="med">{r.ar}</Ar>
-        <span className="cr-en"><b>{r.en}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note}</small>}{r.ref && <small className="ref">Quran {r.ref}</small>}</span>
+        <span className="cr-en"><b>{r.en}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note}</small>}</span>
+        {r.ctx ? <p className="cr-ctx"><span className="ar" dir="rtl" lang="ar">{r.ctx[0]} <mark>{r.ctx[1]}</mark> {r.ctx[2]}</span><small className="ref">Quran {r.ref ?? r.at}</small></p>
+          : r.ref && <small className="ref cr-ref">Quran {r.ref}</small>}
       </li>)}</ul>
     </article>
   )

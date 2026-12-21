@@ -2,7 +2,7 @@
 const VERSION = '__BUILD__' // replaced with a build id by vite.config.ts
 // recitation clips are cached by the app itself (Cache API 'recitation-v1'), which survives updates
 const STATIC = `static-${VERSION}`, KEEP = ['recitation-v1']
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'data/words.json', 'data/roots.json', 'data/curriculum.json', 'data/duas.json', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2', 'data/forms.json']
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'data/words.json', 'data/roots.json', 'data/curriculum.json', 'data/duas.json', 'fonts/scheherazade-400.woff2', 'fonts/scheherazade-700.woff2', 'data/forms.json']
 // Precache the shell plus the hashed JS/CSS that index.html references (so the very first visit also works offline).
 const precache = async () => {
   const c = await caches.open(STATIC)

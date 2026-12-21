@@ -1,5 +1,5 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, isToken, loadVerse, translit, type Dua, type Lesson, type Word } from './data'
+import { bare, gloss, isToken, loadVerse, translit, type Dua, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, type State } from './game'
@@ -27,7 +27,22 @@ export type Item =
   /** a verse where the learner already knows some words (shown, not graded) */
   | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number }
 
-export interface CompareRow { ar: string; tr?: string; en: string; note?: string; ref?: string; wid?: number }
+export interface CompareRow { ar: string; tr?: string; en: string; note?: string; ref?: string; wid?: number
+  /** a few words of a verse around it: [before, the word, after] */
+  ctx?: [string, string, string]
+  /** the verse of `ctx`, when it isn't `ref` (`ref` is the verse the check uses) */
+  at?: string }
+
+/** the word in a few words of its verse (two either side), for a compare row */
+export async function verseBit(ref: string, find: (tok: VerseWord) => boolean): Promise<[string, string, string] | undefined> {
+  try {
+    const v = await loadVerse(ref)
+    const i = v ? v.w.findIndex(find) : -1
+    if (!v || i < 0) return undefined
+    const ws = v.w.map(x => x[0])
+    return [(i > 2 ? '… ' : '') + ws.slice(Math.max(0, i - 2), i).join(' '), ws[i], ws.slice(i + 1, i + 3).join(' ') + (i + 3 < ws.length ? ' …' : '')]
+  } catch { return undefined }
+}
 
 /** a review of an earlier word, mixed into the lesson by spaced repetition */
 export const isReview = (i: Item) => (i.t === 'choice' || i.t === 'build' || i.t === 'type') && !!i.rv
@@ -120,7 +135,7 @@ export async function senseCheck(word: Word, rows: CompareRow[], target: number)
   for (const ref of refs.slice(0, 3)) {
     try {
       const v = await loadVerse(ref)
-      if (!v || v.w.length > 16) continue
+      if (!v || v.w.length > 11 || v.t.length > 120) continue // short enough to fit a small phone
       const at = row.wid && !row.ref ? v.w.findIndex(x => x[1] === row.wid) : v.w.findIndex(x => x[1] === (word.of ?? word.id) && bare(x[0]) === bare(row.ar))
       const i = at >= 0 ? at : v.w.findIndex(x => x[1] === (word.of ?? word.id))
       if (i < 0) continue

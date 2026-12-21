@@ -79,7 +79,7 @@ export const PICTURES = {
   'تُراب': 'dust', 'طِين': 'clay', 'حِجارَة': 'stone', 'حَجَر': 'stone', 'حَدِيد': 'iron', 'ذَهَب': 'gold', 'فِضَّة': 'silver', 'لُؤْلُؤ': 'pearl',
   'جَنَّة': 'garden', 'شَجَرَة': 'tree', 'شَجَر': 'tree', 'نَخْل': 'palm', 'نَخِيل': 'palm', 'ثَمَرَة': 'fruit', 'فاكِهَة': 'fruit', 'عِنَب': 'grapes',
   'زَرْع': 'wheat', 'حَرْث': 'wheat', 'حَبّ': 'wheat', 'حَبَّة': 'wheat', 'نَبات': 'sprout', 'وَرَق': 'leaf', 'وَرَقَة': 'leaf',
-  'عَيْن': ['spring', /spring/i],
+  'عَيْن': ['eye', /eye/i], // its main meaning; "a spring" is its second sense
   // animals
   'طَيْر': 'bird', 'طائِر': 'bird', 'دابَّة': 'paw', 'نَعَم': 'cow', 'أَنْعام': 'cow', 'بَقَرَة': 'cow', 'بَقَر': 'cow', 'عِجْل': 'calf', 'ناقَة': 'camel', 'إِبِل': 'camel',
   'خَيْل': 'horse', 'حِمار': 'donkey', 'حُوت': 'fish', 'كَلْب': 'dog', 'حَيَّة': 'snake', 'ثُعْبان': 'snake',

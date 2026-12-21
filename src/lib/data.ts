@@ -12,6 +12,8 @@ export interface Word {
   alike?: number[]
   /** a word with clearly different meanings in different verses (ءَايَة a sign / a verse) */
   senses?: Sense[]
+  /** short dictionary meanings (Wiktionary, CC BY-SA 4.0, via kaikki.org): the word's wider sense beyond this gloss */
+  dict?: string[]
 }
 /** [arabic, kind, english]; kind: and, the, prep, more (sa-, la-, a-, yā), word, end (attached pronoun), subj (verb ending) */
 export type Part = [string, string, string]
@@ -52,7 +54,9 @@ export async function loadVerse(ref: string) {
 }
 
 export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'particle', PN: 'name' }
-export const posLabel = (w: Word) => POS_LABEL[w.pos] ?? w.pos
+export const posLabel = (w: Word) => /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative' : POS_LABEL[w.pos] ?? w.pos
+/** dictionary meanings worth showing next to a gloss: not the gloss itself */
+export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== gloss(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
 export const clean = (s: string) => s.replace(/[()]/g, '').replace(/\s+/g, ' ').trim()
 
 /** A tidy English meaning: drops bracketed helper words ("(the) Lord" → "Lord") and sentence capitals ("Verily" → "verily"). */
@@ -61,8 +65,10 @@ export function gloss(w: Pick<Word, 'en' | 'pos'>) {
   if (!s) s = clean(w.en)
   return w.pos === 'PN' || /^(Allah|Lord|I)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)
 }
-/** Transliteration as shown: the corpus drops the a- of al- ("l-laha"), put it back. */
-export const translit = (w: Pick<Word, 'tr'>) => w.tr.replace(/^l-/, 'al-')
+/** Transliteration as shown: the corpus drops the a- of al- ("l-kitābi"), put it back; the name Allah reads as one
+ *  word ("l-lahi" → "allāhi", "wal-lahu" → "wallāhu"). */
+export const translit = (w: Pick<Word, 'tr'>) =>
+  w.tr.replace(/(^|[a-zāīū])l-lah/, (_, p: string) => (p ? p + 'llāh' : 'allāh')).replace(/^l-/, 'al-')
 
 /** Arabic without vowel marks, with alef variants folded, for search and comparison. */
 export const bare = (s: string) => s.normalize('NFD').replace(/[ً-ٰٟۖ-ۭـ]/g, '').replace(/[آأإٱ]/g, 'ا').replace(/ى/g, 'ي')

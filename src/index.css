@@ -1,5 +1,5 @@
-@font-face { font-family:Amiri; font-weight:400; font-display:swap; src:url(/fonts/amiri-400.woff2) format('woff2'); unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E }
-@font-face { font-family:Amiri; font-weight:700; font-display:swap; src:url(/fonts/amiri-700.woff2) format('woff2'); unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E }
+@font-face { font-family:Scheherazade; font-weight:400; font-display:swap; src:url(/fonts/scheherazade-400.woff2) format('woff2'); unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E }
+@font-face { font-family:Scheherazade; font-weight:700; font-display:swap; src:url(/fonts/scheherazade-700.woff2) format('woff2'); unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E }
 
 
 /* ---------- tokens: design D ("Summary" + a calm Islamic touch), light by default; <html data-theme="dark"> from the header button ---------- */
@@ -38,7 +38,7 @@
 * { box-sizing:border-box }
 html { overscroll-behavior-y:none; -webkit-text-size-adjust:100% }
 body { margin:0; min-height:100dvh; background:var(--bg); color:var(--ink); font:17px/1.45 -apple-system,'SF Pro Text',system-ui,'Segoe UI',Roboto,sans-serif; letter-spacing:-.01em; -webkit-tap-highlight-color:transparent; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility }
-.ar { font-family:Amiri,'Noto Naskh Arabic','Geeza Pro',serif; line-height:1.95 }
+.ar { font-family:Scheherazade,'Noto Naskh Arabic','Geeza Pro',serif; line-height:1.95 }
 h1 { margin:.1em 0 .4em; font:700 34px/1.2 var(--serif); letter-spacing:-.02em } h2 { font:600 20px/1.25 var(--serif); margin:28px 0 10px; letter-spacing:-.01em }
 a { color:var(--brand) }
 :focus-visible { outline:2px solid var(--gold-bright); outline-offset:3px; border-radius:8px }
@@ -551,13 +551,15 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .word-card { display:flex; flex-direction:column; gap:12px; text-align:center; align-items:stretch; background:none; border:0; padding:0; box-shadow:none }
 .word-hero { position:relative; min-height:300px; display:flex }
 .hero-in { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:48px 22px 22px }
-.hero-in .illus { margin:4px auto 0 } .hero-ar { font-size:var(--ar-big); line-height:1.45 }
+.hero-in .illus { margin:4px auto 0 } .hero-ar { font-size:var(--ar-big); line-height:1.55; margin-top:-4px }
 .hero-in .translit { margin-top:-6px } .hero-in .meaning { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2; margin:0 0 10px }
 .hero-in .speak.big { width:auto; height:40px; border-radius:20px; padding:0 18px; font-size:18px }
 .info-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
 .info-tile { background:var(--card); border-radius:16px; padding:10px 12px; text-align:left; border:0; font:inherit; color:var(--ink); min-width:0 }
 .info-tile span { display:block; font-size:13px; color:var(--sec) } .info-tile b { display:block; font-size:17px; font-weight:600; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .info-tile b .ar { font-size:20px; line-height:1.2 } .info-tile.root { cursor:pointer } .info-tile.root .ar { font-size:20px; font-weight:700; line-height:1.3; color:var(--tint) }
+.dict-line { margin:-4px 0; text-align:center; font-size:14px; color:var(--sec); line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .dict-line .caption-sm { margin-right:8px }
+@media (max-height:600px) { .dict-line { display:none } }
 .forms-line { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center }
 .form-chip { display:inline-flex; align-items:center; gap:6px; background:var(--card); border-radius:14px; padding:2px 12px; font-size:15px }
 .form-chip .ar { font-size:22px; line-height:1.5 }
@@ -566,8 +568,8 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .word-card .verse { font-size:26px; line-height:1.8 } .word-card .verse-en { font-size:15px; color:var(--sec) }
 .word-card.compact .word-hero { min-height:0 } .word-card.compact .hero-in { padding-top:36px }
 @media (max-height:700px) {
-  .word-hero { min-height:0 } .hero-in { padding:40px 18px 16px } .hero-ar { font-size:56px } .hero-in .meaning { font-size:28px; margin-bottom:6px }
-  .info-tile { padding:8px 10px } .word-card { gap:8px } .word-card .verse { font-size:22px }
+  .word-hero { min-height:0 } .hero-in { padding:32px 18px 12px } .hero-ar { font-size:56px } .hero-in .meaning { font-size:28px; margin-bottom:6px }
+  .info-tile { padding:8px 10px } .word-card { gap:8px } .word-card .verse { font-size:22px } .verse-box .example { padding-bottom:12px }
 }
 
 /* a grammar step */
@@ -617,7 +619,7 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .g-row { display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 16px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; position:relative; width:100% }
 .g-row + .g-row::before, .group > .g-row ~ .g-row::before { content:''; position:absolute; top:0; left:58px; right:0; border-top:.5px solid var(--sep) }
 .g-label { flex:1; min-width:0 } .g-row.danger .g-label { color:var(--bad) }
-.g-row select { font:inherit; font-size:15px; color:var(--sec); background:none; border:0; text-align:right; max-width:52%; cursor:pointer }
+.g-row select { font:inherit; font-size:15px; color:var(--sec); background:none; border:0; text-align:right; flex:none; max-width:none; cursor:pointer }
 .chev { color:var(--sep); width:16px; height:16px; flex:none }
 .sq { width:30px; height:30px; border-radius:7px; color:#fff; display:grid; place-items:center; flex:none; font-size:18px }
 .g-foot { margin:8px 16px 16px }
@@ -642,11 +644,15 @@ input.switch:disabled { opacity:.45 }
 .word-list.group { gap:0 }
 .word-row { display:block; padding:0; border:0; border-radius:0; background:none; box-shadow:none; position:relative }
 .word-row + .word-row::before { content:''; position:absolute; top:0; left:16px; right:0; border-top:.5px solid var(--sep) }
-.wr-main { display:grid; grid-template-columns:44px 110px 1fr auto; align-items:center; gap:12px; padding:8px 12px 8px 16px }
-@media (max-width:560px) { .wr-main { grid-template-columns:auto 1fr auto } .wr-main .illus { display:none } .wr-side .tag, .wr-side .strength { display:none } }
+.wr-main { display:grid; grid-template-columns:44px 110px minmax(0,1fr) auto; align-items:center; gap:12px; padding:8px 12px 8px 16px }
+.wr-ar { text-align:right; min-width:0 } .wr-en { min-width:0 } .wr-en b { display:block; overflow-wrap:anywhere }
+@media (max-width:560px) { .wr-main { grid-template-columns:84px minmax(0,1fr) auto; gap:10px } .wr-main .illus { display:none } .wr-side .tag, .wr-side .strength { display:none } }
 .wr-side .more .icon { transition:transform .2s } .word-row.open .more .icon { transform:rotate(90deg) }
-.wr-forms { list-style:none; margin:0; padding:0 16px 10px 32px; display:flex; flex-direction:column; gap:2px }
-.wr-forms li { display:flex; align-items:center; gap:12px } .wr-forms li > span { flex:1 }
+/* a word's forms line up under its columns: Arabic | meaning and transliteration | play */
+.wr-forms { list-style:none; margin:0; padding:0 12px 10px 72px; display:flex; flex-direction:column; gap:2px }
+.wr-forms li { display:grid; grid-template-columns:110px minmax(0,1fr) auto; align-items:center; gap:12px }
+.wr-forms li > .ar { text-align:right } .wr-forms li > span { display:flex; flex-direction:column; min-width:0; line-height:1.3 }
+@media (max-width:560px) { .wr-forms { padding-left:16px } .wr-forms li { grid-template-columns:84px minmax(0,1fr) auto; gap:10px } }
 .rootword.card { padding:0 0 12px; overflow:hidden } .rootword .rw-head { list-style:none; margin:0; padding:0 } .rootword .example { padding:0 16px }
 .strength i { background:var(--fill) } .strength i.on { background:var(--tint) }
 .letter-tile { background:var(--card); border:0; box-shadow:none; border-radius:18px }
@@ -665,7 +671,6 @@ input.switch:disabled { opacity:.45 }
   .play-dock { padding-top:6px; padding-bottom:calc(10px + env(safe-area-inset-bottom)) } .play-btn-big { min-height:48px }
 }
 .home > :not(.girih):not(.play-dock), .set-end > :not(.girih):not(.confetti) { position:relative }
-.g-row select { max-width:45% }
 @media (max-width:360px) { .segmented button { font-size:12px } }
 @media (max-height:600px) {
   .hero-in { padding:30px 16px 12px } .hero-in .illus { display:none } .hero-ar { font-size:50px }
@@ -705,5 +710,10 @@ input.switch:disabled { opacity:.45 }
 .compare-rows .med { font-size:30px; line-height:1.6; min-width:2.6em; text-align:center; color:var(--tint) }
 .cr-en { display:flex; flex-direction:column; gap:1px; min-width:0 }
 .cr-en b { font-size:17px } .cr-en i { font-size:14px; color:var(--sec) } .cr-en small { font-size:13px; color:var(--sec); line-height:1.3 }
-.cr-en .ref { color:var(--gold-text) }
+.cr-en .ref, .cr-ref { color:var(--gold-text) } .cr-ref { font-size:13px; margin-left:auto }
+.compare-rows li { flex-wrap:wrap; row-gap:0 }
+.cr-ctx { flex-basis:100%; margin:-4px 0 4px; display:flex; align-items:baseline; justify-content:space-between; gap:10px; min-width:0 }
+.cr-ctx .ar { font-size:19px; line-height:1.7; color:var(--sec); min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; direction:rtl }
+.cr-ctx mark { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px }
+.cr-ctx .ref { flex:none; font-size:12px; color:var(--gold-text) }
 @media (max-height:600px) { .part .ar { font-size:22px } .compare-rows .med { font-size:26px } .compare-rows li { padding:4px 12px } }

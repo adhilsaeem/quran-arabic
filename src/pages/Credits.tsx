@@ -9,9 +9,10 @@ export default function Credits() {
         <li><strong>Word-by-word meanings, transliteration and pronunciation clips</strong>, and the Uthmani text: <a href="https://quran.com">Quran.com</a> (API v4).</li>
         <li><strong>Recitation</strong>: Mishary Rashid Alafasy, word-by-word clips and full verses, via the Quran.com audio CDN.</li>
         <li><strong>Prayers, dhikr and duas</strong>: the commonly used wordings as reported in the hadith collections named on each dua (Bukhari, Muslim, Abu Dawud, Tirmidhi and others). The translations are this project's own short renderings.</li>
+        <li><strong>Dictionary meanings</strong> (the “Dictionary” line on word cards, some verb meanings and feminine pairs): <a href="https://en.wiktionary.org">Wiktionary</a>, via the <a href="https://kaikki.org">kaikki.org</a> extract, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; shortened for study.</li>
         <li><strong>Verse translation</strong>: Saheeh International, as served by Quran.com.</li>
         <li><strong>Illustrations</strong>: original flat SVG drawings made for this project, plus system emoji.</li>
-        <li><strong>Fonts</strong>: Amiri for Arabic (SIL Open Font License); the system font for everything else.</li>
+        <li><strong>Fonts</strong>: Scheherazade New by SIL Global for Arabic (SIL Open Font License), chosen because it sets every vowel mark right on its letter; the system font for everything else.</li>
       </ul>
       <h2>Please note</h2>
       <p>Meanings are word-level glosses for study. They are not a substitute for a translation of the Quran or for a qualified teacher. Spotted a mistake? Please report it so it can be fixed.</p>

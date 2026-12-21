@@ -63,7 +63,7 @@ export function WordRow({ w, box, forms, open, toggle }: { w: Word; box?: number
           {forms.length > 0 && toggle && <button className="icon-btn more" onClick={toggle} aria-expanded={!!open} aria-label={`${forms.length} other forms`}><Icon name="chev" /></button>}
         </div>
       </div>
-      {open && <ul className="wr-forms">{forms.map(f => <li key={f.id}><Ar className="med">{f.form}</Ar><span><b>{gloss(f)}</b><span className="muted small"> {translit(f)}</span></span><Speak word={f} /></li>)}</ul>}
+      {open && <ul className="wr-forms">{forms.map(f => <li key={f.id}><Ar className="med">{f.form}</Ar><span><b>{gloss(f)}</b><span className="muted small">{translit(f)}</span></span><Speak word={f} /></li>)}</ul>}
     </li>
   )
 }

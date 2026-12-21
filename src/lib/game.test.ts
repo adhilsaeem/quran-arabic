@@ -114,7 +114,9 @@ describe('exercises', () => {
     expect(gloss({ en: 'Verily', pos: 'P' })).toBe('verily')
     expect(gloss({ en: '(is) the one', pos: 'N' })).toBe('the one')
     expect(gloss({ en: 'Musa', pos: 'PN' })).toBe('Musa')
-    expect(translit({ tr: 'l-laha' })).toBe('al-laha')
+    expect(translit({ tr: 'l-kitābi' })).toBe('al-kitābi')
+    expect(translit({ tr: 'l-lahi' })).toBe('allāhi')
+    expect(translit({ tr: 'wal-lahu' })).toBe('wallāhu')
   })
   it('accepts lenient typed transliteration', () => {
     expect(typedOk('qala', 'qāla')).toBe(true)

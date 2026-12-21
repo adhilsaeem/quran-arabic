@@ -112,3 +112,16 @@ describe('duas course', () => {
     expect(syncCourse(d, s)).toBe(false)
   })
 })
+
+describe('word data', () => {
+  const words = json<Word[]>('words.json')
+  it('glosses every basic verb as "he did" (past), so verb cards read alike', () => {
+    const odd = words.slice(0, 1200).filter(w => w.pos === 'V' && !w.need && !/^(he|it|they|how) /.test(w.en))
+    expect(odd.map(w => `${w.form} ${w.en}`)).toEqual([])
+  })
+  it('has dictionary meanings for most course words, and pairs feminine words like كَبِيرَة', () => {
+    expect(words.slice(0, 1200).filter(w => w.dict?.length).length).toBeGreaterThan(800)
+    const big = words.find(w => w.lemma === 'كَبِير')!
+    expect(words.find(w => w.lemma === 'كَبِيرَة')?.femOf).toBe(big.id)
+  })
+})

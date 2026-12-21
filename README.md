@@ -11,17 +11,19 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Exercises:** meaning, reverse, picture, listening, match pairs, spell the word, complete a real verse, type the transliteration, put a phrase in order, and "when do you say this?". Audio plays only when you tap a speaker button. A 🎧 switch in the feed turns recitation and listening cards off; the right/wrong sounds stay on. A missed card comes back later in the set.
 - **Motivation:** word levels, XP, a daily goal, streaks with streak freezes, combos, achievements, and a "% of the Quran you know" meter.
 - **Spaced review, built in:** Leitner boxes. There is no separate review section: words that are due come back in your next sets, most overdue first.
-- **Illustrations:** 98 flat SVG pictures on 155 nouns (hand-checked: a picture only when it shows what the word means).
+- **Illustrations:** 98 flat SVG pictures on 156 nouns (hand-checked: a picture only when it shows what the word means).
+- **Dictionary:** short Wiktionary meanings (CC BY-SA 4.0, via kaikki.org) on word cards; also used to make verb meanings consistent ("he did") and to pair feminine words.
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/build-forms.mjs` points each word and form at a clip of exactly that spelling.
 - **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
-- **Look:** iOS-style cards on a calm grey ground with a green tint and gold accents, and a light Islamic touch: a girih star pattern on Home and after a set, a pointed arch behind a new word, eight-point-star medallions. Light by default; the moon/sun button in the header switches to dark, and the choice is remembered.
+- **Look:** iOS-style cards on a calm grey ground with a green tint and gold accents, and a light Islamic touch: a girih star pattern on Home and after a set, a pointed arch behind a new word, eight-point-star medallions. Arabic is set in Scheherazade New (SIL OFL), which keeps every vowel mark on its letter. Light by default; the moon/sun button in the header switches to dark, and the choice is remembered.
 - **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
 
 ## Commands
 - `npm run dev` starts the app, `npm run build` builds for production, and `npm test` runs the unit tests (game rules, exercises).
 - `npm run duas` rebuilds `public/data/duas.json` from `scripts/duas-source.mjs` (the texts) and the Quran data.
 - `npm run forms` sets each word's base form and writes `public/data/forms.json` (other forms, tagged with the grammar they need) from the corpus morphology in `scripts/raw/morphology.txt`.
+- `npm run dict` rebuilds `scripts/dict.json` (dictionary meanings) from the filtered Wiktionary file in `scripts/raw/` (see PROJECT_LOG.md); run it before `npm run forms`.
 - `npm run curriculum` regenerates the course, `public/data/curriculum.json`, from `words.json` and `duas.json` (run `npm run duas` first).
 - `npm run illustrate` sets each word's picture from the list in `scripts/svg-more.mjs` and writes `public/img/words/`.
 - `node scripts/fetch-quran.mjs` then `node scripts/build-data.mjs` regenerate `public/data/` from the sources. The morphology comes from the Quranic Arabic Corpus via mustafa0x/quran-morphology (GPL). Words and translations come from the quran.com API.

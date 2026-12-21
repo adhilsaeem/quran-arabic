@@ -4,7 +4,7 @@
 import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
 import { buildGrammar, grammarOfCat } from './grammar'
-import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, isGraded, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
+import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
 import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
 
@@ -118,7 +118,8 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const graded = blocks.flat().filter(isGraded).length
 
   // reviews: due first, then weak words, so a set is never empty once something is learned
-  const room = Math.max(4, size - graded - fresh.length)
+  // (catch-up is for the backlog: always at least 8 of them, however big the new step)
+  const room = Math.max(mode === 'catch-up' ? 8 : 4, size - graded - fresh.length)
   const revIds = [...due, ...weakIds(s).filter(id => d.byId.has(id) && (s.cards[id]?.box ?? 0) <= 2)].filter(id => !used.has(id))
   const rev: Item[] = []
   for (const id of [...new Set(revIds)].slice(0, room)) {
@@ -168,13 +169,15 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
     const mates = (w.alike ?? []).map(id => d.byId.get(id)!).filter(m => m && (ws.includes(m) || introduced(d, s, m.id)) && !shown.has(m.id))
     if (mates.length && !shown.has(w.id)) {
       const grp = [w, ...mates]; grp.forEach(m => shown.add(m.id))
-      const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: gloss(m), wid: m.id }))
+      const rows: CompareRow[] = await Promise.all(grp.map(async m => ({ ar: m.form, tr: translit(m), en: gloss(m), wid: m.id,
+        ...(m.ex[0] ? { ctx: await verseBit(m.ex[0], t => t[1] === m.id), at: m.ex[0] } : {}) })))
       block.push({ t: 'compare', title: 'Same letters, different words', sub: 'Look at the vowel marks, and at the verse around it.', rows })
       const k = Math.floor(Math.random() * grp.length)
       const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
     }
     if (w.senses?.length) {
-      const rows: CompareRow[] = w.senses.map(x => ({ ar: x.f, en: x.en, note: x.note, ref: x.ref }))
+      const rows: CompareRow[] = await Promise.all(w.senses.map(async x => ({ ar: x.f, en: x.en, note: x.note, ref: x.ref,
+        ctx: await verseBit(x.ref, t => t[1] === w.id && bare(t[0]) === bare(x.f)) })))
       block.push({ t: 'compare', title: 'One word, different meanings', sub: 'The verse tells you which one is meant.', rows })
       const chk = await senseCheck(w, rows, Math.floor(Math.random() * rows.length)); if (chk) checks.push(chk)
     }

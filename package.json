@@ -12,6 +12,7 @@
     "curriculum": "node scripts/build-curriculum.mjs",
     "duas": "node scripts/build-duas.mjs",
     "illustrate": "node scripts/illustrate.mjs",
+    "dict": "node scripts/build-dict.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

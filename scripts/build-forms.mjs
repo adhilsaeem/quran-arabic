@@ -89,7 +89,11 @@ for (let c = 1; c <= 114; c++) {
 const DESC = /ADJ|PCPL/
 const lemN = l => l.normalize('NFC').replace(/\u0670/g, 'ا').replace(/\u0640/g, '')
 const lemBare = l => lemN(l).replace(/[\u064B-\u0652]/g, '')
-const KEEP_APART = new Set(['مصيبة', 'واقعة', 'صالحة'])
+const KEEP_APART = new Set(['مصيبة', 'واقعة', 'صالحة', 'حسنة', 'سيئة'])
+// Wiktionary meanings and forms (scripts/build-dict.mjs; CC BY-SA 4.0 via kaikki.org): {id: {m, fem?, pl?}}
+const dict = fs.existsSync('scripts/dict.json') ? JSON.parse(fs.readFileSync('scripts/dict.json', 'utf8')) : {}
+const vocN = s => lemN(s).replace(/ٱ/g, 'ا').replace(/[\u064B-\u064D]$/, '').replace(/[\u064E-\u0650]$/, '')
+const glossToks = t => new Set((t ?? '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(x => x.length > 2 && !/^(the|and|was|who|are|for|with)$/.test(x)).map(x => x.replace(/(?:ful|ness|ly|s)$/, '')))
 const byLem = new Map()
 for (const w of words) if (w.lemma) (byLem.get(lemN(w.lemma)) ?? byLem.set(lemN(w.lemma), []).get(lemN(w.lemma))).push(w)
 const femsOf = new Map() // masculine id → feminine words
@@ -98,8 +102,20 @@ for (const w of words) {
   if (!w.lemma || !DESC.test(w.sub ?? '') || KEEP_APART.has(lemBare(w.lemma))) continue
   const l = lemN(w.lemma)
   if (!l.endsWith('\u064Eة')) continue
-  const m = (byLem.get(l.slice(0, -2)) ?? []).find(x => x.root === w.root && x.pos === w.pos && DESC.test(x.sub ?? ''))
+  let m = (byLem.get(l.slice(0, -2)) ?? []).find(x => x.root === w.root && x.pos === w.pos && DESC.test(x.sub ?? ''))
   if (!m) continue
+  w.femOf = m.id
+  ;(femsOf.get(m.id) ?? femsOf.set(m.id, []).get(m.id)).push(w)
+}
+// the dictionary names more feminines (كَبِير → كَبِيرَة) where the corpus doesn't tag the masculine as an adjective;
+// only when the two are glossed alike (not حَسَنَة "a good deed" for حَسَن "good")
+for (const w of words) {
+  if (w.femOf || !w.lemma || w.pos !== 'N' || KEEP_APART.has(lemBare(w.lemma)) || !lemN(w.lemma).endsWith('\u064Eة')) continue
+  const l = lemN(w.lemma)
+  const m = (byLem.get(l.slice(0, -2)) ?? []).find(x => x.root === w.root && x.pos === 'N' && !x.femOf && (dict[x.id]?.fem ?? []).some(f => vocN(f) === vocN(l)))
+  if (!m) continue
+  const a = glossToks(m.en + ' ' + (dict[m.id]?.m ?? []).join(' ')), b = glossToks(w.en)
+  if (![...b].some(t => a.has(t))) continue
   w.femOf = m.id
   ;(femsOf.get(m.id) ?? femsOf.set(m.id, []).get(m.id)).push(w)
 }
@@ -130,6 +146,46 @@ const SUBJ = { '1S': 'I', '1P': 'we', '2MS': 'you', '2FS': 'you', '2MP': 'you al
 const PRONS = /^\(?(?:i|we|you|you all|he|she|it|they|those who|who)\)?\s+/i
 const IRR = new Set('said came went made gave took saw knew sent found brought sat ate wrote heard left got set put did became was were had told thought struck fought met led fell rose built drew bore spoke sold bought held kept forgot forgave swore threw slew understood stood took overtook began'.split(' '))
 const isPast = x => { const v = x.replace(/^(?:has|have|had)\s+/, '').split(/[\s(]/)[0]; return /ed$/.test(v) || IRR.has(v) }
+const skel0 = f => (f ?? '').normalize('NFC').replace(/ءَ?ا/g, 'ا').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي')
+const PAST = { do: 'did', give: 'gave', take: 'took', forgive: 'forgave', see: 'saw', go: 'went', come: 'came', make: 'made', know: 'knew', send: 'sent', find: 'found', bring: 'brought', say: 'said', strike: 'struck', run: 'ran', think: 'thought', leave: 'left', seek: 'sought', feel: 'felt', hit: 'hit', put: 'put', get: 'got', become: 'became', be: 'was', is: 'was', are: 'were', sit: 'sat', eat: 'ate', write: 'wrote', hear: 'heard', tell: 'told', fight: 'fought', lead: 'led', mislead: 'misled', fall: 'fell', rise: 'rose', build: 'built', draw: 'drew', bear: 'bore', speak: 'spoke', sell: 'sold', buy: 'bought', hold: 'held', keep: 'kept', forget: 'forgot', swear: 'swore', throw: 'threw', slay: 'slew', understand: 'understood', stand: 'stood', begin: 'began', grow: 'grew', spend: 'spent', lose: 'lost', win: 'won', choose: 'chose', break: 'broke', hide: 'hid', flee: 'fled', meet: 'met', pay: 'paid', lay: 'laid', let: 'let', cast: 'cast', set: 'set', shut: 'shut', catch: 'caught', teach: 'taught', sleep: 'slept', weep: 'wept', feed: 'fed', bind: 'bound', blow: 'blew', shake: 'shook', deal: 'dealt', mean: 'meant', dwell: 'dwelt', bite: 'bit', tear: 'tore', steal: 'stole', have: 'had', has: 'had', fly: 'flew', show: 'showed', wake: 'woke', befall: 'befell', overtake: 'overtook', withhold: 'withheld', drink: 'drank', ride: 'rode', wear: 'wore', can: 'could', will: 'willed' }
+const PPART = { taken: 'took', given: 'gave', forgiven: 'forgave', done: 'did', seen: 'saw', known: 'knew', gone: 'went', come: 'came', written: 'wrote', spoken: 'spoke', chosen: 'chose', risen: 'rose', fallen: 'fell', been: 'was', become: 'became', shown: 'showed', drawn: 'drew', sworn: 'swore', borne: 'bore', slain: 'slew', thrown: 'threw', eaten: 'ate', begun: 'began', grown: 'grew', forgotten: 'forgot', hidden: 'hid', broken: 'broke', made: 'made' }
+const DOUBLE = /^(stop|admit|permit|commit|prefer|occur|refer|plan|beg|drop|submit|transmit|regret|equip|rob|grab)$/
+const toPast = v => PAST[v] ?? (DOUBLE.test(v) ? v + v.at(-1) + 'ed' : /e$/.test(v) ? v + 'd' : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + 'ied' : v + 'ed')
+/** "gives" → "give"; null when it isn't a 3rd-person present */
+const base3 = v => v === 'does' ? 'do' : v === 'goes' ? 'go' : v === 'has' ? 'have' : v === 'is' ? 'be' : /[^aeiou]ies$/.test(v) ? v.slice(0, -3) + 'y' : /(?:ch|sh|ss|x|z)es$/.test(v) ? v.slice(0, -2) : /[^su]s$/.test(v) ? v.slice(0, -1) : null
+/** a "he …" gloss in the past from the corpus gloss, else from the dictionary's "to …" with the same verb */
+function pastGloss(en, dm) {
+  const e = en.replace(/^\((?:who|which)\)\s+/, '').replace(/^\(?he\)?\s+/, '').replace(/^\((has|have|had)\)\s+/, '$1 ').replace(/\[[^\]]*\]/g, '').trim()
+  let m = e.match(/^(?:has|have|had)\s+(?:\(\w+\)\s+)?([a-z]+)\b(.*)$/)
+  if (m) return (PPART[m[1]] ?? (isPast(m[1]) ? m[1] : null)) && `${PPART[m[1]] ?? m[1]}${m[2]}`
+  m = e.match(/^\(?(is|are)\)?\s+(.+)$/)
+  if (m) return `was ${m[2]}`
+  m = e.match(/^([a-z]+)\b(.*)$/)
+  if (!m) return null
+  if (isPast(m[1]) || Object.values(PAST).includes(m[1])) return e
+  const b = base3(m[1])
+  if (b) return toPast(b) + m[2]
+  // a bare verb ("look", "think"): only when the dictionary has it as "to look"
+  const hit = (dm ?? []).find(x => x.startsWith(`to ${m[1]}`))
+  return hit ? toPast(m[1]) + m[2] : null
+}
+// basic "he did" glosses the rules above can't make from the corpus's in-context glosses (checked against Wiktionary)
+const VERB_EN = {
+  'آتَى': 'he gave', 'أَرادَ': 'he wanted', 'عَبَدَ': 'he worshipped', 'لَيْسَ': 'he is not, it is not',
+  'أَشْرَكَ': 'he associated partners (with Allah)', 'أَنفَقَ': 'he spent', 'أَضَلَّ': 'he led astray', 'صَبَرَ': 'he was patient',
+  'حَسِبَ': 'he thought', 'بِئْسَ': 'how wretched', 'كَفَى': 'he was enough', 'لَبِثَ': 'he stayed',
+  'ساءَ': 'it was evil', 'أَفْلَحَ': 'he succeeded', 'جاهَدَ': 'he strove', 'خَلا': 'he was alone; it passed',
+  'كادَ': 'he almost (did)', 'اشْتَرَى': 'he bought', 'نِعْمَ': 'how excellent', 'فَرِحَ': 'he rejoiced',
+  'غَرَّ': 'he deluded', 'مَدَّ': 'he spread', 'اصْطَفَى': 'he chose', 'قَطَّعَ': 'he cut',
+  'طَغَى': 'he transgressed', 'سَخَّرَ': 'he mocked', 'سَخِرَ': 'he mocked', 'أَذْهَبَ': 'he took away',
+  'وَلَدَ': 'he begot', 'أَقْبَلَ': 'he came forward', 'قَذَفَ': 'he hurled', 'هَوَى': 'he fell',
+  'كَبُرَ': 'it was great; it was hard', 'نَفَرَ': 'he went forth', 'كَفَّ': 'he held back', 'طافَ': 'he went around',
+  'أَفاضَ': 'he poured forth', 'حَفِظَ': 'he guarded', 'حَىَّ': 'he lived', 'ضاقَ': 'it was tight',
+  'غَضِبَ': 'he was angry', 'نَزَّلَ': 'he came down', 'نَزَلَ': 'he came down', 'تَبَرَّأَ': 'he disowned',
+  'أَلَّفَ': 'he brought together', 'وَهَنَ': 'he weakened', 'عَقَرَ': 'he hamstrung', 'اقْتَرَبَ': 'it came near',
+  'انشَقَّ': 'it split', 'تَشابَهَ': 'it was alike', 'اقْتَتَلَ': 'they fought each other', 'بَيَّتَ': 'he plotted by night',
+  'اخْتارَ': 'he chose', 'عَسَى': 'it may be (that)', 'رَحِمَ': 'he had mercy',
+}
 const core = e => e.replace(/\[[^\]]*\]\s*/g, '').replace(PRONS, '')
 const MODAL = /^(will|would|can|could|shall|should|may|might|must|is|was|has|had|does|did|not|never|almost|as)$/
 /** "he/she … " in the present: guide → guides, reciting → is reciting, not → is not */
@@ -208,8 +264,16 @@ const SENSES = [
   ['صَلاة', ['the prayer', /prayer/], ['blessings', /blessing/, 'from Allah on the Prophet ﷺ']],
   ['سَبِيل', ['a way, a path', /\bway\b|path/], ['the traveller', /wayfarer/, 'ٱبْنَ ٱلسَّبِيلِ “son of the road”']],
   ['رُوح', ['the spirit', /spirit|soul/], ['inspiration', /inspiration/]],
+  // found with the dictionary (scripts/build-dict.mjs): two of its meanings each match many verse glosses
+  ['جَنَّة', ['a garden', /garden/], ['Paradise', /paradise/, 'ٱلْجَنَّة “the Garden”']],
+  ['يَمِين', ['the right (hand, side)', /right/], ['an oath', /oath/]],
+  ['أَخَذَ', ['he took', /\btook|\btake|\btaken/], ['he seized (to punish)', /seiz|caught/]],
+  ['بَعَثَ', ['he raised (to life)', /rais|resurrect/], ['he sent', /\bsent|\bsend/]],
+  ['لِسان', ['a tongue', /tongue/], ['a language', /language/]],
+  ['جِنَّة', ['madness', /madness|insan/], ['the jinn', /jinn/]],
+  ['ذَكَرَ', ['he remembered', /remember/], ['he mentioned', /mention/]],
 ]
-const sensesFor = new Map(SENSES.map(([l, ...ss]) => [l, ss]))
+const sensesFor = new Map(SENSES.map(([l, ...ss]) => [l.normalize('NFD'), ss])) // NFD: shadda and vowel order differ between sources
 
 // ---- course words (forms only for those; the curriculum script picks from the top of words.json)
 const COURSE = new Set(words.slice(0, 1600).map(w => w.id))
@@ -250,17 +314,21 @@ for (const w of words) {
   if (w.pos === 'V') {
     w.en = w.en.replace(/^(?:Allah|adam|you|we|they)\s+(?=\S)/i, '')
     if (!w.need && !PRONS.test(w.en) && isPast(w.en)) w.en = 'he ' + w.en
+    // a basic "he did" form glossed another way ("does", "has taken", "is guided"): put it in the past too
+    else if (!w.need && !/^\(?(?:i|we|you|she|it|they|those who|who)\)?\s/i.test(w.en) && skel0(w.form) === skel0(w.lemma)) { const p = pastGloss(w.en, dict[w.id]?.m); if (p) w.en = 'he ' + p }
+    if (!w.need && VERB_EN[w.lemma]) w.en = VERB_EN[w.lemma]
   }
+  if (dict[w.id]?.m?.length) w.dict = dict[w.id].m; else delete w.dict
 
   if (w.form !== before) changed++
 
   // several meanings: one short verse for each
   delete w.senses
-  const ss = sensesFor.get(w.lemma)
+  const ss = sensesFor.get(w.lemma?.normalize('NFD'))
   if (ss) {
     const got = []
     for (const [en, re, note] of ss) {
-      const hit = os.filter(o => re.test(o.en.toLowerCase()) && !o.cats.includes('x')).sort((a, b) => (a.cats.length - b.cats.length) || (a.len - b.len))[0]
+      const hit = os.filter(o => re.test(o.en.toLowerCase()) && !o.cats.includes('x')).sort((a, b) => (Math.min(a.cats.length, 1) - Math.min(b.cats.length, 1)) || (a.len - b.len))[0]
       if (hit) got.push({ en, ...(note ? { note } : {}), ref: hit.ref, f: hit.f, gl: hit.en })
     }
     if (got.length >= 2) { w.senses = got; w.en = got[0].en } // the word's main meaning first
