@@ -720,3 +720,7 @@ input.switch:disabled { opacity:.45 }
 
 /* "Complete the verse": the missing word's meaning in the translation, while the verse still has unknown words */
 .gap-hl { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+
+/* a listening question: "Can't listen now? Skip" leaves out this set's listening questions */
+.skip-listen { display:inline-flex; align-items:center; gap:6px; margin-top:12px; min-height:40px; padding:0 14px; border:0; border-radius:20px; background:var(--fill); color:var(--sec); font:inherit; font-size:14px; cursor:pointer }
+.skip-listen b { color:var(--tint); font-weight:600 } .skip-listen .icon { color:var(--sec) }

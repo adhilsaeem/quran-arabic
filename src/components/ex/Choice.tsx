@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { Item } from '../../lib/exercises'
 import { Ar, Illustration, SayIt, Speak } from '../bits'
+import { Icon } from '../Icon'
 
 type ChoiceItem = Extract<Item, { t: 'choice' }>
 
-export default function Choice({ item, onAnswer, active = true }: { item: ChoiceItem; onAnswer: (ok: boolean) => void; active?: boolean }) {
+/** `onSkip`: on a listening question, "Can't listen now?" leaves it out (and the set's other listening questions) */
+export default function Choice({ item, onAnswer, active = true, onSkip }: { item: ChoiceItem; onAnswer: (ok: boolean) => void; active?: boolean; onSkip?: () => void }) {
   const [picked, setPicked] = useState<string | null>(null)
   const w = item.word
 
@@ -32,6 +34,8 @@ export default function Choice({ item, onAnswer, active = true }: { item: Choice
         {item.img && <Illustration word={item.img} size={120} />}
         {item.kind === 'listen' && w && <Speak word={w} big label="Play the word" />}
         {item.kind === 'hear-letter' && item.tts && <SayIt text={item.tts} big />}
+        {onSkip && picked === null && (item.kind === 'listen' || item.kind === 'hear-letter') && <button type="button" className="skip-listen" onClick={onSkip}>
+          <Icon name="headphones" size={16} />Can't listen now? <b>Skip</b></button>}
         {item.ar && <div className="headword"><Ar className="big">{item.ar}</Ar>
           {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar, hasAudio: true }} big />}
           {!item.audio && item.tts && item.kind !== 'hear-letter' && <SayIt text={item.tts} big />}

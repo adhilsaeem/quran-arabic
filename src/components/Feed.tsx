@@ -51,6 +51,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   const building = useRef(false)
   const muted = useStore().settings.muted
   const quiet = useLessonQuiet()
+  // sets where a listening question was skipped ("Can't listen now?"): their other listening questions drop out
+  const [noListen, setNoListen] = useState<Set<number>>(new Set())
 
   const addSet = useCallback(() => {
     if (building.current) return
@@ -72,8 +74,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
       st.retries.forEach((item, k) => out.push({ key: `${st.n}:r${k}`, set: st.n, kind: 'item', item, retry: true }))
       out.push({ key: `${st.n}:end`, set: st.n, kind: 'end' })
     }
-    return out.filter(c => !(c.kind === 'item' && (quiet || muted) && isListening(c.item) && !(c.key in answers)))
-  }, [sets, quiet, muted, answers])
+    return out.filter(c => !(c.kind === 'item' && (quiet || muted || noListen.has(c.set)) && isListening(c.item) && !(c.key in answers)))
+  }, [sets, quiet, muted, answers, noListen])
 
   // cards are shown up to the first unanswered question (inclusive)
   const shown = useMemo(() => {
@@ -161,7 +163,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
             <section key={c.key} className={'feed-card' + (c.kind === 'end' ? ' end' : '')} aria-hidden={i !== active}>
               {!near ? null : c.kind === 'end'
                 ? <SetEnd st={sets[c.set]} next={i + 1 < shown ? () => go(i + 1) : undefined} onClose={onClose} />
-                : <ItemCard item={c.item} active={i === active} result={c.key in answers ? answers[c.key] : null} retry={c.retry} onAnswer={answer(c, i)} next={() => go(i + 1)} canNext={i + 1 < shown} />}
+                : <ItemCard item={c.item} active={i === active} result={c.key in answers ? answers[c.key] : null} retry={c.retry} onAnswer={answer(c, i)} next={() => go(i + 1)} canNext={i + 1 < shown}
+                    onSkip={isListening(c.item) ? () => setNoListen(n => new Set(n).add(c.set)) : undefined} />}
             </section>
           )
         })}
@@ -170,8 +173,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   )
 }
 
-function ItemCard({ item, active, result, retry, onAnswer, next, canNext }: {
-  item: Item; active: boolean; result: boolean | null; retry: boolean; onAnswer: (ok: boolean) => void; next: () => void; canNext: boolean
+function ItemCard({ item, active, result, retry, onAnswer, next, canNext, onSkip }: {
+  item: Item; active: boolean; result: boolean | null; retry: boolean; onAnswer: (ok: boolean) => void; next: () => void; canNext: boolean; onSkip?: () => void
 }) {
   const graded = isGraded(item)
   return (
@@ -180,7 +183,7 @@ function ItemCard({ item, active, result, retry, onAnswer, next, canNext }: {
       <div className="feed-body">
         {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule' || item.t === 'compare') && <Teach item={item} active={active} />}
         {item.t === 'ayah' && <Ayah item={item} />}
-        {item.t === 'choice' && <Choice item={item} onAnswer={onAnswer} active={active} />}
+        {item.t === 'choice' && <Choice item={item} onAnswer={onAnswer} active={active} onSkip={onSkip} />}
         {item.t === 'match' && <Match item={item} onAnswer={onAnswer} />}
         {item.t === 'build' && <Build item={item} onAnswer={onAnswer} />}
         {item.t === 'type' && <TypeIt item={item} onAnswer={onAnswer} />}
