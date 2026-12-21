@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` "Can't listen now? Skip" on listening questions
+### 2026-12-21 · `d09dd72` "Can't listen now? Skip" on listening questions
 - For learners in a public place: a listening question ("Tap the word you hear", and "hear a letter" in the letters course) has a **Can't listen now? Skip** button. Skipping doesn't count as wrong; the set's other listening questions (and their retries) drop out. Audio stays on, and the next set has listening again. The lesson player (Run page) does the same for the rest of that lesson.
 - Feed: `noListen` (set numbers) joins the existing filter that drops listening cards when audio is off; `Choice` takes `onSkip`.
 
