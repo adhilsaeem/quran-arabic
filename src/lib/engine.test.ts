@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { DuaData, Form, Root, Unit, Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
-import { exercise, glossSpan, isGraded, isReview, itemWords, setSession, type Item } from './exercises'
+import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
 import { DAY, fresh } from './game'
 import { grammarById } from './grammar'
 
@@ -200,5 +200,25 @@ describe('"Complete the verse" hint', () => {
     setSession(s)
     const b = await exercise('gap', w!, [], d.pool)
     expect(b.t === 'choice' && b.kind === 'gap' && b.verse?.hl).toBeFalsy()
+  })
+  it('highlights it in the "what does it mean here?" check too, until the other words are known', async () => {
+    let k = -1, it: Item | null = null, w = d.words[0], rows: { ar: string; en: string; ref: string }[] = [], n = 0, hit = 0
+    const s = fresh(); setSession(s)
+    for (const x of d.words.filter(x => x.senses)) {
+      const rs = x.senses!.map(y => ({ ar: y.f, en: y.en, ref: y.ref }))
+      for (let i = 0; i < rs.length; i++) {
+        const got = await senseCheck(x, rs, i)
+        if (!got) continue
+        n++
+        if (got.t === 'choice' && got.verse?.hl) { hit++; if (!it) { it = got; k = i; w = x; rows = rs } }
+      }
+    }
+    expect(hit / n).toBeGreaterThan(0.5)
+    expect(it?.t === 'choice' && it.kind === 'sense' && it.verse?.hl).toBeTruthy()
+    const [c, a] = rows[k].ref.split(':').map(Number)
+    for (const x of json<{ n: number; w: [string, number][] }[]>(`verses/${c}.json`).find(v => v.n === a)!.w) if (x[1] > 0) s.cards[x[1]] = card(3, Date.now() + DAY)
+    setSession(s)
+    const again = await senseCheck(w, rows, k)
+    expect(again?.t === 'choice' && again.verse?.hl).toBeFalsy()
   })
 })

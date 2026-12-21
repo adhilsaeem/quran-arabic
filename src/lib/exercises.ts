@@ -127,6 +127,15 @@ function build(word: Word): Item | null {
   return { t: 'build', wid: word.id, word, tiles: shuffle([...letters, ...decoys]), answer: letters.join('') }
 }
 
+/**
+ * The word's meaning in the verse translation, highlighted as a hint while the verse still has words the learner
+ * doesn't know; once all the others are known, the verse itself is the clue.
+ */
+function hintSpan(v: { w: VerseWord[]; t: string }, i: number, self: number): [number, number] | null {
+  const hint = !knownSet || v.w.some((x, k) => k !== i && x[1] > 0 && x[1] !== self && !knownSet!.has(x[1]))
+  return hint ? glossSpan(v.t, v.w[i][2] ?? '') : null
+}
+
 async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null> {
   for (const ref of word.ex.slice(0, 3)) {
     try {
@@ -135,11 +144,7 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
       // only where the verse has this very form, so the answer fits the gap
       const blank = v.w.findIndex(x => isToken(word, x) && (!!word.of || bare(x[0]) === bare(word.form)))
       if (blank < 0) continue
-      // the missing word's meaning is highlighted in the translation while the verse still has words the learner
-      // doesn't know; once all the others are known, the verse itself is the clue
-      const self = word.of ?? word.id
-      const hint = !knownSet || v.w.some((x, i) => i !== blank && x[1] > 0 && x[1] !== self && !knownSet!.has(x[1]))
-      const hl = hint ? glossSpan(v.t, v.w[blank][2] ?? '') : null
+      const hl = hintSpan(v, blank, word.of ?? word.id)
       return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) })
     } catch { return null }
   }
@@ -179,7 +184,8 @@ export async function senseCheck(word: Word, rows: CompareRow[], target: number)
       const at = row.wid && !row.ref ? v.w.findIndex(x => x[1] === row.wid) : v.w.findIndex(x => x[1] === (word.of ?? word.id) && bare(x[0]) === bare(row.ar))
       const i = at >= 0 ? at : v.w.findIndex(x => x[1] === (word.of ?? word.id))
       if (i < 0) continue
-      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), blank: i, t: v.t, ref: `Quran ${ref}` },
+      const hl = hintSpan(v, i, v.w[i][1])
+      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), blank: i, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) },
         options: shuffle(rows.map((r, k) => ({ id: String(k), text: r.en }))), answer: String(target) }
     } catch { return null }
   }
