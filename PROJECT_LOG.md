@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` More grammar steps: iḍāfa, saying no, verb patterns
+### 2026-12-21 · `ac9cb23` More grammar steps: iḍāfa, saying no, verb patterns
 - Data (`scripts/build-forms.mjs`): `vf` = a verb's pattern (most common `VF:n` in the corpus); `gram` tags: `vf` (208 course verbs of form II–X), `neg` (lā, mā, lam, lan, laysa), `idafa` (nouns heard as “the X of …” in at least 30% and 5 of their verses: أَهْل, أَصْحَاب, بَنِي, سَبِيل…).
 - Curriculum: a `SOFT` list in `scripts/build-curriculum.mjs`; each step goes in the first lesson from its earliest on with a tagged word (iḍāfa c3l5 أَهْل, verb patterns c5l1 أَرَادَ, saying no c5l3 لَيْسَ). New invariant: each placed once.
 - App: three rule sets in `src/lib/grammar.ts` (3 cards each); `wordBlock` shows them right before the word, and passing the set marks them done. Word card: “Verb form IV” tile; its Forms row is one line that scrolls sideways (4 forms used to wrap and push the card past the screen). Rule examples with two words are a little smaller.
