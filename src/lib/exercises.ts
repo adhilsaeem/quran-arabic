@@ -2,13 +2,44 @@
 import { bare, gloss, isToken, loadVerse, translit, type Dua, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
-import { canListen, dueIds, type State } from './game'
+import { canListen, dueIds, knownIds, type State } from './game'
 import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
 import { canSpeak } from './sound'
 import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: string }
-export interface VerseGap { words: string[]; blank: number; t: string; ref: string }
+export interface VerseGap { words: string[]; blank: number; t: string; ref: string
+  /** where the missing word's meaning is in the translation `t` (start, end), shown highlighted as a hint */
+  hl?: [number, number] }
+
+const LITTLE = new Set('the a an and of is are was were be been in to for it its that this these those who which with by on at as or so then has have had will not o surely indeed verily i me my we us our you your he him his she her they them their one'.split(' '))
+const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f\u02BB-\u02BF’']/g, '').toLowerCase()
+const sameWord = (a: string, b: string) => a.length <= 3 || b.length <= 3 ? a === b : a.slice(0, 5) === b.slice(0, 5)
+/**
+ * Where a word's gloss sits in a verse translation: "(is) the book" in "This is the Book about which…" → the span of
+ * "Book". Content words of the gloss are found by their first letters; the shortest stretch with most of them wins.
+ * Null when under half of them are there, so a wrong place is never highlighted.
+ */
+export function glossSpan(t: string, gl: string): [number, number] | null {
+  const all = plain(gl.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')).match(/[a-z']+/g) ?? []
+  let want = all.filter(w => !LITTLE.has(w))
+  if (!want.length) want = all
+  if (!want.length) return null
+  const tw = [...t.matchAll(/[\p{L}']+/gu)].map(m => ({ w: plain(m[0]), s: m.index!, e: m.index! + m[0].length }))
+  let best: { n: number; i: number; j: number } | null = null
+  for (let i = 0; i < tw.length; i++) {
+    if (!want.some(w => sameWord(w, tw[i].w))) continue
+    const got = new Set<number>()
+    let last = i
+    for (let j = i; j < Math.min(tw.length, i + want.length + 3); j++) {
+      const k = want.findIndex((w, k) => !got.has(k) && sameWord(w, tw[j].w))
+      if (k >= 0) { got.add(k); last = j }
+    }
+    if (!best || got.size > best.n || (got.size === best.n && last - i < best.j - best.i)) best = { n: got.size, i, j: last }
+  }
+  if (!best || best.n < Math.ceil(want.length / 2)) return null
+  return [tw[best.i].s, tw[best.j].e]
+}
 export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter' | 'grammar' | 'sense'
 export type Item =
   | { t: 'word'; word: Word }
@@ -104,7 +135,12 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
       // only where the verse has this very form, so the answer fits the gap
       const blank = v.w.findIndex(x => isToken(word, x) && (!!word.of || bare(x[0]) === bare(word.form)))
       if (blank < 0) continue
-      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}` })
+      // the missing word's meaning is highlighted in the translation while the verse still has words the learner
+      // doesn't know; once all the others are known, the verse itself is the clue
+      const self = word.of ?? word.id
+      const hint = !knownSet || v.w.some((x, i) => i !== blank && x[1] > 0 && x[1] !== self && !knownSet!.has(x[1]))
+      const hl = hint ? glossSpan(v.t, v.w[blank][2] ?? '') : null
+      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) })
     } catch { return null }
   }
   return null
@@ -113,7 +149,11 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
 export type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'
 /** set per session: listening exercises are left out while muted or after "Can't listen now" */
 let listenOk = true
-export const setListen = (s: State) => { listenOk = canListen(s) }
+/** words the learner knows (box ≥ KNOWN_BOX), for hints; null outside a session: hints on */
+let knownSet: Set<number> | null = null
+/** per session: listening allowed, and which words are known */
+export const setSession = (s: State) => { listenOk = canListen(s); knownSet = new Set(knownIds(s)) }
+export const setListen = setSession
 /** One exercise of the requested kind, falling back to a simpler kind when the word does not suit it. */
 export async function exercise(kind: Kind, w: Word, near: Word[], pool: Word[]): Promise<Item> {
   if (kind === 'easy') kind = w.img && Math.random() < 0.5 ? 'picture' : pick(['meaning', 'meaning', 'listen'] as const)
@@ -192,7 +232,7 @@ function sprinkle(items: Item[], rev: Item[]) {
 }
 
 export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<Item[]> {
-  listenOk = canListen(s)
+  setSession(s)
   if (lesson.kind === 'letters') return buildLetters(d, lesson.id)
   if (lesson.kind === 'dua') return buildDua(d, s, lesson)
   if (lesson.kind === 'grammar') return buildGrammar(d, s, lesson)
@@ -225,7 +265,7 @@ export async function buildLesson(d: Data, s: State, lesson: Lesson): Promise<It
 
 /** Review: one exercise per word, harder the better it is known. */
 export async function buildReview(d: Data, s: State, ids: number[]): Promise<Item[]> {
-  listenOk = canListen(s)
+  setSession(s)
   const ws = ids.map(id => d.byId.get(id)!).filter(Boolean)
   const items: Item[] = []
   // dua words take their distractors from other dua words
@@ -236,7 +276,7 @@ export async function buildReview(d: Data, s: State, ids: number[]): Promise<Ite
 
 /** Placement test for a unit: words from that unit only, mid to hard. */
 export async function buildTest(d: Data, unitWords: number[]): Promise<Item[]> {
-  listenOk = canListen(getState())
+  setSession(getState())
   const ws = shuffle(unitWords.map(id => d.byId.get(id)!).filter(Boolean)).slice(0, 12)
   const items: Item[] = []
   for (const [i, w] of ws.entries()) items.push(await exercise((['reverse', 'meaning', 'listen', 'gap', 'build'] as Kind[])[i % 5], w, ws, d.pool))

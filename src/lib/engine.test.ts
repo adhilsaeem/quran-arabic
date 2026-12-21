@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { DuaData, Form, Root, Unit, Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
-import { isGraded, isReview, itemWords, type Item } from './exercises'
+import { exercise, glossSpan, isGraded, isReview, itemWords, setSession, type Item } from './exercises'
 import { DAY, fresh } from './game'
 import { grammarById } from './grammar'
 
@@ -170,5 +170,35 @@ describe('levels', () => {
     expect(levelOf(1100).level).toBe(16)
     expect(levelOf(1300).level).toBe(17)
     expect(levelOf(1300).name).toBe('Advanced')
+  })
+})
+
+describe('"Complete the verse" hint', () => {
+  it('finds a word\'s meaning in the verse translation', () => {
+    const t = 'This is the Book about which there is no doubt'
+    expect(t.slice(...glossSpan(t, '(is) the book')!)).toBe('Book')
+    const u = 'Who believe in the unseen, establish prayer, and spend out of what We have provided for them,'
+    expect(u.slice(...glossSpan(u, 'We have provided them')!)).toBe('provided')
+    expect(glossSpan('And enter among My [righteous] servants', 'My slaves')).toBeNull() // a pronoun alone is no match
+    expect(glossSpan('ʿAad denied the messengers', 'Aad')).not.toBeNull()
+  })
+  it('highlights it while the verse has unknown words, not once all the others are known', async () => {
+    // a word with a short verse that has this very form and other Quran words
+    const verses: Record<number, { n: number; w: [string, number, string][]; t: string }[]> = {}
+    let w: Word | undefined
+    for (const x of d.words.slice(0, 300)) for (const ref of x.ex) {
+      const [c, a] = ref.split(':').map(Number)
+      const v = (verses[c] ??= json(`verses/${c}.json`)).find(y => y.n === a)
+      const tok = v?.w.find(y => y[1] === x.id)
+      if (!w && v && tok && v.w.length <= 14 && v.w.some(y => y[1] > 0 && y[1] !== x.id) && glossSpan(v.t, tok[2])) w = { ...x, ex: [ref], form: tok[0] }
+    }
+    const s = fresh(); setSession(s)
+    const a = await exercise('gap', w!, [], d.pool)
+    expect(a.t === 'choice' && a.kind === 'gap' && a.verse?.hl).toBeTruthy()
+    const [c, n] = w!.ex[0].split(':').map(Number)
+    for (const x of verses[c].find(v => v.n === n)!.w) if (x[1] > 0) s.cards[x[1]] = card(3, Date.now() + DAY)
+    setSession(s)
+    const b = await exercise('gap', w!, [], d.pool)
+    expect(b.t === 'choice' && b.kind === 'gap' && b.verse?.hl).toBeFalsy()
   })
 })

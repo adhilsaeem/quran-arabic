@@ -43,7 +43,7 @@ export default function Choice({ item, onAnswer, active = true }: { item: Choice
             : i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
             : <span key={i}>{x} </span>)}</div>
-          <figcaption><div className="verse-en">{item.verse.t}</div><div className="ref">{item.verse.ref}</div></figcaption>
+          <figcaption><div className="verse-en">{item.verse.hl ? <>{item.verse.t.slice(0, item.verse.hl[0])}<mark className="gap-hl">{item.verse.t.slice(...item.verse.hl)}</mark>{item.verse.t.slice(item.verse.hl[1])}</> : item.verse.t}</div><div className="ref">{item.verse.ref}</div></figcaption>
         </figure>}
       </div>
       <div className={'options' + (item.options.some(o => o.ar) ? ' ar-options' : '')} role="group" aria-label="Answers">

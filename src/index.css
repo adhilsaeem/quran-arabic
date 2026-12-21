@@ -717,3 +717,6 @@ input.switch:disabled { opacity:.45 }
 .cr-ctx mark { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px }
 .cr-ctx .ref { flex:none; font-size:12px; color:var(--gold-text) }
 @media (max-height:600px) { .part .ar { font-size:22px } .compare-rows .med { font-size:26px } .compare-rows li { padding:4px 12px } }
+
+/* "Complete the verse": the missing word's meaning in the translation, while the verse still has unknown words */
+.gap-hl { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone }
