@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` Clearer little words
+### 2026-12-21 · `c5e3ec1` Clearer little words
 - Data: a curated table in `scripts/build-forms.mjs` (`LITTLE`) gives 11 groups of same-meaning little words distinct glosses (لَا "no, does not", مَا "not, was not", لَمْ "did not", لَنْ "will never", إِذْ "back when", لَمَّا "once, when", عَن "away from, about"…), a `note` (when it is used, with a Quran example) and `same` (its group).
 - App: the word card shows the note; the engine adds a "Same meaning, different words" compare card (the new word with up to 2 mates already met) and a verse check. Compare rows keep the Arabic beside the text (no wrap); smaller on short screens.
 - 50 tests (glosses in a group differ; a set that brings لَمْ after لَا has the card with notes). Checked on iPhone SE light and iPhone 13 dark; feed walk on both: no overflowing cards.
