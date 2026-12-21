@@ -28,7 +28,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-21 · `HASH` Tap a word in a verse
+### 2026-12-21 · `fadd57e` Tap a word in a verse
 - Any word of a verse can be tapped: on word-card verses, the ayah card, and in verse checks once answered. A sheet shows the word as written, its transliteration and meaning in this verse, a play button for that very clip, **How it's built** (و "and" + ٱلْ "the" + word + ـهُ "his"…) and the word it comes from (meaning, type, root, times in the Quran, Learned / New).
 - Data: `build-forms.mjs` writes each verse word's pieces as a 5th element of the token in `public/data/verses/*.json` (41,598 words in more than one piece; the app fills in "the" and the word's own gloss). Verse files +25% gzipped.
 - New `src/components/WordSheet.tsx` (`VerseText`, `WordSheet`); `playClip()` in audio.ts.
