@@ -14,6 +14,10 @@ export interface Word {
   senses?: Sense[]
   /** short dictionary meanings (Wiktionary, CC BY-SA 4.0, via kaikki.org): the word's wider sense beyond this gloss */
   dict?: string[]
+  /** a little word: when it is used, with a short Quran example (إِذَا “when” for the future, إِذْ for the past) */
+  note?: string
+  /** course words with the same English meaning, taught side by side (إِذَا, إِذْ, لَمَّا “when”) */
+  same?: number[]
 }
 /** [arabic, kind, english]; kind: and, the, prep, more (sa-, la-, a-, yā), word, end (attached pronoun), subj (verb ending) */
 export type Part = [string, string, string]

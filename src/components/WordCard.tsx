@@ -82,6 +82,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
           <Ar className="big hero-ar">{word.form}</Ar>
           <div className="translit">{translit(word)}</div>
           <h2 className="meaning">{gloss(word)}</h2>
+          {word.note && !compact && <p className="word-note">{word.note}</p>}
           <Speak word={word} big label={`Listen: ${gloss(word)}`} />
         </div>
       </div>

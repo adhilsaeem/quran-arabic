@@ -708,7 +708,7 @@ input.switch:disabled { opacity:.45 }
 .compare-rows { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; width:100% }
 .compare-rows li { display:flex; align-items:center; gap:14px; background:var(--bg); border-radius:16px; padding:6px 14px; text-align:left }
 .compare-rows .med { font-size:30px; line-height:1.6; min-width:2.6em; text-align:center; color:var(--tint) }
-.cr-en { display:flex; flex-direction:column; gap:1px; min-width:0 }
+.cr-en { display:flex; flex-direction:column; gap:1px; min-width:0; flex:1 1 0 }
 .cr-en b { font-size:17px } .cr-en i { font-size:14px; color:var(--sec) } .cr-en small { font-size:13px; color:var(--sec); line-height:1.3 }
 .cr-en .ref, .cr-ref { color:var(--gold-text) } .cr-ref { font-size:13px; margin-left:auto }
 .compare-rows li { flex-wrap:wrap; row-gap:0 }
@@ -717,6 +717,7 @@ input.switch:disabled { opacity:.45 }
 .cr-ctx mark { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px }
 .cr-ctx .ref { flex:none; font-size:12px; color:var(--gold-text) }
 @media (max-height:600px) { .part .ar { font-size:22px } .compare-rows .med { font-size:26px } .compare-rows li { padding:4px 12px } }
+@media (max-height:700px) { .compare-rows li:has(small:not(.ref)) .med { font-size:26px; min-width:2.2em } .cr-en small { font-size:12px } .compare-card > p { margin:4px 0 } }
 
 /* "Complete the verse": the missing word's meaning in the translation, while the verse still has unknown words */
 .gap-hl { background:var(--gold-soft); color:var(--ink); border-radius:6px; padding:0 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone }
@@ -738,3 +739,7 @@ input.switch:disabled { opacity:.45 }
 .ws-row .ar { font-size:28px; line-height:1.6 }
 .ws-badge { font-size:12px; font-weight:600; padding:3px 8px; border-radius:10px; background:var(--fill); color:var(--sec) } .ws-badge.on { background:var(--tint-soft); color:var(--tint) }
 .ws-row .sl-en { display:flex; flex-direction:column; min-width:0 } .ws-row .sl-en b { font-size:17px }
+
+/* a little word's use, under its meaning (إِذَا: for what will happen) */
+.word-note { margin:-6px 0 8px; max-width:30em; font-size:14px; line-height:1.4; color:var(--sec) }
+@media (max-height:700px) { .word-note { font-size:13px; margin:-4px 0 4px } }

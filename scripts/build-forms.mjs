@@ -363,6 +363,50 @@ for (const w of words) {
   }
 }
 
+// ---- little words with the same English meaning (three words for "when", several for "not"): a gloss that tells them
+// apart, a note on when each is used (with a short Quran example), and `same` linking each group, so the learner meets
+// them side by side. Keyed by word id; checked against the corpus glosses.
+const LITTLE = [
+  [[2, 'from, of', 'Where something starts, or what it is part of: مِنَ ٱلنَّاسِ “of the people”'],
+   [22, 'away from, about', 'Moving away from something, or talking about it: عَنِ ٱلسَّاعَةِ “about the Hour”'],
+   [535, 'from near', 'From the very presence of: مِن لَّدُنكَ “from You”']],
+  [[5, 'no, does not', 'Says no to the present, or forbids: لَا رَيْبَ “no doubt”'],
+   [15, 'not, was not', 'Says no, often to the past: مَا كَانَ “it was not”'],
+   [31, 'did not', 'With a present-form verb it means the past: لَمْ يَلِدْ “He did not beget”'],
+   [105, 'will never', 'Says no to the future: لَن تَرَىٰنِى “you will never see Me”'],
+   [114, 'he is not, it is not', 'A verb for “is not”: لَيْسَ كَمِثْلِهِۦ شَىْءٌ “there is nothing like Him”'],
+   [73, 'other than', 'A noun meaning “other than, not”: غَيْرِ ٱلْمَغْضُوبِ “not of those who earned anger”'],
+   [764, 'not yet', 'لَمَّا يَدْخُلِ ٱلْإِيمَـٰنُ “faith has not yet entered”']],
+  [[25, 'when, whenever', 'For what will happen: إِذَا جَآءَ نَصْرُ ٱللَّهِ “when the help of Allah comes”'],
+   [51, 'back when', 'For the past, often “remember when”: وَإِذْ قَالَ رَبُّكَ “and when your Lord said”'],
+   [72, 'once, when', 'When one thing happened, the next followed: فَلَمَّا جَآءَهُم “then once it came to them”'],
+   [883, 'when?', 'Asks when: مَتَىٰ هَـٰذَا ٱلْوَعْدُ “when is this promise?”']],
+  [[17, 'if', 'A real possibility: إِن كُنتُمْ “if you are”'],
+   [55, 'if only, had', 'Something that did not or will not happen: لَوْ شَآءَ ٱللَّهُ “had Allah willed”']],
+  [[19, 'to, that', 'Before a verb: أَن تَقُولُوا۟ “that you say”'],
+   [29, 'that, that indeed', 'Before a noun or an ending: أَنَّ ٱللَّهَ “that Allah”'],
+   [829, 'so that', 'A purpose: لِّكَيْلَا تَحْزَنُوا۟ “so that you would not grieve”']],
+  [[33, 'then, after that', 'Next in order, often after a while'],
+   [347, 'then, in that case', 'A result: إِنَّآ إِذًا لَّمِنَ ٱلظَّـٰلِمِينَ “then we would be of the wrongdoers”']],
+  [[40, 'or', 'One or the other'],
+   [81, 'or else?', 'In questions: أَمْ لَمْ تُنذِرْهُمْ “or did you not warn them?”']],
+  [[90, 'nay, rather', 'Corrects what came before: بَلْ أَحْيَآءٌ “rather, they are alive”'],
+   [335, 'no indeed, never', 'A strong “no!”']],
+  [[127, 'how', 'Asks how: كَيْفَ تَكْفُرُونَ “how can you disbelieve?”'],
+   [378, 'how, from where', 'How, or from where: أَنَّىٰ لَكِ هَـٰذَا “from where is this for you?”']],
+  [[10, 'what', 'What, that which: مَا فِى ٱلسَّمَـٰوَٰتِ “what is in the heavens”'],
+   [53, 'which, any', 'Picks one: أَيُّكُمْ أَحْسَنُ عَمَلًا “which of you is best in deed”'],
+   [397, 'what is it that', 'A question: مَاذَآ أَرَادَ ٱللَّهُ “what did Allah intend?”']],
+  [[8, 'the one who, which', 'Points to someone by what they did: ٱلَّذِى خَلَقَ “the One who created”'],
+   [12, 'this, that one', 'A pointing word, mostly in مَن ذَا “who is it…?” and مَاذَا “what…?”']],
+]
+for (const w of words) { delete w.note; delete w.same }
+for (const grp of LITTLE) for (const [id, en, note] of grp) {
+  const w = byId.get(id)
+  if (!w) throw new Error(`LITTLE: no word ${id}`)
+  w.en = en; w.note = note; w.same = grp.map(g => g[0]).filter(x => x !== id)
+}
+
 // ---- look-alikes: course words written with the same letters (مَا what / مَا not, مِن from / مَن who, عَلِمَ / عِلْم):
 // taught side by side, so the difference is learned at the same time
 const skel = f => f.normalize('NFC').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/ٱ/g, 'ا')

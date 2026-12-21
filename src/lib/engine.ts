@@ -164,7 +164,7 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
     block.push({ t: 'word', word: w })
   }
   // side by side: look-alikes among these words (or already known), and words with several meanings
-  const shown = new Set<number>()
+  const shown = new Set<number>(), sameShown = new Set<number>()
   for (const w of ws.filter(w => !w.of)) {
     const mates = (w.alike ?? []).map(id => d.byId.get(id)!).filter(m => m && (ws.includes(m) || introduced(d, s, m.id)) && !shown.has(m.id))
     if (mates.length && !shown.has(w.id)) {
@@ -172,6 +172,15 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
       const rows: CompareRow[] = await Promise.all(grp.map(async m => ({ ar: m.form, tr: translit(m), en: gloss(m), wid: m.id,
         ...(m.ex[0] ? { ctx: await verseBit(m.ex[0], t => t[1] === m.id), at: m.ex[0] } : {}) })))
       block.push({ t: 'compare', title: 'Same letters, different words', sub: 'Look at the vowel marks, and at the verse around it.', rows })
+      const k = Math.floor(Math.random() * grp.length)
+      const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
+    }
+    // the same meaning in other words: إِذَا / إِذْ / لَمَّا "when", each with when it is used
+    const kin = (w.same ?? []).map(id => d.byId.get(id)!).filter(m => m && !sameShown.has(m.id) && (ws.includes(m) || introduced(d, s, m.id)))
+    if (kin.length && !sameShown.has(w.id)) {
+      const grp = [w, ...kin.sort((a, b) => b.freq - a.freq).slice(0, 2)]; grp.forEach(m => sameShown.add(m.id))
+      const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: gloss(m), note: m.note, wid: m.id }))
+      block.push({ t: 'compare', title: 'Same meaning, different words', sub: 'Each one has its own use.', rows })
       const k = Math.floor(Math.random() * grp.length)
       const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
     }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { DuaData, Form, Root, Unit, Word } from './data'
+import { gloss, type DuaData, type Form, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
@@ -117,6 +117,20 @@ describe('basic forms first', () => {
     expect(cmp && cmp.t === 'compare' && cmp.rows.map(r => r.wid).sort()).toEqual(ma.map(m => m.id).sort())
     const chk = set.items.find(i => i.t === 'choice' && i.kind === 'sense')
     expect(chk && chk.t === 'choice' && chk.verse).toBeDefined()
+  })
+  it('puts little words with the same meaning side by side, each with its use (لَا / لَمْ "not")', async () => {
+    const lam = d.byId.get(31)!, la = d.byId.get(5)!
+    expect(lam.same).toContain(5)
+    for (const w of d.words.filter(w => w.same)) for (const id of w.same!) expect(gloss(d.byId.get(id)!)).not.toBe(gloss(w))
+    const s = fresh(); s.settings.readsArabic = true
+    const l = path().find(l => l.kind === 'lesson' && l.words.includes(lam.id))!
+    const li = path().indexOf(l)
+    for (const x of path().slice(0, li)) { for (const id of [...x.words, ...Object.values(x.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY); if (x.kind === 'dua' || x.intro) s.lessons[x.kind === 'dua' ? x.id : x.intro!] = { crowns: 1, best: 100 } }
+    for (const id of l.words) if (id !== lam.id) s.cards[id] = card(1, Date.now() + DAY)
+    const set = await buildSet(d, s)
+    const cmp = set.items.find(i => i.t === 'compare' && i.title.startsWith('Same meaning'))
+    expect(cmp && cmp.t === 'compare' && cmp.rows.map(r => r.wid)).toEqual(expect.arrayContaining([lam.id, la.id]))
+    expect(cmp && cmp.t === 'compare' && cmp.rows.every(r => r.note)).toBe(true)
   })
   it('gives a word with several meanings one verse for each', () => {
     const aya = d.words.find(w => w.lemma === 'آيَة')!
