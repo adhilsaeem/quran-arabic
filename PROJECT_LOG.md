@@ -29,7 +29,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-23 · `HASH` Saʿy: new name, logo, Night & gold theme and Home
+### 2026-12-23 · `2a74ae1` Saʿy: new name, logo, Night & gold theme and Home
 - Name: **Saʿy · سَعْي** (“striving”, from 53:39), store name “Saʿy · Quran Arabic”; chosen after checking app stores (Fahm, Tibyān, Kalimah, Yassarnā were taken or too close). Title, home-screen name, splash, manifest, Credits (with a line on the name), progress-file error and reminder text renamed. The localStorage key and the repo URL are unchanged, so no one loses progress.
 - Logo: the wordmark in Scheherazade New Bold, glyph outlines taken from the font with fontkit (scratch script), ivory letters and gold vowel marks on #0E1530. New `icon.svg`, `favicon.svg`, icon-192/512, apple-touch and maskable PNGs; the splash shows it on night blue. Mockups compared it with Amiri and a khātam version (the user chose this one).
 - Theme: Night & gold (dark, now the default for new users) and Parchment (light) as new token values; `BAR` colours and the no-flash script follow. Profile's sound toggle colour updated.
