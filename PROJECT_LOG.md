@@ -29,7 +29,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-23 · `HASH` Hadiths: the 40 Hadith of an-Nawawī
+### 2026-12-23 · `e52ba19` Hadiths: the 40 Hadith of an-Nawawī
 - Data: `scripts/build-hadith.mjs` → `public/data/hadith.json`. One key line per hadith (the Prophet's words, 2–16 words), each checked against the Arabic of fawazahmed0/hadith-api (`ara-nawawi`, public domain). English written for the app (the published English edition is likely under copyright, so it was only used to check meaning). Automatic matching to Quran words was tried and dropped (1 in 6 wrong: بُنِيَ → “Children”, سُنَّة → “tooth”); each word now has a hand-written gloss and lemma, linked to 248 of 294 words. Pieces (وَ + ٱلْ + word) as on verse words.
 - App: `hadithFor` / `hadithCard` in the engine (a line with a word of the set, 80% of its linked words known, rotating by set); `hadithGap` in exercises (“Complete the hadith”, the word as written or a form already met). The ayah card shows hadiths too (no play button). Credits updated. Gap questions use smaller answer tiles on short screens.
 - 53 tests. Checked on iPhone SE light and iPhone 13 dark (card, word sheet, gap); feed walk on both: no overflowing cards.
