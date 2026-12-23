@@ -1,10 +1,10 @@
 // The learning engine behind Play: one stream of things to learn, and sets of cards built from it.
 // Like the exam-prep recommender, each set mixes new ground, what is due for review, and words that need strengthening;
 // with a big review backlog it switches to catch-up (fewer new words).
-import { bare, gloss, loadVerse, translit, type Lesson, type Word } from './data'
+import { bare, gloss, loadHadith, loadVerse, translit, type Hadith, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
 import { buildGrammar, grammarById, grammarOfCat } from './grammar'
-import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
+import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
 import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
 
@@ -137,8 +137,20 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   const pairWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1)
   const m = !lessons.length && pairWords.length >= 4 ? match(pairWords) : null
   const items = interleave(blocks, rev, again, m)
-  const ayah = await ayahCard(d, s, [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!)].filter(Boolean))
-  if (ayah) items.push(ayah)
+  const setWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!)].filter(Boolean)
+  const ayah = await ayahCard(d, s, setWords)
+  // a hadith whose words are known: every other set it is the closing card, otherwise a "Complete the hadith" check
+  const had = await hadithFor(d, s, setWords)
+  if (had && (s.stats.sessions % 2 === 1 || !ayah)) items.push(hadithCard(d, s, had))
+  else {
+    // the word as the line writes it: the word itself or one of its forms the learner has met
+    const asWritten = (x: [string, number, ...unknown[]]) => [d.byId.get(x[1])!, ...(d.formsOf.get(x[1]) ?? []).filter(f => s.cards[f.id])].find(w => w && bare(w.form) === bare(x[0]))
+    const inSet = new Set(setWords.map(w => d.canon(w.id)))
+    const gw = had && shuffle(had.w.filter(x => x[1] > 0 && bare(x[0]).length > 2)).sort((a, b) => +inSet.has(d.canon(b[1])) - +inSet.has(d.canon(a[1]))).map(asWritten).find(Boolean)
+    const g = had && gw ? hadithGap(had, gw, setWords, d.poolFor(gw)) : null
+    if (g) items.push(g)
+    if (ayah) items.push(ayah)
+  }
   return { items: spread(items), lessons, fresh: fresh.map(w => w.id), mode }
 }
 
@@ -251,6 +263,25 @@ async function ayahCard(d: Data, s: State, ws: Word[]): Promise<Item | null> {
   }
   if (!best?.v) return null
   return { t: 'ayah', ref: best.ref, en: best.v.t, known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })), toks: best.v.w }
+}
+
+/** A hadith line (an-Nawawī's Forty) with at least one word of this set, 80% of its linked words known; rotates by set. */
+async function hadithFor(d: Data, s: State, ws: Word[]): Promise<Hadith | null> {
+  let hs: Hadith[]
+  try { hs = await loadHadith() } catch { return null }
+  const knows = (id: number) => (s.cards[d.canon(id)]?.box ?? 0) >= KNOWN_BOX
+  const inSet = new Set(ws.map(w => d.canon(w.id)))
+  const ok = hs.filter(h => {
+    const ids = h.w.filter(x => x[1] > 0 && d.byId.has(x[1])).map(x => d.canon(x[1]))
+    const k = ids.filter(knows).length
+    return ids.length >= 2 && k >= 2 && k >= 0.8 * ids.length && ids.some(id => inSet.has(id))
+  })
+  return ok.length ? ok[s.stats.sessions % ok.length] : null
+}
+function hadithCard(d: Data, s: State, h: Hadith): Item {
+  const knows = (id: number) => id > 0 && (s.cards[d.canon(id)]?.box ?? 0) >= KNOWN_BOX
+  const words = h.w.map(x => ({ ar: x[0], known: knows(x[1]) }))
+  return { t: 'ayah', ref: `h:${h.n}`, en: h.en, known: words.filter(w => w.known).length, words, toks: h.w, hadith: { n: h.n, src: h.src } }
 }
 
 // ---- levels: by words learned, so a level means "this much Arabic"

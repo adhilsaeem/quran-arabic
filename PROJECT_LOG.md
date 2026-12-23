@@ -4,7 +4,7 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-21)
+## Status (2026-12-23)
 
 | Area | State |
 |---|---|
@@ -15,6 +15,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Prayer & duas | A prayer/dua step after every 2nd word step, as its own set: everyday phrases, then the prayer step by step, dhikr, daily duas, the adhan (59 texts). The separate Duas tab/library is removed for now; to be redesigned |
 | Review | "Complete the verse" and "What does the highlighted word mean here?" highlight the missing word's meaning in the translation until every other word of the verse is known. Engine mixes due words (most overdue first), then weak words, into every set; > 30 due → catch-up mode (1 new step instead of 2). Practice weak/due words from Profile |
 | Levels | By words learned: 10, 25, 45, 70, 100 … 1,100, then +200 per level. Tiers Beginner (1–3), Elementary (4–6), Intermediate (7–10), Advanced (11+). XP stays for the daily goal |
+| Hadith | One key line from each of the 40 Hadith of an-Nawawī (42), in `public/data/hadith.json` (`npm run hadith`): Arabic checked against fawazahmed0/hadith-api (public domain), English and each word's meaning written for the app, words linked by hand to course words (84% linked). Once a line has a word of the set and 80% of its linked words are known, it ends the set as a hadith card (words tappable; “Hadith · an-Nawawī 13 · Muslim”) every other set, otherwise as a “Complete the hadith” check. 37 lines come up during the course (the first around lesson 10) |
 | Feed screens | Tap any verse word for its meaning, pieces and base word. Home, word, rule, form, question and set-complete cards fit iPhone 13 and iPhone SE in both themes (Playwright). Top bar: close, a thin progress line, headphones. The verdict is a floating rounded sheet (Continue / Got it). Set complete: khatam medallion, مَا شَاءَ ٱللَّٰه, 2×2 stats, new-word chips, level card |
 | Look | Design D: iOS-style grey ground with white rounded cards, system font, tint green #0B7A5F and gold #B08A3E (dark: black, #1C1C1E cards, mint and gold). A calm Islamic touch: a girih (eight-point star) band on Home and Set complete, a pointed arch with a gold hairline behind a new word, star (khatam) medallions for the level, awards and Set complete, a gold star above questions, a star-and-hairline divider. Rings only on Home. Arabic in Scheherazade New (vowel marks sit on their letters; Amiri set them in a high row). Light by default; dark from the header switch or Profile, saved in `settings.theme` and applied before first paint by a script in `index.html` (`src/lib/theme.ts`). Fraunces removed |
 | Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
@@ -24,9 +25,14 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 51 vitest tests (iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 53 vitest tests (hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-23 · `HASH` Hadiths: the 40 Hadith of an-Nawawī
+- Data: `scripts/build-hadith.mjs` → `public/data/hadith.json`. One key line per hadith (the Prophet's words, 2–16 words), each checked against the Arabic of fawazahmed0/hadith-api (`ara-nawawi`, public domain). English written for the app (the published English edition is likely under copyright, so it was only used to check meaning). Automatic matching to Quran words was tried and dropped (1 in 6 wrong: بُنِيَ → “Children”, سُنَّة → “tooth”); each word now has a hand-written gloss and lemma, linked to 248 of 294 words. Pieces (وَ + ٱلْ + word) as on verse words.
+- App: `hadithFor` / `hadithCard` in the engine (a line with a word of the set, 80% of its linked words known, rotating by set); `hadithGap` in exercises (“Complete the hadith”, the word as written or a form already met). The ayah card shows hadiths too (no play button). Credits updated. Gap questions use smaller answer tiles on short screens.
+- 53 tests. Checked on iPhone SE light and iPhone 13 dark (card, word sheet, gap); feed walk on both: no overflowing cards.
 
 ### 2026-12-21 · `ac9cb23` More grammar steps: iḍāfa, saying no, verb patterns
 - Data (`scripts/build-forms.mjs`): `vf` = a verb's pattern (most common `VF:n` in the corpus); `gram` tags: `vf` (208 course verbs of form II–X), `neg` (lā, mā, lam, lan, laysa), `idafa` (nouns heard as “the X of …” in at least 30% and 5 of their verses: أَهْل, أَصْحَاب, بَنِي, سَبِيل…).
@@ -174,6 +180,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
   - `npm run curriculum` rebuilds the one course from `words.json` + `duas.json`. Run it after `npm run duas`.
   - `npm run illustrate` sets word pictures from `PICTURES` in `scripts/svg-more.mjs` (keyed by lemma; add a gloss test for words with several meanings, like عَيْن eye (the picture follows its main meaning)).
   - `npm run forms` (`scripts/build-forms.mjs`) sets each word's base form, clip, verses and `need`, and writes `forms.json`. It needs `scripts/raw/morphology.txt` (gitignored; download `quran-morphology.txt` from github.com/mustafa0x/quran-morphology) and `public/data/verses/`. It rewrites `words.json` in place, so run it on a fresh `words.json` from `build-data.mjs` (or the committed one: it is idempotent enough, but check the counts it prints). Then `npm run illustrate && npm run curriculum`.
+  - `npm run hadith` (`scripts/build-hadith.mjs`) writes `public/data/hadith.json` from its hand-checked table (key line, English, a lemma and gloss for each word). It needs `scripts/raw/hadith/ara-nawawi.json` (gitignored; the curl line is at the top of the script) and checks each line is in it. Run it after `forms`/`curriculum` if word ids change.
   - `npm run dict` (`scripts/build-dict.mjs`) rebuilds `scripts/dict.json` from `scripts/raw/wiktionary-ar.jsonl` (gitignored). To refresh that file: `curl -sL https://kaikki.org/dictionary/Arabic/kaikki.org-dictionary-Arabic.jsonl | node scripts/dict-filter.mjs public/data/words.json > scripts/raw/wiktionary-ar.jsonl` (~1 GB streamed, 8 MB kept). Run `dict` before `forms`, which reads it. Basic verb glosses that rules can't make are `VERB_EN` in build-forms.mjs.
   - `scripts/fix-audio.mjs` is superseded by `build-forms.mjs`; don't run it after `forms`.
   - Grammar rule content lives in `src/lib/grammar.ts`; their ids, categories, order and earliest lesson are in `GRAMMAR` at the top of `build-curriculum.mjs` (keep the two in step). The hand-picked several-meaning words are `SENSES` in `build-forms.mjs`.
@@ -203,6 +210,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - Feminine pairing is by rule (feminine lemma = masculine + ـَة, both describing words, same root), plus dictionary pairs when glossed alike, and a few lexicalised ones are kept apart by hand (`KEEP_APART` in build-forms.mjs: مُصِيبَة, ٱلْوَاقِعَة, صَالِحَات). Feminine present glosses read "she/it …" since Arabic uses "she" for things too.
 - Only ~520 of the 2,297 forms come up in the course (6 per forms lesson); the rest show on word cards and the Words page once their grammar is done.
 - On iPhone SE, an exercise card with a long prompt can run about 10px past the screen and needs a small scroll. A word card with forms and a two-line verse can reach into its bottom padding (under the swipe arrow) by about 17px.
+- Hadiths: words are linked to course words by hand from a lemma; 46 of 294 have no link (no Quran word in that sense). There are no recordings, so hadiths have no listening. 5 lines (3, 6, 14, 19, 27) use words outside the course and never come up. A gap question with a 3-line hadith reaches about 20px into the card's bottom padding on iPhone SE.
 - GitHub Actions warns that `actions/deploy-pages@v4` targets Node 20 (deprecated, still works).
 
 ## Ideas / next
@@ -232,5 +240,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - [x] Example verses on the look-alike compare card (one per word)
 - [x] Highlight the word's meaning in the translation in "Complete the verse" and the meaning-in-a-verse check while the verse has unknown words
 - [x] Open dictionary (Wiktionary) for meanings, verb glosses and feminine pairs
+- [x] Hadiths in the feed: one key line from each of the 40 Hadith of an-Nawawī
+- [ ] More hadiths: short everyday hadiths, then Riyāḍ aṣ-Ṣāliḥīn; a page to read them all
 - [ ] Review the dictionary meanings of the first 300 words by hand; show plurals from the dictionary on noun cards
 - [x] More grammar steps: the idāfa (رَسُولُ ٱللَّه), verb patterns (forms II–X), negation

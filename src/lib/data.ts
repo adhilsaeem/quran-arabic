@@ -59,6 +59,9 @@ export interface DuaData { cats: { id: string; icon: string; title: string }[]; 
 
 export const loadAll = () => Promise.all([load<Word[]>('words.json'), load<Root[]>('roots.json'), load<Unit[]>('curriculum.json'), load<DuaData>('duas.json'), load<Form[]>('forms.json')])
 export const loadChapter = (c: number) => load<Verse[]>(`verses/${c}.json`)
+/** a key line of one of the 40 Hadith of an-Nawawī, its words linked to course words (scripts/build-hadith.mjs) */
+export interface Hadith { n: number; src: string; ar: string; en: string; w: VerseWord[] }
+export const loadHadith = () => load<Hadith[]>('hadith.json')
 export async function loadVerse(ref: string) {
   const [c, a] = ref.split(':').map(Number)
   return (await loadChapter(c)).find(v => v.n === a) ?? null

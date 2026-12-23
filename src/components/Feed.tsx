@@ -208,11 +208,11 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
   return (
     <article className="card ayah-card">
       <div className="ayah-score"><b>{item.known}</b>/{all}</div>
-      <p className="muted small">words of this ayah you know</p>
+      <p className="muted small">words of this {item.hadith ? 'hadith' : 'ayah'} you know</p>
       {item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
         : <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>}
       <p className="verse-en">{item.en}</p>
-      <p className="ref">Quran {item.ref}</p>
+      <p className="ref">{item.hadith ? <>Hadith · an-Nawawī {item.hadith.n} · {item.hadith.src}</> : <>Quran {item.ref}</>}</p>
     </article>
   )
 }

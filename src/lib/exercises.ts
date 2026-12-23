@@ -1,5 +1,5 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, isToken, loadVerse, translit, type Dua, type Lesson, type VerseWord, type Word } from './data'
+import { bare, gloss, isToken, loadVerse, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, knownIds, type State } from './game'
@@ -58,7 +58,9 @@ export type Item =
   | { t: 'dua'; dua: Dua; lines: number[] }
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
   /** a verse where the learner already knows some words (shown, not graded) */
-  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number; toks?: VerseWord[] }
+  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number; toks?: VerseWord[]
+      /** a hadith instead of a verse: its number in an-Nawawī's Forty and who reported it */
+      hadith?: { n: number; src: string } }
 
 export interface CompareRow { ar: string; tr?: string; en: string; note?: string; ref?: string; wid?: number
   /** a few words of a verse around it: [before, the word, after] */
@@ -151,6 +153,15 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
     } catch { return null }
   }
   return null
+}
+
+/** "Complete the hadith": a word of a hadith key line left out, where the line has it in the word's own form. */
+export function hadithGap(h: Hadith, word: Word, near: Word[], pool: Word[]): Item | null {
+  const blank = h.w.findIndex(x => (x[1] === word.id || x[1] === word.of) && bare(x[0]) === bare(word.form))
+  if (blank < 0) return null
+  const hl = hintSpan({ w: h.w, t: h.en }, blank, word.of ?? word.id)
+  const it = choice('gap', word, near, pool, { words: h.w.map(x => x[0]), toks: h.w, blank, t: h.en, ref: `an-Nawawī ${h.n}`, ...(hl ? { hl } : {}) })
+  return it.t === 'choice' ? { ...it, prompt: 'Complete the hadith' } : it
 }
 
 export type Kind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'build' | 'type' | 'easy'

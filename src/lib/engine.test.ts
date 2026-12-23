@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { gloss, type DuaData, type Form, type Root, type Unit, type Word } from './data'
+import { gloss, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
@@ -253,5 +253,41 @@ describe('"Complete the verse" hint', () => {
     setSession(s)
     const again = await senseCheck(w, rows, k)
     expect(again?.t === 'choice' && again.verse?.hl).toBeFalsy()
+  })
+})
+
+describe('hadith', () => {
+  const hs = json<Hadith[]>('hadith.json')
+  const path = () => d.units.flatMap(u => u.lessons)
+  it('has a short key line from each of the 42 hadiths, most words linked to a course word', () => {
+    expect(hs.map(h => h.n)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1))
+    for (const h of hs) {
+      expect(h.w.length, `hadith ${h.n}`).toBeGreaterThanOrEqual(2)
+      expect(h.w.length).toBeLessThanOrEqual(16)
+      expect(h.w.map(x => x[0]).join(' ')).toBe(h.ar.replace(/[،؟!.:]+(?=\s|$)/g, ''))
+      for (const x of h.w) if (x[1] > 0) expect(d.byId.has(x[1]), `${x[0]} → ${x[1]}`).toBe(true)
+      expect(h.w.every(x => x[2])).toBe(true) // every word has its meaning here
+    }
+    const all = hs.flatMap(h => h.w)
+    expect(all.filter(x => x[1] > 0).length / all.length).toBeGreaterThan(0.75)
+  })
+  it('shows a hadith once most of its words are known, and never to a beginner', async () => {
+    const s = fresh(); s.settings.readsArabic = true; s.stats.sessions = 1
+    expect((await buildSet(d, s)).items.some(i => i.t === 'ayah' && i.hadith)).toBe(false)
+    for (const l of path().slice(0, 160)) { for (const id of [...l.words, ...Object.values(l.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() - DAY); if (l.kind === 'dua' || l.intro || l.soft) s.lessons[l.kind === 'dua' ? l.id : (l.intro ?? l.soft)!] = { crowns: 1, best: 100 } }
+    let card_: Item | undefined, gap: Item | undefined
+    for (let k = 0; k < 12 && !(card_ && gap); k++) {
+      s.stats.sessions = k
+      const set = await buildSet(d, s)
+      card_ ??= set.items.find(i => i.t === 'ayah' && i.hadith)
+      gap ??= set.items.find(i => i.t === 'choice' && i.prompt === 'Complete the hadith')
+    }
+    expect(card_ && card_.t === 'ayah' && card_.ref).toMatch(/^h:\d+$/)
+    expect(gap).toBeDefined()
+    if (gap?.t === 'choice') {
+      const v = gap.verse!
+      expect(v.toks![v.blank][1]).toBe(+gap.answer) // the left-out word is the answer
+      expect(v.ref).toMatch(/^an-Nawawī \d+$/)
+    }
   })
 })

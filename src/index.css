@@ -537,6 +537,7 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .options { gap:12px; margin-top:0 }
 .opt { min-height:72px; border:2px solid transparent; border-radius:22px; background:var(--card); box-shadow:none; font-size:17px; font-weight:500 }
 .ar-options .opt { min-height:96px }
+@media (max-height:700px) { .ex:has(.example.gap) .ar-options .opt { min-height:72px; padding:6px 12px } }
 .opt:hover:not(:disabled) { border-color:var(--sep) }
 .opt.right { background:var(--ok-soft); border-color:var(--ok) } .opt.wrong { background:var(--bad-soft); border-color:var(--bad) }
 .opt.right::after, .opt.wrong::after { position:absolute; top:10px; right:10px; width:24px; height:24px; border-radius:12px; display:grid; place-items:center; font-size:14px; font-weight:800; line-height:1 }
