@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { gloss, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
-import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread } from './engine'
+import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
 import { DAY, fresh } from './game'
 import { grammarById } from './grammar'
@@ -289,5 +289,26 @@ describe('hadith', () => {
       expect(v.toks![v.blank][1]).toBe(+gap.answer) // the left-out word is the answer
       expect(v.ref).toMatch(/^an-Nawawī \d+$/)
     }
+  })
+})
+
+describe('home', () => {
+  const path = () => d.units.flatMap(u => u.lessons)
+  it('starts new learners in the Night theme', () => {
+    expect(fresh().settings.theme).toBe('dark')
+  })
+  it('shows al-Fātiḥa 1:2 to a beginner, then a short verse of known words that stays the same all day', async () => {
+    const s = fresh()
+    const first = await verseOfDay(d, s, '2026-12-23')
+    expect(first?.ref).toBe('1:2')
+    for (const l of path().slice(0, 120)) for (const id of l.words) s.cards[id] = card(1, Date.now() - DAY)
+    const a = await verseOfDay(d, s, '2026-12-23'), b = await verseOfDay(d, s, '2026-12-23')
+    expect(a?.ref).toBe(b?.ref)
+    expect(a!.words.length).toBeGreaterThanOrEqual(3)
+    expect(a!.words.length).toBeLessThanOrEqual(10)
+    expect(a!.known / a!.words.length).toBeGreaterThanOrEqual(0.5)
+    expect(a!.known).toBe(a!.words.filter(w => a!.isKnown(w[1])).length)
+    const days = await Promise.all(['2026-12-24', '2026-12-25', '2026-12-26'].map(k => verseOfDay(d, s, k)))
+    expect(new Set([a!.ref, ...days.map(v => v?.ref)]).size).toBeGreaterThan(1) // it changes from day to day
   })
 })

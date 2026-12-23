@@ -29,7 +29,7 @@ function ScrollToTop() {
 function BackLink({ pathname }: { pathname: string }) {
   const nav = useNavigate()
   const fromWords = pathname.startsWith('/root/')
-  const label = fromWords ? 'Words' : 'Summary'
+  const label = fromWords ? 'Words' : 'Home'
   const go = () => { if (fromWords && history.state?.idx > 0) nav(-1); else nav(fromWords ? '/words' : '/') }
   return <button className="back-link" onClick={go} aria-label={`Back to ${label}`}><Icon name="chevL" size={24} />{label}</button>
 }

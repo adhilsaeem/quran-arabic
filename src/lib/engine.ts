@@ -5,7 +5,7 @@ import { bare, gloss, loadHadith, loadVerse, translit, type Hadith, type Lesson,
 import type { Data } from './DataContext'
 import { buildGrammar, grammarById, grammarOfCat } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
-import { dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
+import { dayKey, dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
 import { LETTERS_UNIT } from './letters'
 
 /** One thing to learn next: a pair of words (or of forms of words), a prayer/dua, a grammar step, or a letters lesson. */
@@ -263,6 +263,38 @@ async function ayahCard(d: Data, s: State, ws: Word[]): Promise<Item | null> {
   }
   if (!best?.v) return null
   return { t: 'ayah', ref: best.ref, en: best.v.t, known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })), toks: best.v.w }
+}
+
+/** Home's verse of the day: a short verse (3–10 words) with as many words the learner knows as possible,
+ *  the same all day (seeded by the date); al-Fātiḥa 1:2 until a few words are known. */
+export async function verseOfDay(d: Data, s: State, day = dayKey(Date.now())) {
+  const knows = (id: number) => id > 0 && (s.cards[d.canon(id)]?.box ?? 0) >= KNOWN_BOX
+  let seed = 0
+  for (const ch of day) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
+  const ws = knownIds(s).map(id => d.byId.get(id)).filter((w): w is Word => !!w && w.ex.length > 0)
+    .map(w => [rnd(), w] as const).sort((a, b) => a[0] - b[0]).map(x => x[1])
+  const chapters = new Set<number>()
+  let best: { ref: string; v: NonNullable<Awaited<ReturnType<typeof loadVerse>>>; k: number; r: number } | null = null
+  for (const w of ws.slice(0, 12)) {
+    for (const ref of w.ex.slice(0, 3)) {
+      const c = +ref.split(':')[0]
+      if (!chapters.has(c) && chapters.size >= 4) continue
+      chapters.add(c)
+      try {
+        const v = await loadVerse(ref)
+        if (!v || v.w.length < 3 || v.w.length > 10) continue
+        const k = v.w.filter(x => knows(x[1])).length, r = k / v.w.length
+        if (k >= 2 && (!best || r > best.r || (r === best.r && k > best.k))) best = { ref, v, k, r }
+      } catch { /* offline: try the next */ }
+    }
+  }
+  if (!best) {
+    const v = await loadVerse('1:2').catch(() => null)
+    if (!v) return null
+    best = { ref: '1:2', v, k: v.w.filter(x => knows(x[1])).length, r: 0 }
+  }
+  return { ref: best.ref, en: best.v.t, words: best.v.w, known: best.k, isKnown: (id: number) => knows(id) }
 }
 
 /** A hadith line (an-Nawawī's Forty) with at least one word of this set, 80% of its linked words known; rotates by set. */

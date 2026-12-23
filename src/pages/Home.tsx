@@ -1,81 +1,97 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Ar } from '../components/bits'
 import { Rings } from '../components/game/Widgets'
 import { Icon } from '../components/Icon'
 import { Girih, StarIcon } from '../components/Ornament'
+import { VerseText } from '../components/WordSheet'
+import { Wordmark } from '../components/Wordmark'
 import { gloss } from '../lib/data'
 import { useData } from '../lib/DataContext'
-import { levelInfo, nextSteps } from '../lib/engine'
+import { levelInfo, nextSteps, verseOfDay } from '../lib/engine'
 import { grammarById } from '../lib/grammar'
-import { dayKey, DAY, dueIds, liveStreak, todayXp } from '../lib/game'
+import { dayKey, dueIds, liveStreak, todayXp } from '../lib/game'
 import { useStore } from '../lib/store'
 
-const pct = (x: number) => (x * 100).toFixed(x < 0.1 ? 1 : 0)
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const pct = (x: number) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)
 
-/** Home ("Summary"): today's three rings, the streak, what's next, this week, and one Continue button. */
+/** the Hijri date (Umm al-Qurā), or '' where the browser has no Islamic calendar */
+function hijri(t: Date) {
+  try {
+    const s = new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(t)
+    return /\d{4}/.test(s) ? s.replace(/\s*AH$/, '') : ''
+  } catch { return '' }
+}
+
+type Vod = Awaited<ReturnType<typeof verseOfDay>>
+
+/** Home: how much of the Quran you understand, a verse of the day with the words you know lit,
+ *  streak · XP · level, and one Continue button that says what comes next. */
 export default function Home() {
   const d = useData()
   const s = useStore()
+  const [vod, setVod] = useState<Vod>(null)
+  const day = dayKey(Date.now()), known = Object.keys(s.cards).length
+  useEffect(() => {
+    let on = true
+    verseOfDay(d, s, day).then(v => { if (on) setVod(v) }, () => {})
+    return () => { on = false }
+    // the verse changes with the day and as words are learned, not on every state change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, day, known])
   if (!s.onboarded) return <Navigate to="/welcome" replace />
+
   const lv = levelInfo(s)
   const due = dueIds(s).filter(id => d.byId.has(id)).length
   const up = nextSteps(d, s, 1)[0]
   const streak = liveStreak(s)
   const xp = todayXp(s), cov = d.cov(s)
   const upWord = up?.kind === 'words' ? d.byId.get(up.ids[0]) : undefined
-  const upBase = upWord?.of ? d.byId.get(upWord.of) : undefined
-  // this week, Monday first
-  const now = new Date(), monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7), 12)
-  const week = DAYS.map((_, i) => { const t = monday.getTime() + i * DAY; return { xp: s.days[dayKey(t)] ?? 0, future: t > Date.now() } })
-  const weekXp = week.reduce((a, x) => a + x.xp, 0), top = Math.max(s.goal, ...week.map(x => x.xp))
-  const lit = Math.min(7, streak)
+  const now = new Date(), hj = hijri(now)
+  const next = upWord ? <>{up.kind === 'words' && up.ids.length > 1 ? `${up.ids.length} new words` : 'New word'} · <Ar>{upWord.form}</Ar> {gloss(upWord)}</>
+    : up?.kind === 'grammar' ? <>Grammar · {grammarById.get(up.lesson.id)?.title ?? up.lesson.title}</>
+    : up?.kind === 'dua' ? <>Prayer · {up.lesson.title}</>
+    : up?.kind === 'letters' ? <>Letters · {up.lesson.title}</>
+    : due ? <>{due} words to review</> : <>Practice</>
 
   return (
     <div className="home">
-      <Girih height={240} />
+      <Girih height={220} />
       <div className="home-title">
-        <div>
-          <div className="caption">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1>Summary</h1>
-        </div>
-        <Ar className="today-ar">اليوم</Ar>
+        <Wordmark height={44} />
+        <div className="caption">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{hj && <> · {hj}</>}</div>
       </div>
 
-      <section className="card today" aria-label="Today">
-        <div className="card-head"><StarIcon /> Today</div>
-        <div className="today-body">
-          <Rings size={150} width={18} rings={[[xp / s.goal, '--r1', '--r1-soft'], [lv.into / lv.need, '--r2', '--r2-soft'], [cov, '--r3', '--r3-soft']]} />
-          <div className="legend">
-            <div><span>XP</span><b className="r1">{xp}<small>/{s.goal}</small></b></div>
-            <div><span>Level {lv.level}</span><b className="r2">{lv.words}<small>/{lv.next} words</small></b></div>
-            <div><span>Quran</span><b className="r3">{pct(cov)}<small>%</small></b></div>
+      <section className="card hero-q" aria-label="Your Quran understanding">
+        <div className="hq-top">
+          <div className="hq-ring">
+            <Rings size={104} width={10} rings={[[cov, '--r3', '--fill']]} />
+            <b>{pct(cov)}<small>%</small></b>
+          </div>
+          <div className="hq-text">
+            <h1>You understand {pct(cov)}% of the Quran’s words</h1>
+            <span>{lv.words} {lv.words === 1 ? 'word' : 'words'} learned</span>
           </div>
         </div>
+        {vod && <div className="vod">
+          <div className="vod-head"><StarIcon size={14} /> Verse of the day</div>
+          <VerseText words={vod.words} refKey={vod.ref} cls={w => vod.isKnown(w[1]) ? 'vk' : 'vu'} />
+          <p className="vod-en">{vod.en.replace(/\s*[-–—]\s*$/, "")}</p>
+          <div className="vod-ref">Quran {vod.ref} · {vod.known} of {vod.words.length} words known · tap a word</div>
+        </div>}
       </section>
 
-      <div className="home-pair">
-        <section className="card mini" aria-label={`${streak}-day streak`}>
-          <div className="mini-head">Streak</div>
-          <div className="streak-num"><Icon name="flame" />{streak}<small>{streak === 1 ? 'day' : 'days'}</small></div>
-          <div className="streak-bar" aria-hidden>{DAYS.map((_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}</div>
-        </section>
-        <section className="card mini" aria-label="Up next">
-          <div className="mini-head">Up next</div>
-          {upWord ? <div className="up-word"><Ar>{upWord.form}</Ar><span>{gloss(upWord)}</span></div>
-            : up && up.kind !== 'words' ? <div className="up-step">{up.kind === 'grammar' ? <StarIcon size={16} /> : <Icon name={up.kind === 'dua' ? 'hands' : 'pen'} />}<b>{up.kind === 'grammar' ? grammarById.get(up.lesson.id)?.title ?? up.lesson.title : up.lesson.title}</b></div>
-            : <div className="up-step"><b>Reviews</b></div>}
-          <div className="caption-sm">{upBase ? <>form of <Ar>{upBase.form}</Ar></> : up?.kind === 'grammar' ? 'Grammar' : up?.kind === 'words' ? `+${up.ids.length} new` : ''}{due > 0 && ` · ${due} to review`}</div>
-        </section>
+      <div className="home-stats">
+        <Link to="/me" className="card hs" aria-label={`${streak}-day streak`}><Icon name="flame" /><b>{streak} {streak === 1 ? 'day' : 'days'}</b><span>streak</span></Link>
+        <Link to="/me" className="card hs" aria-label={`${xp} of ${s.goal} XP today`}><Rings size={22} width={3.5} rings={[[xp / s.goal, '--r2', '--fill']]} /><b>{xp}/{s.goal}</b><span>XP today</span></Link>
+        <Link to="/me" className="card hs" aria-label={`Level ${lv.level}, ${lv.name}`}><StarIcon size={20} /><b>Level {lv.level}</b><span>{lv.name}</span></Link>
       </div>
 
-      <section className="card week" aria-label={`This week: ${weekXp} XP`}>
-        <div className="week-head"><b>This week</b><span>{weekXp} XP</span></div>
-        <div className="week-bars" aria-hidden>{week.map((x, i) => <div key={i}><i style={{ height: Math.max(4, (x.xp / top) * 52) }} className={x.xp ? 'on' : ''} /><span>{DAYS[i]}</span></div>)}</div>
-      </section>
-
       <div className="play-dock">
-        <Link to="/play" className="play-btn-big"><Icon name="play" /> {s.stats.sessions ? 'Continue' : 'Start'}</Link>
+        <Link to="/play" className="play-btn-big continue">
+          <span className="cont-text"><b>{s.stats.sessions ? 'Continue' : 'Start'}</b><span>{next}</span></span>
+          <Icon name="chev" />
+        </Link>
       </div>
     </div>
   )

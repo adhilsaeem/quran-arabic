@@ -62,7 +62,7 @@ export function due(row: Row, now: Date, windowMin = WINDOW_MIN): Kind[] {
 
 const MESSAGES: Record<Kind, { title: string; body: string }[]> = {
   practice: [
-    { title: 'Time for today’s words', body: 'A few minutes of Quran Arabic keeps them fresh.' },
+    { title: 'Time for today’s words', body: 'A few minutes of Saʿy keeps them fresh.' },
     { title: 'Keep your streak going', body: 'One short set is enough for today.' },
     { title: 'Your words are waiting', body: 'Review what you learned and meet a few new words.' },
   ],

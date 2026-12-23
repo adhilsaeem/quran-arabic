@@ -1,10 +1,10 @@
-// Light by default; the header button switches to dark. index.html applies the saved theme before
+// Night (dark) by default for new users; Parchment (light) from Profile. index.html applies the saved theme before
 // the app loads (no flash); this keeps <html data-theme> and the browser bar colour in step after that.
 import { useEffect } from 'react'
 import { useStore } from './store'
 
 export type Theme = 'light' | 'dark'
-const BAR: Record<Theme, string> = { light: '#F2F2F7', dark: '#000000' }
+const BAR: Record<Theme, string> = { light: '#F4EEDF', dark: '#0E1530' }
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t

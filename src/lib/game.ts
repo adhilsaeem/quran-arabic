@@ -59,7 +59,7 @@ export const fresh = (): State => ({
   streak: { count: 0, lastDay: '', freezes: 0, best: 0 },
   lessons: {}, cards: {}, achievements: {}, dhikr: {}, course: 2,
   stats: { answered: 0, correct: 0, sessions: 0, perfect: 0, ms: 0, bestCombo: 0 },
-  settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders(), theme: 'light' },
+  settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders(), theme: 'dark' },
 })
 
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */
@@ -69,8 +69,9 @@ export function migrate(raw: unknown): State {
   const r = raw as Record<string, unknown>
   if (r.v === 2) {
     const v = r as unknown as State
-    // progress saved before the one-course layout is matched to it once the data has loaded
-    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings, reminders: { ...s.settings.reminders, ...v.settings?.reminders } } }
+    // progress saved before the one-course layout is matched to it once the data has loaded;
+    // progress saved before themes was shown light (Parchment), and stays so
+    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings, theme: v.settings?.theme ?? 'light', reminders: { ...s.settings.reminders, ...v.settings?.reminders } } }
   }
   // v1: { lessons: {id: score}, cards: {id: {box, due}} }
   const cards = (r.cards ?? {}) as Record<string, { box?: number; due?: number }>

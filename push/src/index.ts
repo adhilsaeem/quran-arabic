@@ -1,4 +1,4 @@
-// Quran Arabic reminders: stores Web Push subscriptions and sends the daily
+// Saʿy (Quran Arabic) reminders: stores Web Push subscriptions and sends the daily
 // practice and morning/evening adhkar reminders from a 15-minute cron.
 import { buildPushPayload, type PushSubscription, type VapidKeys } from '@block65/webcrypto-web-push'
 import { due, KINDS, localNow, message, parseHM, validTz, type Kind, type Row } from './schedule'
