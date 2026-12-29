@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Ar } from '../components/bits'
+import { Ar, Trans } from '../components/bits'
 import { Rings } from '../components/game/Widgets'
 import { Icon } from '../components/Icon'
 import { Girih, StarIcon } from '../components/Ornament'
@@ -76,7 +76,7 @@ export default function Home() {
         {vod && <div className="vod">
           <div className="vod-head"><StarIcon size={14} /> Verse of the day</div>
           <VerseText words={vod.words} refKey={vod.ref} cls={w => vod.isKnown(w[1]) ? 'vk' : 'vu'} />
-          <p className="vod-en">{vod.en.replace(/\s*[-–—]\s*$/, "")}</p>
+          <Trans className="vod-en" en={vod.en.replace(/\s*[-–—]\s*$/, "")} ml={vod.ml} />
           <div className="vod-ref">Quran {vod.ref} · {vod.known} of {vod.words.length} words known · tap a word</div>
         </div>}
       </section>

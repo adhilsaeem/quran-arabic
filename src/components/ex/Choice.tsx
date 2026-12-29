@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Item } from '../../lib/exercises'
-import { Ar, Illustration, SayIt, Speak } from '../bits'
+import { Ar, Illustration, SayIt, Speak, Trans } from '../bits'
 import { Icon } from '../Icon'
 import { VerseText } from '../WordSheet'
 
@@ -51,7 +51,7 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
             : i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
             : <span key={i}>{x} </span>)}</div>}
-          <figcaption><div className="verse-en">{item.verse.hl ? <>{item.verse.t.slice(0, item.verse.hl[0])}<mark className="gap-hl">{item.verse.t.slice(...item.verse.hl)}</mark>{item.verse.t.slice(item.verse.hl[1])}</> : item.verse.t}</div><div className="ref">{item.verse.ref}</div></figcaption>
+          <figcaption><Trans en={item.verse.t} ml={item.verse.ml} hl={item.verse.hl} />{item.verse.mlHint && picked === null && <div className="ml-hint" lang="ml">ഈ വാക്ക്: <b>{item.verse.mlHint}</b></div>}<div className="ref">{item.verse.ref}</div></figcaption>
         </figure>}
       </div>
       <div className={'options' + (item.options.some(o => o.ar) ? ' ar-options' : '')} role="group" aria-label="Answers">

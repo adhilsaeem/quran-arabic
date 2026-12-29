@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { gloss, posLabel, translit, type VerseWord } from '../lib/data'
+import { gloss, isMl, partGloss, posLabel, translit, type VerseWord } from '../lib/data'
 import { clipUrl, playClip } from '../lib/audio'
 import { useData } from '../lib/DataContext'
 import { KNOWN_BOX } from '../lib/game'
@@ -45,12 +45,14 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
   const known = (s.cards[w[1]]?.box ?? 0) >= KNOWN_BOX
   const parts = w[4]
   const here = w[2]?.replace(/\s+/g, ' ').trim()
+  // in Malayalam: the word's meaning, with the English meaning in this verse underneath (only English has it per verse)
+  const mlMain = isMl() && base ? gloss(base) : null
   return createPortal(
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet word-sheet" role="dialog" aria-modal="true" aria-label="Word in this verse" onClick={e => e.stopPropagation()}>
         <div className="sheet-head">
           <Ar className="med">{w[0]}</Ar>
-          <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}<b>{here}</b></span>
+          <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}{mlMain ? <><b className="ml" lang="ml">{mlMain}</b>{here && <small className="ws-here">here: {here}</small>}</> : <b>{here}</b>}</span>
           {c > 0 && v > 0 && <button type="button" className="speak" aria-label="Listen to this word" onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>}
           <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus><Icon name="close" /></button>
         </div>
@@ -58,7 +60,7 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
           <span className="caption-sm">How it's built</span>
           <div className="parts-row" dir="rtl">
             {parts.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
-              <Ar>{ar}</Ar><small>{k === 'the' ? 'the' : k === 'word' ? (base ? gloss(base) : '') : en}</small>
+              <Ar>{ar}</Ar><small>{k === 'the' ? partGloss('the') : k === 'word' ? (base ? gloss(base) : '') : partGloss(en ?? '')}</small>
             </span>)}
           </div>
         </div>}

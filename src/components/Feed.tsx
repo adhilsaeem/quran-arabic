@@ -7,7 +7,7 @@ import { ACHIEVEMENTS, applySession, liveStreak, type SessionReward } from '../l
 import { feedback } from '../lib/sound'
 import { commit, commitWith, getState, useStore } from '../lib/store'
 import { enableReminders, pushStatus, reportGoalMet } from '../lib/push'
-import { Ar, Meter } from './bits'
+import { Ar, Meter, Trans } from './bits'
 import { Girih, Khatam, Ornament } from './Ornament'
 import { gloss, type Word } from '../lib/data'
 import { useData } from '../lib/DataContext'
@@ -211,7 +211,7 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
       <p className="muted small">words of this {item.hadith ? 'hadith' : 'ayah'} you know</p>
       {item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
         : <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>}
-      <p className="verse-en">{item.en}</p>
+      <Trans en={item.en} ml={item.ml} />
       <p className="ref">{item.hadith ? <>Hadith · an-Nawawī {item.hadith.n} · {item.hadith.src}</> : <>Quran {item.ref}</>}</p>
     </article>
   )

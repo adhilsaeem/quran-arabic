@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { dictMeanings, gloss, isToken, loadVerse, ofWord, posLabel, translit, vfName, type Verse, type Word } from '../lib/data'
-import { Ar, Illustration, Speak } from './bits'
+import { dictMeanings, gloss, isMl, partGloss, isToken, loadVerse, ofWord, posLabel, translit, vfName, type Verse, type Word } from '../lib/data'
+import { Ar, Illustration, Speak, Trans } from './bits'
 import { VerseText } from './WordSheet'
 import { Icon } from './Icon'
 import { useData } from '../lib/DataContext'
@@ -26,7 +26,7 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
     <figure className="example">
       <VerseText words={state.v.w} refKey={refKey} cls={w => (word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''} />
       <figcaption>
-        <div className="verse-en">{state.v.t}</div>
+        <Trans en={state.v.t} ml={state.v.ml} />
         <div className="ref">Quran {refKey}</div>
       </figcaption>
     </figure>
@@ -97,7 +97,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         {word.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{word.root.split('').join(' ')}</Ar></button>
           : <div className="info-tile"><span>Root</span><b>—</b></div>}
       </div>}
-      {!base && dictMeanings(word).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(word).join(' · ')}</p>}
+      {!base && !isMl() && dictMeanings(word).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(word).join(' · ')}</p>}
       {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
         <span className="caption-sm">Forms</span>
         {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
@@ -119,7 +119,7 @@ export function Parts({ word, base }: { word: Word; base: Word }) {
       <div className="parts-row" dir="rtl">
         {word.parts!.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
           <Ar>{ar}</Ar>
-          <small>{k === 'word' ? `${en || gloss(base)}${tag ? ` · ${tag}` : ''}` : en}</small>
+          <small>{k === 'word' ? `${en ? partGloss(en) : gloss(base)}${tag ? ` · ${tag}` : ''}` : partGloss(en)}</small>
         </span>)}
       </div>
     </div>

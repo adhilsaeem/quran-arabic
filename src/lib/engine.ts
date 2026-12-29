@@ -1,7 +1,7 @@
 // The learning engine behind Play: one stream of things to learn, and sets of cards built from it.
 // Like the exam-prep recommender, each set mixes new ground, what is due for review, and words that need strengthening;
 // with a big review backlog it switches to catch-up (fewer new words).
-import { bare, gloss, loadHadith, loadVerse, translit, type Hadith, type Lesson, type Word } from './data'
+import { bare, gloss, loadHadith, loadVerse, senseGloss, translit, type Hadith, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
 import { buildGrammar, grammarById, grammarOfCat } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
@@ -204,7 +204,7 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
       const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
     }
     if (w.senses?.length) {
-      const rows: CompareRow[] = await Promise.all(w.senses.map(async x => ({ ar: x.f, en: x.en, note: x.note, ref: x.ref,
+      const rows: CompareRow[] = await Promise.all(w.senses.map(async (x, k) => ({ ar: x.f, en: senseGloss(w, k), note: x.note, ref: x.ref,
         ctx: await verseBit(x.ref, t => t[1] === w.id && bare(t[0]) === bare(x.f)) })))
       block.push({ t: 'compare', title: 'One word, different meanings', sub: 'The verse tells you which one is meant.', rows })
       const chk = await senseCheck(w, rows, Math.floor(Math.random() * rows.length)); if (chk) checks.push(chk)
@@ -262,7 +262,7 @@ async function ayahCard(d: Data, s: State, ws: Word[]): Promise<Item | null> {
     }
   }
   if (!best?.v) return null
-  return { t: 'ayah', ref: best.ref, en: best.v.t, known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })), toks: best.v.w }
+  return { t: 'ayah', ref: best.ref, en: best.v.t, ...(best.v.ml ? { ml: best.v.ml } : {}), known: best.k, words: best.v.w.map(x => ({ ar: x[0], known: x[1] > 0 && knows(x[1]) })), toks: best.v.w }
 }
 
 /** Home's verse of the day: a short verse (3–10 words) with as many words the learner knows as possible,
@@ -294,7 +294,7 @@ export async function verseOfDay(d: Data, s: State, day = dayKey(Date.now())) {
     if (!v) return null
     best = { ref: '1:2', v, k: v.w.filter(x => knows(x[1])).length, r: 0 }
   }
-  return { ref: best.ref, en: best.v.t, words: best.v.w, known: best.k, isKnown: (id: number) => knows(id) }
+  return { ref: best.ref, en: best.v.t, ml: best.v.ml, words: best.v.w, known: best.k, isKnown: (id: number) => knows(id) }
 }
 
 /** A hadith line (an-Nawawī's Forty) with at least one word of this set, 80% of its linked words known; rotates by set. */

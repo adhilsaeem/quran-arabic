@@ -1,5 +1,5 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, isToken, loadVerse, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
+import { bare, gloss, isMl, isToken, loadVerse, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, knownIds, type State } from './game'
@@ -12,7 +12,11 @@ export interface VerseGap { words: string[]; blank: number; t: string; ref: stri
   /** the verse's words with ids and pieces, so they can be tapped once answered */
   toks?: VerseWord[]
   /** where the missing word's meaning is in the translation `t` (start, end), shown highlighted as a hint */
-  hl?: [number, number] }
+  hl?: [number, number]
+  /** the Malayalam translation, when meanings are in Malayalam */
+  ml?: string
+  /** in Malayalam, the hint is the missing word's meaning on its own line (it can't be found inside the translation) */
+  mlHint?: string }
 
 const LITTLE = new Set('the a an and of is are was were be been in to for it its that this these those who which with by on at as or so then has have had will not o surely indeed verily i me my we us our you your he him his she her they them their one'.split(' '))
 const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f\u02BB-\u02BF’']/g, '').toLowerCase()
@@ -58,7 +62,7 @@ export type Item =
   | { t: 'dua'; dua: Dua; lines: number[] }
   | { t: 'order'; prompt: string; words: Word[]; tiles: number[]; en: string; wids: number[] }
   /** a verse where the learner already knows some words (shown, not graded) */
-  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; known: number; toks?: VerseWord[]
+  | { t: 'ayah'; ref: string; words: { ar: string; known: boolean }[]; en: string; ml?: string; known: number; toks?: VerseWord[]
       /** a hadith instead of a verse: its number in an-Nawawī's Forty and who reported it */
       hadith?: { n: number; src: string } }
 
@@ -135,10 +139,12 @@ function build(word: Word): Item | null {
  * The word's meaning in the verse translation, highlighted as a hint while the verse still has words the learner
  * doesn't know; once all the others are known, the verse itself is the clue.
  */
+const needHint = (v: { w: VerseWord[] }, i: number, self: number) => !knownSet || v.w.some((x, k) => k !== i && x[1] > 0 && x[1] !== self && !knownSet!.has(x[1]))
 function hintSpan(v: { w: VerseWord[]; t: string }, i: number, self: number): [number, number] | null {
-  const hint = !knownSet || v.w.some((x, k) => k !== i && x[1] > 0 && x[1] !== self && !knownSet!.has(x[1]))
-  return hint ? glossSpan(v.t, v.w[i][2] ?? '') : null
+  return needHint(v, i, self) ? glossSpan(v.t, v.w[i][2] ?? '') : null
 }
+/** the Malayalam hint for a gap: the missing word's meaning, while the verse still has words the learner doesn't know */
+const mlHintFor = (v: { w: VerseWord[] }, i: number, word: Word) => isMl() && needHint(v, i, word.of ?? word.id) ? { mlHint: gloss(word) } : {}
 
 async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null> {
   for (const ref of word.ex.slice(0, 3)) {
@@ -149,7 +155,7 @@ async function gap(word: Word, near: Word[], pool: Word[]): Promise<Item | null>
       const blank = v.w.findIndex(x => isToken(word, x) && (!!word.of || bare(x[0]) === bare(word.form)))
       if (blank < 0) continue
       const hl = hintSpan(v, blank, word.of ?? word.id)
-      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), toks: v.w, blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) })
+      return choice('gap', word, near, pool, { words: v.w.map(x => x[0]), toks: v.w, blank, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}), ...(v.ml ? { ml: v.ml } : {}), ...mlHintFor(v, blank, word) })
     } catch { return null }
   }
   return null
@@ -160,7 +166,7 @@ export function hadithGap(h: Hadith, word: Word, near: Word[], pool: Word[]): It
   const blank = h.w.findIndex(x => (x[1] === word.id || x[1] === word.of) && bare(x[0]) === bare(word.form))
   if (blank < 0) return null
   const hl = hintSpan({ w: h.w, t: h.en }, blank, word.of ?? word.id)
-  const it = choice('gap', word, near, pool, { words: h.w.map(x => x[0]), toks: h.w, blank, t: h.en, ref: `an-Nawawī ${h.n}`, ...(hl ? { hl } : {}) })
+  const it = choice('gap', word, near, pool, { words: h.w.map(x => x[0]), toks: h.w, blank, t: h.en, ref: `an-Nawawī ${h.n}`, ...(hl ? { hl } : {}), ...mlHintFor(h, blank, word) })
   return it.t === 'choice' ? { ...it, prompt: 'Complete the hadith' } : it
 }
 
@@ -193,12 +199,12 @@ export async function senseCheck(word: Word, rows: CompareRow[], target: number)
   for (const ref of refs.slice(0, 3)) {
     try {
       const v = await loadVerse(ref)
-      if (!v || v.w.length > 11 || v.t.length > 120) continue // short enough to fit a small phone
+      if (!v || v.w.length > 11 || v.t.length > 120 || (isMl() && (v.ml?.length ?? 0) > 150)) continue // short enough to fit a small phone
       const at = row.wid && !row.ref ? v.w.findIndex(x => x[1] === row.wid) : v.w.findIndex(x => x[1] === (word.of ?? word.id) && bare(x[0]) === bare(row.ar))
       const i = at >= 0 ? at : v.w.findIndex(x => x[1] === (word.of ?? word.id))
       if (i < 0) continue
       const hl = hintSpan(v, i, v.w[i][1])
-      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), toks: v.w, blank: i, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}) },
+      return { t: 'choice', kind: 'sense', wid: word.id, word, prompt: 'What does the highlighted word mean here?', verse: { words: v.w.map(x => x[0]), toks: v.w, blank: i, t: v.t, ref: `Quran ${ref}`, ...(hl ? { hl } : {}), ...(v.ml ? { ml: v.ml } : {}) },
         options: shuffle(rows.map((r, k) => ({ id: String(k), text: r.en }))), answer: String(target) }
     } catch { return null }
   }

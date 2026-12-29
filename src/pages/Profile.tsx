@@ -68,6 +68,10 @@ export default function Profile() {
           <select value={s.goal} onChange={e => commit(x => { x.goal = +e.target.value })}>
             <option value={20}>Casual · 20 XP</option><option value={50}>Regular · 50 XP</option><option value={100}>Serious · 100 XP</option><option value={200}>Intense · 200 XP</option>
           </select></label>
+        <label className="g-row">{sq('chat', '#24306B')}<span className="g-label">Meanings in<span className="small muted block">Word meanings and verse translations</span></span>
+          <select value={s.settings.lang ?? 'en'} onChange={e => commit(x => { x.settings.lang = e.target.value as 'en' | 'ml' })}>
+            <option value="en">English</option><option value="ml">മലയാളം (Malayalam)</option>
+          </select></label>
         {toggle('Sound effects', 'soundOn', '#1F7A4D', s.settings.sound, v => commit(x => { x.settings.sound = v }))}
         {toggle('Vibration', 'bolt', '#5856D6', s.settings.haptics, v => commit(x => { x.settings.haptics = v }))}
         {toggle('Mute all sound', 'soundOff', '#8E8E93', s.settings.muted, v => commit(x => { x.settings.muted = v }), 'Recitation, effects and listening. For one lesson only, use the headphones button.')}

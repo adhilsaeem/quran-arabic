@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
-import { loadAll } from './lib/data'
+import { lang as curLang, loadAll, setLang } from './lib/data'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
-import { commit, commitWith, getState } from './lib/store'
+import { commit, commitWith, getState, useStore } from './lib/store'
 import { useTheme } from './lib/theme'
 import Adhkar from './pages/Adhkar'
 import Alphabet from './pages/Alphabet'
@@ -39,13 +39,18 @@ export default function App() {
   const [err, setErr] = useState(false)
   const [tries, setTries] = useState(0)
   const theme = useTheme()
+  // meanings in English or Malayalam: the screens redraw once Malayalam has loaded
+  const want = useStore().settings.lang ?? 'en'
+  const [langKey, setLangKey] = useState(curLang())
+  useEffect(() => { document.documentElement.lang = langKey === 'ml' ? 'ml' : 'en'; document.documentElement.dataset.lang = langKey }, [langKey])
+  useEffect(() => { let on = true; setLang(want).then(() => on && setLangKey(want), () => on && setLangKey(curLang())); return () => { on = false } }, [want])
   const { pathname } = useLocation()
   const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
   const home = pathname === '/'
 
   useEffect(() => {
     setErr(false)
-    loadAll().then(([w, r, u, dd, f]) => {
+    Promise.all([loadAll(), setLang(getState().settings.lang ?? 'en').catch(() => {})]).then(([[w, r, u, dd, f]]) => {
       const data = buildData(w, r, u, dd, f)
       // progress from the older two-course layout is matched to the one course, once
       if (getState().course < 2) commitWith(st => syncCourse(data, st))
@@ -68,7 +73,7 @@ export default function App() {
       <main className={focus ? 'focus' : ''}>
         {err ? <div className="center-page"><h1>Couldn't load the course</h1><p className="muted">Check your connection and try again.</p><button className="btn primary" onClick={() => setTries(t => t + 1)}>Retry</button></div>
           : !data ? <div className="center-page"><Spinner label="Loading the course…" /></div> : (
-            <DataCtx.Provider value={data}>
+            <DataCtx.Provider value={data} key={langKey}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/welcome" element={<Onboarding />} />

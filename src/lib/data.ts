@@ -43,7 +43,8 @@ export interface Unit { id: number; title: string; lessons: Lesson[] }
 export type VerseWord = [string, number, string, string?, VersePart[]?]
 /** [arabic, kind, english]; the app fills in "the" and the word's own gloss */
 export type VersePart = [string, string, string?]
-export interface Verse { n: number; w: VerseWord[]; t: string }
+/** `ml`: the Malayalam translation (Abdul Hameed & Kunhi Mohammed), added when meanings are in Malayalam */
+export interface Verse { n: number; w: VerseWord[]; t: string; ml?: string }
 
 const cache: Record<string, Promise<unknown>> = {}
 const load = <T,>(p: string) => (cache[p] ??= fetch(import.meta.env.BASE_URL + 'data/' + p).then(r => {
@@ -58,7 +59,32 @@ export interface Dua { id: string; cat: string; title: string; when: string; ask
 export interface DuaData { cats: { id: string; icon: string; title: string }[]; duas: Dua[]; words: DuaWord[]; units: Unit[] }
 
 export const loadAll = () => Promise.all([load<Word[]>('words.json'), load<Root[]>('roots.json'), load<Unit[]>('curriculum.json'), load<DuaData>('duas.json'), load<Form[]>('forms.json')])
-export const loadChapter = (c: number) => load<Verse[]>(`verses/${c}.json`)
+export async function loadChapter(c: number) {
+  const vs = await load<Verse[]>(`verses/${c}.json`)
+  if (LANG === 'ml') {
+    const ml = await load<{ n: number; t: string }[]>(`verses-ml/${c}.json`).catch(() => null)
+    if (ml) { const by = new Map(ml.map(x => [x.n, x.t])); for (const v of vs) v.ml ??= by.get(v.n) }
+  }
+  return vs
+}
+
+// ---- the language of meanings: English, or Malayalam (verse translation + word meanings drafted for the app)
+export type Lang = 'en' | 'ml'
+/** public/data/ml.json (scripts/build-ml.mjs): word meanings by id, piece meanings by their English, senses by word id */
+export interface MlData { w: Record<string, string>; parts: Record<string, string>; senses: Record<string, string[]> }
+let LANG: Lang = 'en', ML: MlData | null = null
+export const lang = () => LANG
+/** Malayalam meanings are on and loaded */
+export const isMl = () => LANG === 'ml' && !!ML
+/** switch the language of meanings; resolves once Malayalam is loaded (meanings stay English until then) */
+export async function setLang(l: Lang) {
+  LANG = l
+  if (l === 'ml' && !ML) ML = await load<MlData>('ml.json')
+}
+/** a piece's meaning (وَ "and", ـهُم "their, them") in the current language */
+export const partGloss = (en: string) => (isMl() && ML!.parts[en]) || en
+/** the k-th sense of a word with several meanings, in the current language */
+export const senseGloss = (w: Pick<Word, 'id' | 'senses'>, k: number) => (isMl() && ML!.senses[w.id]?.[k]) || w.senses![k].en
 /** a key line of one of the 40 Hadith of an-Nawawī, its words linked to course words (scripts/build-hadith.mjs) */
 export interface Hadith { n: number; src: string; ar: string; en: string; w: VerseWord[] }
 export const loadHadith = () => load<Hadith[]>('hadith.json')
@@ -73,11 +99,16 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 export const vfName = (w: Word) => (w.vf && ROMAN[w.vf]) || ''
 export const posLabel = (w: Word) => vfName(w) ? `verb, form ${vfName(w)}` : /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative' : POS_LABEL[w.pos] ?? w.pos
 /** dictionary meanings worth showing next to a gloss: not the gloss itself */
-export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== gloss(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
+export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== glossEn(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
 export const clean = (s: string) => s.replace(/[()]/g, '').replace(/\s+/g, ' ').trim()
 
 /** A tidy English meaning: drops bracketed helper words ("(the) Lord" → "Lord") and sentence capitals ("Verily" → "verily"). */
-export function gloss(w: Pick<Word, 'en' | 'pos'>) {
+export function gloss(w: Pick<Word, 'en' | 'pos'> & { id?: number }) {
+  if (w.id != null && isMl()) { const m = ML!.w[w.id]; if (m) return m }
+  return glossEn(w)
+}
+/** the English meaning, whatever the language setting */
+export function glossEn(w: Pick<Word, 'en' | 'pos'>) {
   let s = w.en.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()
   if (!s) s = clean(w.en)
   return w.pos === 'PN' || /^(Allah|Lord|I)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)

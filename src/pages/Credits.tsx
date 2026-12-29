@@ -13,6 +13,8 @@ export default function Credits() {
         <li><strong>Hadith</strong>: one line from each of the 40 Hadith of an-Nawawī. Arabic text from <a href="https://github.com/fawazahmed0/hadith-api">fawazahmed0/hadith-api</a> (public domain); the English and the word meanings of these lines are this project's own short renderings.</li>
         <li><strong>Dictionary meanings</strong> (the “Dictionary” line on word cards, some verb meanings and feminine pairs): <a href="https://en.wiktionary.org">Wiktionary</a>, via the <a href="https://kaikki.org">kaikki.org</a> extract, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; shortened for study.</li>
         <li><strong>Verse translation</strong>: Saheeh International, as served by Quran.com.</li>
+        <li><strong>Malayalam verse translation</strong> (when meanings are set to മലയാളം): Cheriyamundam Abdul Hameed and Kunhi Mohammed Parappoor, as served by Quran.com.</li>
+        <li><strong>Malayalam word meanings</strong>: drafted for this app from the English meanings and each word's verse in the translation above. They are a first draft and are being checked; please report any that read wrong.</li>
         <li><strong>Illustrations</strong>: original flat SVG drawings made for this project, plus system emoji.</li>
         <li><strong>Fonts</strong>: Scheherazade New by SIL Global for Arabic (SIL Open Font License), chosen because it sets every vowel mark right on its letter; the Saʿy logo is drawn from its outlines. The system font for everything else.</li>
       </ul>

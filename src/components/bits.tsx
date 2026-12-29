@@ -1,7 +1,21 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
 import type { Word } from '../lib/data'
 import { canSpeak, speak } from '../lib/sound'
+
+/** A verse translation: Malayalam when there is one, with an EN button to see the English; `hl` marks a stretch of the English. */
+export function Trans({ en, ml, hl, className = 'verse-en' }: { en: string; ml?: string; hl?: [number, number]; className?: string }) {
+  const [showEn, setShowEn] = useState(false)
+  const english = hl ? <>{en.slice(0, hl[0])}<mark className="gap-hl">{en.slice(...hl)}</mark>{en.slice(hl[1])}</> : en
+  if (!ml) return <div className={className}>{english}</div>
+  return (
+    <div className={className + ' has-ml'}>
+      {showEn ? <span lang="en">{english}</span> : <span className="ml" lang="ml">{ml}</span>}
+      <button type="button" className="lang-chip" aria-pressed={showEn} aria-label={showEn ? 'Show the Malayalam translation' : 'Show the English translation'}
+        onClick={e => { e.stopPropagation(); setShowEn(x => !x) }}>{showEn ? 'മല' : 'EN'}</button>
+    </div>
+  )
+}
 
 export const Ar = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={'ar ' + className} lang="ar" dir="rtl">{children}</span>
 

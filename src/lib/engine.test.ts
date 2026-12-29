@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { gloss, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { gloss, loadVerse, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
@@ -310,5 +310,33 @@ describe('home', () => {
     expect(a!.known).toBe(a!.words.filter(w => a!.isKnown(w[1])).length)
     const days = await Promise.all(['2026-12-24', '2026-12-25', '2026-12-26'].map(k => verseOfDay(d, s, k)))
     expect(new Set([a!.ref, ...days.map(v => v?.ref)]).size).toBeGreaterThan(1) // it changes from day to day
+  })
+})
+
+describe('malayalam', () => {
+  const ML = /[\u0D00-\u0D7F]/
+  afterAll(async () => { await setLang('en') })
+  it('gives every course word, form and dua word a Malayalam meaning, and Malayalam verse translations', async () => {
+    await setLang('ml')
+    const ids = d.units.flatMap(u => u.lessons).flatMap(l => [...l.words, ...Object.values(l.fam ?? {}).flat()])
+    for (const id of ids) { const w = d.byId.get(id); if (w) expect(gloss(w), `${id} ${w.form}`).toMatch(ML) }
+    for (const w of d.duaPool) expect(gloss(w), `${w.id} ${w.form}`).toMatch(ML)
+    expect((await loadVerse('1:2'))?.ml).toMatch(ML)
+    expect((await loadVerse('2:255'))?.ml).toMatch(ML)
+  })
+  it('keeps the answers of a Malayalam set distinct, and English untouched once switched back', async () => {
+    await setLang('ml')
+    const s = fresh(); s.settings.readsArabic = true; s.settings.lang = 'ml'
+    for (const l of d.units.flatMap(u => u.lessons).slice(0, 60)) for (const id of l.words) s.cards[id] = card(1, Date.now() - DAY)
+    for (let k = 0; k < 4; k++) {
+      s.stats.sessions = k
+      for (const it of (await buildSet(d, s)).items) if (it.t === 'choice') {
+        const texts = it.options.map(o => o.text ?? o.ar)
+        expect(new Set(texts).size, it.prompt + ': ' + texts.join(' / ')).toBe(texts.length)
+      }
+    }
+    await setLang('en')
+    expect(gloss(d.byId.get(3)!)).toBe('Allah')
+    expect(fresh().settings.lang).toBe('en')
   })
 })
