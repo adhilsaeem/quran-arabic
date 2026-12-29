@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-29 · `HASH` Malayalam meanings and verse translations
+### 2026-12-29 · `41b2948` Malayalam meanings and verse translations
 - Data: `scripts/fetch-ml.mjs` downloads the Malayalam translation (Abdul Hameed & Kunhi Mohammed, Quran.com resource 37) into `public/data/verses-ml/{c}.json` (3.4 MB, loaded only in Malayalam). Quran.com has no Malayalam word-by-word, so the word meanings were drafted for the app: each word with its English gloss and its verse in Arabic, English and that Malayalam translation, in 7 batches, then merged into `scripts/ml-glosses.json` and spot-checked (first words, all little words, look-alikes, senses). `scripts/build-ml.mjs` checks coverage, Malayalam script, and that look-alikes, same-meaning words and senses read differently, then writes `public/data/ml.json` (213 KB). `npm run ml` runs both.
 - App: `settings.lang` ('en' default; old saves stay English); `setLang` / `isMl` / `partGloss` / `senseGloss` in `src/lib/data.ts`; `loadChapter` adds `v.ml`. `Trans` (bits.tsx) shows a translation in Malayalam with an EN button, used on ayah cards, examples, verse checks and the verse of the day. Gap checks get a Malayalam hint line; the word sheet leads with the Malayalam meaning. The setting is in Profile and on the first onboarding screen. Credits list the translation and say the word meanings are drafts.
 - 57 tests. Feed walk in Malayalam on iPhone SE and iPhone 13: no overflowing cards (the dictionary line is hidden in Malayalam, and the EN button sits after the text). English walk unchanged.
