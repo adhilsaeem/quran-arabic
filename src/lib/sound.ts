@@ -1,5 +1,5 @@
 // Feedback sounds made with WebAudio (no files to download), plus haptics and Arabic text-to-speech.
-import { getCtx, isMuted } from './audio'
+import { getCtx } from './audio'
 import { getState } from './store'
 
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
@@ -24,19 +24,5 @@ export function feedback(kind: keyof typeof SOUNDS) {
   try { if (haptics) navigator.vibrate?.(BUZZ[kind]) } catch { /* no vibration */ }
 }
 
-// ---- Arabic speech for letters and syllables (uses the device's Arabic voice if it has one)
-let voice: SpeechSynthesisVoice | null | undefined
-function arVoice() {
-  if (typeof speechSynthesis === 'undefined') return null
-  if (voice === undefined || voice === null) voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('ar')) ?? null
-  return voice
-}
-if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { voice = undefined })
-export const canSpeak = () => !!arVoice()
-export function speak(text: string) {
-  const v = arVoice(); if (!v || isMuted()) return false
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8
-  speechSynthesis.speak(u)
-  return true
-}
+// Arabic speech lives in audio.ts (it joins word-by-word playback); re-exported for older imports
+export { canSpeak, speak } from './audio'

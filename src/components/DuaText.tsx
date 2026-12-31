@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { clipUrl, isMuted, playSequence, playWord, stopAudio, useLessonQuiet, usePlaying, verseUrl } from '../lib/audio'
+import { canSpeak, clipUrl, isMuted, playSequence, sayWord, stopAudio, useLessonQuiet, usePlaying, verseUrl, type SeqItem } from '../lib/audio'
 import { gloss, translit, type Dua } from '../lib/data'
 import { useData } from '../lib/DataContext'
 import { useStore } from '../lib/store'
@@ -14,10 +14,14 @@ export function useDuaPlayer(dua: Dua, lines: number[]) {
   const [step, setStep] = useState<{ line: number; word: number } | null>(null)
   const sel = lines.map(i => dua.lines[i])
   const byVerse = sel.every(l => l.verse)
-  const items = byVerse
+  // word by word: the recitation clip, or the device's Arabic voice for words with no recording
+  const speech = canSpeak()
+  const items: (SeqItem & { line: number; word: number })[] = byVerse
     ? sel.map((l, k) => ({ key: `v:${l.verse}`, url: verseUrl(l.verse!), line: lines[k], word: -1 }))
-    : lines.flatMap(i => dua.lines[i].w.map((id, j) => ({ id, line: i, word: j }))).filter(x => d.byId.get(x.id)?.au)
-      .map(x => ({ key: `d:${x.line}:${x.word}`, url: clipUrl(d.byId.get(x.id)!.au!), line: x.line, word: x.word }))
+    : lines.flatMap(i => dua.lines[i].w.map((id, j) => ({ w: d.byId.get(id), line: i, word: j }))).filter(x => x.w && (x.w.au || speech))
+      .map(x => x.w!.au
+        ? { key: `d:${x.line}:${x.word}`, url: clipUrl(x.w!.au), line: x.line, word: x.word }
+        : { key: `d:${x.line}:${x.word}`, text: x.w!.form, line: x.line, word: x.word })
   const words = lines.reduce((n, i) => n + dua.lines[i].w.length, 0)
   const missing = byVerse ? 0 : words - items.length
   const active = items.some(it => it.key === playing) || step !== null
@@ -47,7 +51,7 @@ export default function DuaText({ dua, lines, step, showTr = true, compact }: { 
             <div className="dua-ar" dir="rtl" lang="ar">
               {ws.map((w, j) => (
                 <button key={j} type="button" className={'dua-w' + (lineOn && (step!.word === j || step!.word < 0) ? ' on' : '') + (pick?.id === w.id && sel?.line === i ? ' sel' : '') + (w.id in s.cards ? ' known' : '')}
-                  onClick={() => { setSel(sel?.line === i && sel.id === w.id ? null : { line: i, id: w.id }); if (w.au) playWord(w.id) }}>
+                  onClick={() => { setSel(sel?.line === i && sel.id === w.id ? null : { line: i, id: w.id }); sayWord(w.id, w.form) }}>
                   <Ar>{w.form}</Ar>
                 </button>
               ))}

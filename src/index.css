@@ -65,6 +65,8 @@ main.focus { max-width:640px; padding:0 16px }
 .speak { display:inline-flex; align-items:center; justify-content:center; border:1px solid color-mix(in srgb,var(--brand) 18%,transparent); background:var(--brand-soft); color:var(--brand); border-radius:50%; width:40px; height:40px; font-size:20px; cursor:pointer; vertical-align:middle; flex:none; transition:transform .15s var(--ease) }
 .speak.big { width:56px; height:56px; font-size:28px }
 .speak:active { transform:scale(.94) }
+/* the device's voice, not the reciter: a dashed ring */
+.speak.tts { border:1.5px dashed color-mix(in srgb,currentColor 55%,transparent) }
 .spinner { width:1em; height:1em; border:3px solid currentColor; border-right-color:transparent; border-radius:50%; display:inline-block; animation:spin .7s linear infinite }
 .loading-block { display:flex; align-items:center; gap:10px; color:var(--muted) }
 @keyframes spin { to { transform:rotate(360deg) } }

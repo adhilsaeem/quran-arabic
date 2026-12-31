@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Item } from '../../lib/exercises'
+import { hasClip } from '../../lib/audio'
 import { Ar, Illustration, SayIt, Speak, Trans } from '../bits'
 import { Icon } from '../Icon'
 import { VerseText } from '../WordSheet'
@@ -38,7 +39,7 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
         {onSkip && picked === null && (item.kind === 'listen' || item.kind === 'hear-letter') && <button type="button" className="skip-listen" onClick={onSkip}>
           <Icon name="headphones" size={16} />Can't listen now? <b>Skip</b></button>}
         {item.ar && <div className="headword"><Ar className="big">{item.ar}</Ar>
-          {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar, hasAudio: true }} big />}
+          {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar ?? '', hasAudio: hasClip(item.audio), form: item.ar }} big />}
           {!item.audio && item.tts && item.kind !== 'hear-letter' && <SayIt text={item.tts} big />}
         </div>}
         {item.text && <div className={item.kind === 'reverse' || item.kind === 'grammar' ? 'meaning big-meaning' : 'hint'}>{item.kind === 'reverse' || item.kind === 'grammar' ? `“${item.text}”` : item.text}</div>}

@@ -86,6 +86,7 @@ let current: AudioBufferSourceNode | null = null
 let seq = 0
 export function stopAudio() {
   seq++
+  try { if (speaking) { speaking = false; globalThis.speechSynthesis?.cancel() } } catch { /* no speech */ }
   try { current?.stop() } catch { /* already stopped */ }
   current = null
   setPlaying(null)
@@ -113,25 +114,37 @@ async function playUrl(url: string, key: string) {
 }
 
 export const playWord = (id: number) => { const p = clips.get(id); return p ? playUrl(CDN + p, `w:${id}`) : Promise.resolve() }
+/** A word's sound: its recitation clip when there is one, otherwise the device's Arabic voice reading `text`. */
+export function sayWord(id: number, text: string) {
+  if (clips.has(id)) return playWord(id)
+  if (isMuted()) return Promise.resolve()
+  stopAudio()
+  return speak(text)
+}
+/** true when a word with this id can make a sound at all (clip or device voice) */
+export const canSay = (id: number) => clips.has(id) || canSpeak()
 export const playVerse = (ref: string) => playUrl(verseUrl(ref), `v:${ref}`)
 
 /** Plays several clips in a row (word-by-word or verse-by-verse); onStep reports which one is playing. */
-export async function playSequence(items: { key: string; url: string }[], onStep?: (i: number) => void, gapMs = 120) {
+export type SeqItem = { key: string; url: string; text?: undefined } | { key: string; text: string; url?: undefined }
+export async function playSequence(items: SeqItem[], onStep?: (i: number) => void, gapMs = 120) {
   if (isMuted()) return
   stopAudio()
   const my = seq
   const first = items[0]?.key ?? null
   setLoading(first)
   // start downloading everything, play in order as each is ready
-  items.forEach(it => fetchBytes(it.url).catch(() => {}))
+  items.forEach(it => it.url && fetchBytes(it.url).catch(() => {}))
   try {
     for (let i = 0; i < items.length; i++) {
-      const b = await buffer(items[i].url).catch(() => null)
+      const it = items[i]
+      const b = it.url ? await buffer(it.url).catch(() => null) : null
       if (my !== seq || isMuted()) return
       if (i === 0) setLoading(null)
-      if (!b) continue
-      onStep?.(i); setPlaying(items[i].key)
-      await playBuffer(b)
+      if (it.url ? !b : !canSpeak()) continue
+      onStep?.(i); setPlaying(it.key)
+      if (b) await playBuffer(b)
+      else await speak(it.text!)
       if (my !== seq) return
       await new Promise(r => setTimeout(r, gapMs))
     }
@@ -143,3 +156,29 @@ export async function playSequence(items: { key: string; url: string }[], onStep
 export const clipUrl = (path: string) => CDN + path
 /** any word clip by its full url (a word at a verse position) */
 export const playClip = (url: string) => playUrl(url, `c:${url}`)
+
+// ---- Arabic speech with the device's own voice: letters, and words that have no recording
+// (dua words outside the Quran, hadith words). Silent when the device has no Arabic voice.
+let voice: SpeechSynthesisVoice | null | undefined
+let speaking = false
+function arVoice() {
+  if (typeof speechSynthesis === 'undefined') return null
+  if (voice === undefined || voice === null) voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('ar')) ?? null
+  return voice
+}
+if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { voice = undefined })
+export const canSpeak = () => !!arVoice()
+/** Speaks Arabic text; resolves when it has been said (or at once when it can't be). */
+export function speak(text: string): Promise<void> {
+  const v = arVoice(); if (!v || isMuted()) return Promise.resolve()
+  speechSynthesis.cancel()
+  return new Promise<void>(res => {
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8
+    const done = () => { speaking = false; clearTimeout(t); res() }
+    // some browsers never fire onend: give up after a generous wait
+    const t = setTimeout(done, 1500 + text.length * 250)
+    u.onend = done; u.onerror = done
+    speaking = true
+    speechSynthesis.speak(u)
+  })
+}

@@ -4,7 +4,7 @@ A running record of what has been built, how to work on the project, and what is
 
 Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
 
-## Status (2026-12-23)
+## Status (2026-12-31)
 
 | Area | State |
 |---|---|
@@ -21,14 +21,20 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Languages | Meanings in English or Malayalam (Profile → Settings → Meanings in, or on the first onboarding screen; `settings.lang`). Malayalam: verse translations by Cheriyamundam Abdul Hameed & Kunhi Mohammed Parappoor (Quran.com resource 37, `public/data/verses-ml/`, loaded only in Malayalam) with an EN button to see the English; Malayalam meanings for all 3,512 course words, forms and dua words, the 978 piece meanings and the 25 several-meaning words (`public/data/ml.json`), drafted for the app (see Known issues). `gloss()` reads the current language, so cards, choices, match pairs, Words search and Continue follow. In “Complete the verse” the hint is the word's meaning under the translation (ഈ വാക്ക്: …); the word sheet shows the Malayalam meaning with the English meaning in that verse under it. Buttons, rule cards, notes, dictionary lines, dua translations and hadith lines stay English |
 | Letters | 9 steps that open the feed for people who can't read Arabic yet (Alphabet page button or onboarding) |
 | Gamification | Word levels, XP, daily goal, streaks + freezes, combos (flash every 5), "+10" pops, level-up / perfect-set cards, 17 achievements (crown/checkpoint ones are now 10 and 100 sets) |
-| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Mute in Profile → Settings. On a listening question, "Can't listen now? Skip" leaves out that set's listening questions. Nothing plays on its own: word, letter and listening audio only from a speaker button (clips are still downloaded in the background so a tap plays at once) |
+| Audio | Alafasy word clips and verse recitation from the quran.com CDN, cached offline. 🎧 in the feed turns recitation and listening cards off; effect sounds stay on. Mute in Profile → Settings. On a listening question, "Can't listen now? Skip" leaves out that set's listening questions. Nothing plays on its own: word, letter and listening audio only from a speaker button (clips are still downloaded in the background so a tap plays at once). Every word makes a sound: words with no recording (65 dua words outside the Quran, hadith words, a few course forms) are read by the phone's own Arabic voice, in taps and in word-by-word dua playback; their speaker has a dashed ring. Listening questions use only real recordings |
 | Dictionary | Wiktionary meanings (CC BY-SA, via kaikki.org) matched to 2,480 words (`scripts/build-dict.mjs` → `scripts/dict.json`): a "Dictionary" line on word cards, "he …" past glosses for every basic verb, more feminine pairs (كَبِير → كَبِيرَة), and 7 more several-meaning words |
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 57 vitest tests (Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 61 vitest tests (every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-31 · `HASH` Every word plays
+- Reported: tapping some words played nothing. 65 dua words (tashahhud, ṣalawāt, adhan, daily duas) and all hadith words have no recording; they were silent, skipped in dua playback, and "What does this mean?" showed a speaker that did nothing for words without a clip.
+- `sayWord(id, text)` in `src/lib/audio.ts`: the Alafasy clip when there is one, otherwise the device's Arabic voice. Speech moved from sound.ts to audio.ts and now resolves when finished, so `playSequence` takes spoken items too: a dua plays every word in order (e.g. Sayyid al-istighfār: 27 clips + 9 spoken, all 36 highlighted).
+- Dua word taps, the verse word sheet for hadith lines, word cards and choice questions fall back to the voice. A dashed ring marks the phone's voice. Listening exercises still use real clips only.
+- Tests: `audio.test.ts` (clip vs voice, muted, spoken sequence); 61 pass.
 
 ### 2026-12-29 · `41b2948` Malayalam meanings and verse translations
 - Data: `scripts/fetch-ml.mjs` downloads the Malayalam translation (Abdul Hameed & Kunhi Mohammed, Quran.com resource 37) into `public/data/verses-ml/{c}.json` (3.4 MB, loaded only in Malayalam). Quran.com has no Malayalam word-by-word, so the word meanings were drafted for the app: each word with its English gloss and its verse in Arabic, English and that Malayalam translation, in 7 batches, then merged into `scripts/ml-glosses.json` and spot-checked (first words, all little words, look-alikes, senses). `scripts/build-ml.mjs` checks coverage, Malayalam script, and that look-alikes, same-meaning words and senses read differently, then writes `public/data/ml.json` (213 KB). `npm run ml` runs both.
@@ -217,7 +223,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - The adhkar page has only the adhkar the app already had; the morning-only/evening-only texts (aṣbaḥnā…, amsaynā…, ḥasbiya Allāh ×7 …) still need adding with sources.
 - The engine uses simple Leitner boxes, not Inkwell's IRT/Elo model; difficulty is picked by box (stronger word → harder exercise).
 - Leaving the feed mid-set keeps the answers given, but a dua set left halfway is not marked done and comes up again in full.
-- About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) have no recording. They are skipped in word-by-word playback, and listening exercises aren't used for them.
+- About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) and all hadith words have no recording. They are read by the phone's Arabic voice, so quality depends on the phone, and they are silent on a phone with no Arabic voice. Listening exercises aren't used for them.
 - Word clips were checked by script, not all by ear.
 - The "% of the Quran" figure counts only Quran words; dua-only words count as words learned but add no coverage.
 - `scripts/build-data.mjs` still sets emoji pictures and an old curriculum; run `illustrate` and `curriculum` after it (noted at its top).
@@ -228,11 +234,11 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - Feminine pairing is by rule (feminine lemma = masculine + ـَة, both describing words, same root), plus dictionary pairs when glossed alike, and a few lexicalised ones are kept apart by hand (`KEEP_APART` in build-forms.mjs: مُصِيبَة, ٱلْوَاقِعَة, صَالِحَات). Feminine present glosses read "she/it …" since Arabic uses "she" for things too.
 - Only ~520 of the 2,297 forms come up in the course (6 per forms lesson); the rest show on word cards and the Words page once their grammar is done.
 - On iPhone SE, an exercise card with a long prompt can run about 10px past the screen and needs a small scroll. A word card with forms and a two-line verse can reach into its bottom padding (under the swipe arrow) by about 17px.
-- Hadiths: words are linked to course words by hand from a lemma; 46 of 294 have no link (no Quran word in that sense). There are no recordings, so hadiths have no listening. 5 lines (3, 6, 14, 19, 27) use words outside the course and never come up. A gap question with a 3-line hadith reaches about 20px into the card's bottom padding on iPhone SE.
+- Hadiths: words are linked to course words by hand from a lemma; 46 of 294 have no link (no Quran word in that sense). There are no recordings (words are read by the phone's voice), so hadiths have no listening. 5 lines (3, 6, 14, 19, 27) use words outside the course and never come up. A gap question with a 3-line hadith reaches about 20px into the card's bottom padding on iPhone SE.
 - GitHub Actions warns that `actions/deploy-pages@v4` targets Node 20 (deprecated, still works).
 
 ## Ideas / next
-
+- [ ] Real recordings for the dua words outside the Quran and for hadith words (a reciter, or a licensed set)
 - [ ] Login and cloud sync (planned for later; `commit()` is the hook)
 - [ ] Recordings for the non-Quranic dua words
 - [x] One mixed course, review built into lessons, one unit at a time on Home
