@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-31 · `HASH` Phone voice on iPhone
+### 2026-12-31 · `5cbd9c5` Phone voice on iPhone
 - Reported with a screenshot: the Opening supplication didn't play every word (وَبِحَمْدِكَ, اسْمُكَ, جَدُّكَ, غَيْرُكَ have no recording).
 - iPhone speech needed two fixes: the first speak() must come from a tap (a silent utterance is now said on the first tap, so later words in a playing dua are allowed), and the voice list is often empty, so speech now goes ahead with lang ar-SA and the system's own Arabic voice. A speak() right after cancel() is delayed 30 ms, since iOS can drop it.
 - Dua cards say "N words have no recording, and this device has no Arabic voice" when a word can't be played at all.
