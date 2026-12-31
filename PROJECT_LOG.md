@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2026-12-31 · `HASH` Every word plays
+### 2026-12-31 · `2511c9e` Every word plays
 - Reported: tapping some words played nothing. 65 dua words (tashahhud, ṣalawāt, adhan, daily duas) and all hadith words have no recording; they were silent, skipped in dua playback, and "What does this mean?" showed a speaker that did nothing for words without a clip.
 - `sayWord(id, text)` in `src/lib/audio.ts`: the Alafasy clip when there is one, otherwise the device's Arabic voice. Speech moved from sound.ts to audio.ts and now resolves when finished, so `playSequence` takes spoken items too: a dua plays every word in order (e.g. Sayyid al-istighfār: 27 clips + 9 spoken, all 36 highlighted).
 - Dua word taps, the verse word sheet for hadith lines, word cards and choice questions fall back to the voice. A dashed ring marks the phone's voice. Listening exercises still use real clips only.
