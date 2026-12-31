@@ -74,6 +74,7 @@ function DuaCard({ dua, lines }: { dua: Dua; lines: number[] }) {
         {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? 'Stop' : 'Play'}><Icon name={p.active ? 'stop' : 'play'} /></button>}
       </div>
       <DuaText dua={dua} lines={lines} step={p.step} />
+      {p.missing > 0 && <p className="muted small">{p.missing === 1 ? '1 word has' : `${p.missing} words have`} no recording, and this device has no Arabic voice to read {p.missing === 1 ? 'it' : 'them'}.</p>}
       {dua.src && <p className="muted small">{dua.src}</p>}
     </article>
   )

@@ -159,26 +159,38 @@ export const playClip = (url: string) => playUrl(url, `c:${url}`)
 
 // ---- Arabic speech with the device's own voice: letters, and words that have no recording
 // (dua words outside the Quran, hadith words). Silent when the device has no Arabic voice.
-let voice: SpeechSynthesisVoice | null | undefined
 let speaking = false
+const synth = () => (typeof speechSynthesis === 'undefined' ? null : speechSynthesis)
 function arVoice() {
-  if (typeof speechSynthesis === 'undefined') return null
-  if (voice === undefined || voice === null) voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('ar')) ?? null
-  return voice
+  const ss = synth(); if (!ss) return null
+  return ss.getVoices().find(v => v.lang.toLowerCase().startsWith('ar')) ?? null
 }
-if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { voice = undefined })
-export const canSpeak = () => !!arVoice()
+const ss0 = synth()
+if (ss0 && typeof window !== 'undefined') {
+  // iPhone: speech only works once it has been started by a tap, so say nothing on the first tap
+  // (later words in a playing dua are then allowed). The voice list is also often empty until then.
+  const wake = () => {
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ar-SA'; ss0.speak(u) } catch { /* no speech */ }
+    removeEventListener('pointerdown', wake)
+  }
+  addEventListener('pointerdown', wake)
+}
+/** Arabic speech is possible: an Arabic voice is listed, or the list isn't loaded yet (iPhone), when the
+ *  system picks its own Arabic voice from the language. */
+export const canSpeak = () => { const ss = synth(); return !!ss && (!!arVoice() || ss.getVoices().length === 0) }
 /** Speaks Arabic text; resolves when it has been said (or at once when it can't be). */
 export function speak(text: string): Promise<void> {
-  const v = arVoice(); if (!v || isMuted()) return Promise.resolve()
-  speechSynthesis.cancel()
+  const ss = synth(); if (!ss || !canSpeak() || isMuted()) return Promise.resolve()
+  const v = arVoice()
+  ss.cancel()
   return new Promise<void>(res => {
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8
+    const u = new SpeechSynthesisUtterance(text); if (v) u.voice = v; u.lang = v?.lang ?? 'ar-SA'; u.rate = 0.8
     const done = () => { speaking = false; clearTimeout(t); res() }
     // some browsers never fire onend: give up after a generous wait
     const t = setTimeout(done, 1500 + text.length * 250)
     u.onend = done; u.onerror = done
     speaking = true
-    speechSynthesis.speak(u)
+    // iPhone sometimes drops a speak() that comes right after cancel()
+    setTimeout(() => ss.speak(u), 30)
   })
 }

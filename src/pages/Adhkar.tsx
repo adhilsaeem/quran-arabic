@@ -28,6 +28,7 @@ function Dhikr({ dua, times }: { dua: Dua; times: number }) {
         {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? 'Stop' : 'Play'}><Icon name={p.active ? 'stop' : 'play'} /></button>}
       </div>
       <DuaText dua={dua} lines={lines} step={p.step} />
+      {p.missing > 0 && <p className="muted small">{p.missing === 1 ? '1 word has' : `${p.missing} words have`} no recording, and this device has no Arabic voice to read {p.missing === 1 ? 'it' : 'them'}.</p>}
       <button className={'btn wide count-btn' + (done ? ' done' : '')} onClick={() => { if (!done) { setN(n + 1); feedback(n + 1 >= times ? 'right' : 'tap') } }} aria-label={`Count, ${n} of ${times}`}>
         {done ? <><Icon name="check" /> Done</> : times > 1 ? <>Tap to count · {n}/{times}</> : 'Mark as read'}
       </button>

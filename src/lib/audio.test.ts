@@ -29,6 +29,17 @@ describe('every word makes a sound', () => {
     await sayWord(100999, 'التَّحِيَّاتُ')
     expect(said).toEqual(['التَّحِيَّاتُ'])
   })
+  it('still speaks on an iPhone whose voice list is not loaded yet', async () => {
+    const langs: string[] = []
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [], cancel: () => {}, speak: (u: { text: string; lang: string; onend?: () => void }) => { said.push(u.text); langs.push(u.lang); setTimeout(() => u.onend?.(), 0) } })
+    await sayWord(100999, 'غَيْرُكَ')
+    expect(said).toEqual(['غَيْرُكَ'])
+    expect(langs).toEqual(['ar-SA'])
+  })
+  it('is silent (and says so) on a device with voices but none Arabic', () => {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'en-US' }], cancel: () => {}, speak: () => {} })
+    expect(canSay(100999)).toBe(false)
+  })
   it('stays quiet when audio is off', async () => {
     setLessonQuiet(true)
     await sayWord(100999, 'آمِين')

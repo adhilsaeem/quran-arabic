@@ -26,9 +26,15 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 61 vitest tests (every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 63 vitest tests (every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2026-12-31 · `HASH` Phone voice on iPhone
+- Reported with a screenshot: the Opening supplication didn't play every word (وَبِحَمْدِكَ, اسْمُكَ, جَدُّكَ, غَيْرُكَ have no recording).
+- iPhone speech needed two fixes: the first speak() must come from a tap (a silent utterance is now said on the first tap, so later words in a playing dua are allowed), and the voice list is often empty, so speech now goes ahead with lang ar-SA and the system's own Arabic voice. A speak() right after cancel() is delayed 30 ms, since iOS can drop it.
+- Dua cards say "N words have no recording, and this device has no Arabic voice" when a word can't be played at all.
+- Tests: 63 (empty voice list still speaks; non-Arabic voices only means silent).
 
 ### 2026-12-31 · `2511c9e` Every word plays
 - Reported: tapping some words played nothing. 65 dua words (tashahhud, ṣalawāt, adhan, daily duas) and all hadith words have no recording; they were silent, skipped in dua playback, and "What does this mean?" showed a speaker that did nothing for words without a clip.
