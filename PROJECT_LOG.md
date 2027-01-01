@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2027-01-01 · `HASH` Share with friends: link preview and Share button
+### 2027-01-01 · `c1cd34c` Share with friends: link preview and Share button
 - Asked: how to deploy so friends can use it. It already was (GitHub Pages, every push to `main`); what was missing for sharing was a link preview and a share button.
 - `index.html`: description, Open Graph and Twitter card tags; `public/og.jpg` (1200×630, 50 KB: the icon, name, tagline, the basmala and “English · മലയാളം · Free, no sign-up”), rendered with Playwright from an HTML page.
 - Profile: “Share Saʿy with friends” opens the phone's share sheet (`navigator.share`) with the link and a line of text in the current language; without one it copies the link and shows a toast. 5 new texts in `ml-ui.json`.
