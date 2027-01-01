@@ -33,7 +33,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH3` Placement check
+### 2027-01-02 · `05654bd` Placement check
 - `src/lib/placement.ts` + `src/pages/Placement.tsx`. Onboarding asks readers "Do you know some Quran words already?"; Profile has "Find my level" and shows the pace. Rounds at units 1, 2, 4, 7, 11, 16, 23, 31: five "What does this mean?" questions with "I don't know"; the first round not passed ends it. The result can be taken or left.
 - Taking it gives words of earlier units box 3 (`placed`), due 3–21 days on, spread evenly. Words already being learned are never changed.
 - `State.startUnit`: the stream starts there, and every third set goes to what is left before it (duas, grammar, forms), so nothing is skipped and new words don't wait for all of it.
