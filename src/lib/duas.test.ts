@@ -116,7 +116,9 @@ describe('duas course', () => {
 describe('word data', () => {
   const words = json<Word[]>('words.json')
   it('glosses every basic verb as "he did" (past), so verb cards read alike', () => {
-    const odd = words.slice(0, 1200).filter(w => w.pos === 'V' && !w.need && !/^(he|it|they|how) /.test(w.en))
+    // عَسَى and تَبَارَكَ are fixed verbs: a dictionary gives "perhaps" and "blessed is"
+    const fixed = new Set(['عسى', 'تبارك'])
+    const odd = words.slice(0, 1200).filter(w => w.pos === 'V' && !w.need && !fixed.has(w.lemma.replace(/[\u064B-\u0652\u0670\u06DF-\u06ED]/g, '').replace(/[ىي]$/, 'ى')) && !/^(he|it|they|how) /.test(w.en))
     expect(odd.map(w => `${w.form} ${w.en}`)).toEqual([])
   })
   it('has every verse word in pieces when it has more than one (ٱلْكِتَـٰبُ = the + book)', () => {

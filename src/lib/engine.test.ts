@@ -155,7 +155,7 @@ describe('basic forms first', () => {
   })
   it('gives a word with several meanings one verse for each', () => {
     const aya = d.words.find(w => w.lemma === 'آيَة')!
-    expect(aya.senses!.map(x => x.en)).toEqual(['a sign', 'a verse'])
+    expect(aya.senses!.map(x => x.en)).toEqual(['sign', 'verse'])
     for (const x of aya.senses!) expect(x.ref).toMatch(/^\d+:\d+$/)
   })
 })

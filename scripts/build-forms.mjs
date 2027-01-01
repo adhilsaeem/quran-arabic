@@ -217,7 +217,16 @@ const formEn = (w, g) => {
 // [arabic, kind, english]; kinds: and, the, prep, more (sa- will, la- surely, a- question, yā O), word, end (pronoun), subj
 const PRON_EN = { '1S': 'my, me', '1P': 'our, us', '2MS': 'your, you', '2FS': 'your, you', '2MP': 'your, you (all)', '2FP': 'your, you (all)', '2D': 'your, you (two)', '3MS': 'his, him, it', '3FS': 'her, it', '3MP': 'their, them', '3FP': 'their, them', '3D': 'their, them (two)', '3MD': 'their, them (two)', '3FD': 'their, them (two)' }
 const PREP_EN = { 'ب': 'with, by, in', 'ل': 'for, to', 'ك': 'like' }
-const wordEn = w => (w.pos === 'V' ? core(w.en).replace(/^he\s+/, '') : w.en.replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/^\s*(?:a|an|the)\s+/i, '')).replace(/\s+/g, ' ').trim()
+/** the bare meaning of a word, for its piece in a form: no subject, object, owner or article
+ *  ("he provided you" → "provided", "his book" → "book", "the truth" → "truth") */
+const SUBJ_RE = /^(?:he|she\/it|she|it|they|we|I|you all|you)\s+/
+const OBJ = /(?<!\b(?:to|for|with|on|at|from|in|of|upon|against|over|about|by|after|before))\s+(?:it|them|you all|you|him|her|us|me)$/
+const OWNER = /^(?:his|her|its|their|your|my|our)\s+/i
+const wordEn = w => [...new Set(w.en.replace(/\([^)]*\)|\[[^\]]*\]/g, '').split(',').map(x => {
+  x = x.replace(/\s+/g, ' ').trim()
+  if (w.pos === 'V') return core(x).replace(SUBJ_RE, '').replace(/^all\s+/, '').replace(OBJ, '')
+  return x.replace(OWNER, '').replace(/^(?:a|an|the)\s+/i, '')
+}).filter(Boolean))].join(', ')
 function partsOf(segs, w) {
   const stem = segs.find(s => !s.f.includes('PREF') && !s.f.includes('SUFF')) ?? segs[0]
   const out = []
@@ -445,6 +454,37 @@ for (const fam of FAMILIES) {
   }
   console.log(`family ${w.form} ${w.own}/${w.freq}:`, forms.filter(x => x.of === fam.id).map(x => `${x.form} ${x.en} ${x.n} [${x.id}]`).join(' · '))
 }
+
+// ---- dictionary-style meanings, reviewed word by word (scripts/glosses-en.json, id → meaning): the corpus's
+// word-by-word glosses follow one verse's wording ("any protector", "all praises", "of Eden"); these give the word's
+// own meaning in the shape of the Arabic shown. Little words (LITTLE), several-meaning words and names keep theirs.
+const GL = fs.existsSync('scripts/glosses-en.json') ? JSON.parse(fs.readFileSync('scripts/glosses-en.json', 'utf8')) : {}
+const littleIds = new Set(LITTLE.flat().map(x => x[0]))
+let nGl = 0
+for (const w of words) {
+  const g = GL[w.id]
+  if (!g || w.senses || littleIds.has(w.id) || w.own != null || w.pos === 'PN' || g === w.en) continue
+  w.en = g; nGl++
+}
+for (const f of forms) {
+  const b = byId.get(f.of), g = GL[f.id]
+  if (g && g !== f.en && b.own == null) { f.en = g; nGl++ }
+  // the word's own piece reads the base's meaning
+  if (b.own == null) f.parts = f.parts.map(p => p[1] === 'word' ? [p[0], 'word', wordEn(b)] : p)
+}
+// dictionary headwords carry no "a/an": ءَايَةً is "sign", not "a sign"
+const noArticle = s => s.split(', ').map(x => x.replace(/^((?:and|then|with|for|like|so) )?(?:a|an) /i, '$1')).join(', ')
+let nArt = 0
+for (const w of words) {
+  if (littleIds.has(w.id)) continue
+  const e = noArticle(w.en); if (e !== w.en) { w.en = e; nArt++ }
+  for (const s of w.senses ?? []) s.en = noArticle(s.en)
+}
+for (const f of forms) {
+  const b = byId.get(f.of), e = noArticle(f.en); if (e !== f.en) { f.en = e; nArt++ }
+  if (b.own == null) f.parts = f.parts.map(p => p[1] === 'word' ? [p[0], 'word', wordEn(b)] : p)
+}
+console.log('dictionary meanings applied:', nGl, '· articles dropped:', nArt)
 
 // ---- tags for the grammar steps that explain but don't block a word (`gram`; placed by build-curriculum.mjs):
 // vf = derived verb pattern (II–X, `vf` = its number), neg = a "not" word, idafa = a noun mostly heard as "the X of …"
