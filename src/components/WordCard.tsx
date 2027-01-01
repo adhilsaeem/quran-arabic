@@ -84,6 +84,8 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
   const qi = quranInfo(d, word), info = qi?.q
   const rootOf = info?.root ?? word.root
   const base = word.of ? d.byId.get(word.of) : undefined
+  // a form that is really a word of its own (ذَٰلِكَ, under هَٰذَا): its type and count, not "form of"
+  const sepBase = !!base && base.own != null && word.own != null
   const forms = base ? [] : openForms(d.formsOf.get(word.id) ?? [], s)
   return (
     <article className={'word-card' + (compact ? ' compact' : '')}>
@@ -100,15 +102,18 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         </div>
       </div>
       {base && word.parts && word.parts.length > 1 ? <Parts word={word} base={base} /> : <div className="info-tiles">
-        {base ? <>
+        {base && sepBase ? <>
+          <div className="info-tile"><span>{t('Type')}</span><b>{posLabel(base)}</b></div>
+          <div className="info-tile" title={t('{n} times in the Quran', { n: word.own!.toLocaleString() })}><span>{t('In Quran')}</span><b>{word.own!.toLocaleString()}×</b></div>
+        </> : base ? <>
           <div className="info-tile"><span>{t('Form of')}</span><b><Ar>{base.form}</Ar></b></div>
           <div className="info-tile"><span>{t('Shows')}</span><b>{formLabel(word)}</b></div>
         </> : qi && !qi.same ? <>
           <div className="info-tile"><span>{t('Quran word')}</span><b><Ar>{qi.q.form}</Ar></b></div>
-          <div className="info-tile" title={t('{n} times in the Quran', { n: qi.q.freq.toLocaleString() })}><span>{t('In Quran')}</span><b>{qi.q.freq.toLocaleString()}×</b></div>
+          <div className="info-tile" title={t('{n} times in the Quran', { n: (qi.q.own ?? qi.q.freq).toLocaleString() })}><span>{t('In Quran')}</span><b>{(qi.q.own ?? qi.q.freq).toLocaleString()}×</b></div>
         </> : info ? <>
           {vfName(info) ? <div className="info-tile"><span>{t('Verb form')}</span><b>{vfName(info)}</b></div> : <div className="info-tile"><span>{t('Type')}</span><b>{posLabel(info)}</b></div>}
-          <div className="info-tile" title={t('{n} times in the Quran', { n: info.freq.toLocaleString() })}><span>{t('In Quran')}</span><b>{info.freq.toLocaleString()}×</b></div>
+          <div className="info-tile" title={t('{n} times in the Quran', { n: (info.own ?? info.freq).toLocaleString() })}><span>{t('In Quran')}</span><b>{(info.own ?? info.freq).toLocaleString()}×</b></div>
         </> : <>
           <div className="info-tile"><span>{t('From')}</span><b>{t('the duas')}</b></div>
           <div className="info-tile"><span>{t('In Quran')}</span><b>{t('Not as a word')}</b></div>

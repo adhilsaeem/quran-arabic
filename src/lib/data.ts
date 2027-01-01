@@ -7,6 +7,9 @@ export interface Word {
   need?: string[]
   /** for a form (ids from 200001): the word it is a form of, and the grammar it shows */
   of?: number; cats?: string[]
+  /** times this very word is in the Quran, where its lemma groups separate words (هَٰذَا / ذَٰلِكَ / أُولَٰئِكَ all under ذا;
+   *  ٱلَّذِى / ٱلَّذِينَ); `freq` is then the whole group's. Forms carry their own count here too. */
+  own?: number
   /** a feminine describing word paired with its masculine word (مُؤْمِنَة → مُؤْمِن); it is taught as a form of that word */
   femOf?: number
   /** a form in pieces: وَ "and" + ٱلْ "the" + يَوْم "day" (see Part) */
@@ -153,7 +156,16 @@ export const latin = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 
 /** Whether a verse token [text, word id] is this word in this very form (a form matches its own spelling; a base word its base spelling). */
 export const isToken = (w: Word, tok: VerseWord) => w.of ? tok[1] === w.of && bare(tok[0]) === bare(w.form) : tok[1] === w.id
-/** …or any form of it, for highlighting */
-export const ofWord = (w: Word, tok: VerseWord) => tok[1] === (w.of ?? w.id)
+/** letters of a spelling, the small alif counted as an alif (ٱلَّتِى ≠ ٱلَّـٰتِى) */
+const spell = (s: string) => s.normalize('NFC').replace(/\u0670/g, 'ا').replace(/[\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي')
+/** a verse word that is this very word, with at most وَ / فَ / بِ / كَ / لِ / أَ in front (for words whose lemma groups
+ *  separate words: on the هَٰذَا card, أُولَٰئِكَ is not هَٰذَا) */
+export const isBaseToken = (w: Pick<Word, 'id' | 'form'>, tok: VerseWord) => {
+  if (tok[1] !== w.id) return false
+  const k = spell(w.form), t = spell(tok[0])
+  return t === k || (t.endsWith(k) && /^(?:[وف]?[بكل]?|ا)$/.test(t.slice(0, t.length - k.length)))
+}
+/** …or any form of it, for highlighting (only itself when its forms are separate words) */
+export const ofWord = (w: Word, tok: VerseWord) => !w.of && w.own != null ? isBaseToken(w, tok) : tok[1] === (w.of ?? w.id)
 
 export const totalFreq = (words: Word[]) => words.reduce((s, w) => s + w.freq, 0)

@@ -402,14 +402,48 @@ const LITTLE = [
   [[10, 'what', 'What, that which: مَا فِى ٱلسَّمَـٰوَٰتِ “what is in the heavens”'],
    [53, 'which, any', 'Picks one: أَيُّكُمْ أَحْسَنُ عَمَلًا “which of you is best in deed”'],
    [397, 'what is it that', 'A question: مَاذَآ أَرَادَ ٱللَّهُ “what did Allah intend?”']],
-  [[8, 'the one who, which', 'Points to someone by what they did: ٱلَّذِى خَلَقَ “the One who created”'],
-   [12, 'this, that one', 'A pointing word, mostly in مَن ذَا “who is it…?” and مَاذَا “what…?”']],
 ]
-for (const w of words) { delete w.note; delete w.same }
+for (const w of words) { delete w.note; delete w.same; delete w.own }
 for (const grp of LITTLE) for (const [id, en, note] of grp) {
   const w = byId.get(id)
   if (!w) throw new Error(`LITTLE: no word ${id}`)
   w.en = en; w.note = note; w.same = grp.map(g => g[0]).filter(x => x !== id)
+}
+
+// ---- words the corpus files under one lemma that a learner meets as separate words: every pointing word is under ذا
+// (هَٰذَا this, ذَٰلِكَ that, أُولَٰئِكَ those …) and ٱلَّذِينَ / ٱلَّتِى are under ٱلَّذِى. The word becomes one of them
+// (its base) with its own count (`own`) and verses; the others become its forms, appended so no existing id moves.
+// Spellings are matched on their letters, with وَ / فَ / بِ / كَ / لِ / أَ allowed in front (وَأُولَٰٓئِكَ, كَذَٰلِكَ).
+// (the small alif counts as an alif: ٱلَّتِى "who (f)" and ٱلَّـٰتِى "who (f, pl)" are different words)
+const letters = f => f.normalize('NFC').replace(/\u0670/g, 'ا').replace(/[\u064B-\u065F\u06D6-\u06ED\u0640]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي')
+const spelled = (o, key) => new RegExp(`^(?:[وف]?[بكل]?|ا)?${key}$`).test(letters(o.f))
+const FAMILIES = [
+  { id: 12, base: ['هاذا', 'this', 'Points to something near. For far: ذَٰلِكَ “that”.'], cats: [],
+    forms: [['ذالك', 'that'], ['هاذه', 'this, feminine'], ['تلك', 'that, feminine'], ['هاؤلاء', 'these'], ['اولائك', 'those']] },
+  { id: 8, base: ['الذي', 'the one who, which', 'Points to someone by what they did: ٱلَّذِى خَلَقَ “the One who created”'], cats: ['fem'],
+    forms: [['التي', 'she who, which']] },
+]
+for (const fam of FAMILIES) {
+  const w = byId.get(fam.id), os = occ.get(fam.id) ?? []
+  const [key, en, note] = fam.base
+  const mine = os.filter(o => spelled(o, key)), plainMine = mine.filter(o => letters(o.f) === key)
+  if (plainMine.length < 5) throw new Error(`family ${fam.id}: too few ${key}`)
+  const f = mostCommon(plainMine.map(o => o.f)), b = bestOcc(plainMine.filter(o => o.f === f))
+  w.form = f; w.tr = mostCommon(plainMine.map(o => o.tr)) || b.tr; w.au = b.au; w.hasAudio = true; delete w.need
+  w.en = en; w.note = note; w.own = mine.length
+  // verses with this word and no other word of the family (so the card highlights only it)
+  const onlyMine = new Set(os.filter(o => !spelled(o, key)).map(o => o.ref))
+  w.ex = [...new Set(mine.filter(o => !onlyMine.has(o.ref) && o.len <= 10).sort((x, y) => x.len - y.len).map(o => o.ref))].slice(0, 5)
+  for (const [k, fen] of fam.forms) {
+    if (forms.some(x => x.of === fam.id && letters(x.form) === k)) continue
+    const fo = os.filter(o => spelled(o, k)), fp = fo.filter(o => letters(o.f) === k)
+    if (fp.length < 3) throw new Error(`family ${fam.id}: too few ${k}`)
+    const ff = mostCommon(fp.map(o => o.f)), fb = bestOcc(fp.filter(o => o.f === ff))
+    const cats = k === 'التي' ? ['fem'] : []
+    forms.push({ id: nextId++, of: fam.id, parts: [[ff, 'word', fen]], form: ff, tr: mostCommon(fp.map(o => o.tr)) || fb.tr, en: fen, cats, n: fo.length, au: fb.au,
+      ex: [...new Set(fp.sort((x, y) => x.len - y.len).map(o => o.ref))].slice(0, 3) })
+  }
+  console.log(`family ${w.form} ${w.own}/${w.freq}:`, forms.filter(x => x.of === fam.id).map(x => `${x.form} ${x.en} ${x.n} [${x.id}]`).join(' · '))
 }
 
 // ---- tags for the grammar steps that explain but don't block a word (`gram`; placed by build-curriculum.mjs):
@@ -425,6 +459,7 @@ for (const w of words) {
     if (vf > 1 && ROMAN[vf]) { w.vf = vf; gram.push('vf') }
   }
   if (NEG.has(w.id)) gram.push('neg')
+  if (w.id === 12) gram.push('dem') // هَٰذَا: this / that, near and far (its forms are the other pointing words)
   if (w.pos === 'N' && os.length) { const k = os.filter(o => o.idf).length; if (k >= 5 && k >= 0.3 * os.length) gram.push('idafa') }
   if (gram.length) w.gram = gram
 }

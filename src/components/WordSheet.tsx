@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { gloss, isMl, partGloss, posLabel, translit, type VerseWord } from '../lib/data'
+import { gloss, isBaseToken, isMl, isToken, partGloss, posLabel, translit, type VerseWord } from '../lib/data'
 import { canSpeak, clipUrl, playClip, speak } from '../lib/audio'
 import { useData } from '../lib/DataContext'
 import { KNOWN_BOX } from '../lib/game'
@@ -41,9 +41,11 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
   const d = useData()
   const s = useStore()
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
-  const base = d.byId.get(w[1])
+  const word = d.byId.get(w[1])
+  // where the lemma groups separate words (ذا: هَٰذَا, ذَٰلِكَ, أُولَٰئِكَ …) the word tapped is the form with its spelling
+  const base = (word?.own != null ? d.formsOf.get(word.id)?.find(f => isToken(f, w)) ?? (isBaseToken(word, w) ? word : undefined) : undefined) ?? word
   const [c, v] = refKey.split(':').map(Number)
-  const known = (s.cards[w[1]]?.box ?? 0) >= KNOWN_BOX
+  const known = (s.cards[base?.id ?? w[1]]?.box ?? 0) >= KNOWN_BOX
   const parts = w[4]
   const here = w[2]?.replace(/\s+/g, ' ').trim()
   // in Malayalam: the word's meaning, with the English meaning in this verse underneath (only English has it per verse)
@@ -71,7 +73,7 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
           <span className="caption-sm">{t('From the word')}</span>
           <div className="ws-row">
             <Ar className="med">{base.form}</Ar>
-            <span className="sl-en"><b>{gloss(base)}</b><span className="small muted">{translit(base)} · {posLabel(base)}{base.root ? ` · ${t('root {r}', { r: base.root.split('').join(' ') })}` : ''} · {t('{n}× in the Quran', { n: base.freq.toLocaleString() })}</span></span>
+            <span className="sl-en"><b>{gloss(base)}</b><span className="small muted">{translit(base)} · {posLabel(base)}{base.root ? ` · ${t('root {r}', { r: base.root.split('').join(' ') })}` : ''} · {t('{n}× in the Quran', { n: (base.own ?? base.freq).toLocaleString() })}</span></span>
             <span className={'ws-badge' + (known ? ' on' : '')}>{known ? t('Learned') : t('New')}</span>
             <Speak word={base} />
           </div>

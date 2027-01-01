@@ -82,6 +82,14 @@ export const GRAMMAR: Grammar[] = [
       ex('أَنزَلَ', 'he sent down', 'أُنزِلَ', 'it was sent down', 'unzila'), ex('ءَاتَى', 'he gave', 'أُوتِيَ', 'he was given', 'ūtiya')] },
   ] },
   // explained just in time but blocking nothing (curriculum `soft`): no lesson of their own, no forms behind them
+  { id: 'g-dem', cat: 'dem', title: 'This and that', short: 'hādhā · dhālika', rules: [
+    { title: 'Near and far', body: 'هَٰذَا points to something near: “this”. ذَٰلِكَ points further away: “that”. Each has its own feminine.', ex: [
+      ex('هَٰذَا', 'this', 'ذَٰلِكَ', 'that', 'dhālika'), ex('هَٰذِهِ', 'this (f)', 'تِلْكَ', 'that (f)', 'tilka')] },
+    { title: 'More than one', body: 'For people (and groups) there is one word for many, whatever the gender: هَٰؤُلَاءِ near, أُولَٰئِكَ far.', ex: [
+      ex('هَٰذَا', 'this', 'هَٰؤُلَاءِ', 'these', 'hāʾulāʾi'), ex('ذَٰلِكَ', 'that', 'أُولَٰئِكَ', 'those', 'ulāʾika')] },
+    { title: 'This book, this is a book', body: 'Before a noun with ٱلْ it means “this …”; before a noun without ٱلْ it makes a sentence: “this is …”.', ex: [
+      ex('ٱلْكِتَاب', 'the Book', 'ذَٰلِكَ ٱلْكِتَابُ', 'that Book', 'dhālika l-kitāb'), ex('بَلَاغ', 'a message', 'هَٰذَا بَلَاغٌ', 'this is a message', 'hādhā balāgh')] },
+  ] },
   { id: 'g-idafa', cat: 'idafa', title: 'Of: two nouns together', short: 'X of Y', rules: [
     { title: 'No word for “of”', body: 'Put a noun right before another and it means “the X of Y”: the iḍāfa.', ex: [
       ex('رَسُول', 'a messenger', 'رَسُولُ ٱللَّهِ', 'the Messenger of Allah', 'rasūlu llāh'), ex('رَبّ', 'Lord', 'رَبُّ ٱلْعَالَمِينَ', 'Lord of the worlds', 'rabbu l-ʿālamīn')] },

@@ -195,6 +195,7 @@ if (duaQueue.length) throw new Error('not every dua lesson was placed')
 // soft grammar: rules that explain words but block nothing ([id, gram tag, title, earliest word lesson]); each is
 // shown in the first lesson from `earliest` on that brings a word with its tag (words.json `gram`), right before it
 const SOFT = [
+  ['g-dem', 'dem', 'This and that', 0],
   ['g-idafa', 'idafa', 'Of: the iḍāfa', 10],
   ['g-neg', 'neg', 'Saying no', 19],
   ['g-vf', 'vf', 'Verb patterns', 20],

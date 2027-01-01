@@ -56,7 +56,7 @@ export function WordRow({ w, box, forms, open, toggle }: { w: Word; box?: number
       <div className="wr-main">
         <Illustration word={w} size={44} />
         <div className="wr-ar"><Ar className="med">{w.form}</Ar></div>
-        <div className="wr-en"><b>{gloss(w)}</b><div className="muted small">{translit(w)} · {posLabel(w)} · {w.freq.toLocaleString()}×</div></div>
+        <div className="wr-en"><b>{gloss(w)}</b><div className="muted small">{translit(w)} · {posLabel(w)} · {(w.own ?? w.freq).toLocaleString()}×</div></div>
         <div className="wr-side">
           <Strength box={box} />
           {w.root && <Link className="tag root" to={`/root/${w.root}`} aria-label={t('Root {root}', { root: w.root })}><Ar>{w.root}</Ar></Link>}

@@ -109,7 +109,7 @@ describe('basic forms first', () => {
   })
   it('explains iḍāfa, negation and verb patterns once each, right before a word they explain', async () => {
     const softs = path().filter(l => l.soft)
-    expect(softs.map(l => l.soft).sort()).toEqual(['g-idafa', 'g-neg', 'g-vf'])
+    expect(softs.map(l => l.soft).sort()).toEqual(['g-dem', 'g-idafa', 'g-neg', 'g-vf'])
     expect(d.words.filter(w => w.gram?.includes('vf')).every(w => w.pos === 'V' && w.vf! > 1)).toBe(true)
     for (const l of softs) {
       const g = grammarById.get(l.soft!)!
@@ -408,5 +408,39 @@ describe('lesson language', () => {
     expect(langFor('/play', { lang: 'ml' })).toBe('ml')
     expect(langFor('/playground', { lessonLang: 'ml' })).toBe('en')
     expect(langFor('/me', {})).toBe('en')
+  })
+})
+
+describe('words a lemma groups together', () => {
+  it('هَٰذَا is its own word; the other pointing words are its forms', async () => {
+    const { isBaseToken, ofWord } = await import('./data')
+    const w = d.byId.get(12)!
+    expect(w.form).toMatch(/^هَ/); expect(w.en).toBe('this')
+    expect(w.own).toBeGreaterThan(150); expect(w.own).toBeLessThan(w.freq)
+    const fs = d.formsOf.get(12)!.map(f => f.en)
+    for (const en of ['that', 'this, feminine', 'that, feminine', 'these', 'those']) expect(fs).toContain(en)
+    for (const f of d.formsOf.get(12)!) expect(f.own).toBeGreaterThan(20)
+    // its verses have هَٰذَا, highlighted alone
+    for (const ref of w.ex) {
+      const v = (await loadVerse(ref))!
+      expect(v.w.some(tok => isBaseToken(w, tok))).toBe(true)
+    }
+    const v56 = (await loadVerse('56:11'))!
+    expect(v56.w[0][1]).toBe(12)
+    expect(ofWord(w, v56.w[0])).toBe(false) // أُولَٰئِكَ is not هَٰذَا
+    expect(isBaseToken(w, ['وَهَـٰذَا', 12, ''])).toBe(true)
+  })
+  it('ٱلَّذِى counts and shows only itself; ٱلَّتِى is a form', async () => {
+    const { isBaseToken } = await import('./data')
+    const w = d.byId.get(8)!
+    expect(w.own).toBeGreaterThan(200); expect(w.own).toBeLessThan(w.freq)
+    for (const ref of w.ex) expect((await loadVerse(ref))!.w.some(tok => isBaseToken(w, tok))).toBe(true)
+    expect(isBaseToken(w, ['ٱلَّذِينَ', 8, ''])).toBe(false)
+    expect(d.formsOf.get(8)!.some(f => f.en === 'she who, which' && f.cats!.includes('fem'))).toBe(true)
+  })
+  it('teaches "This and that" with هَٰذَا', () => {
+    const l = d.units.flatMap(u => u.lessons).find(x => x.soft === 'g-dem')!
+    expect(l.words).toContain(12)
+    expect(grammarById.get('g-dem')).toBeDefined()
   })
 })
