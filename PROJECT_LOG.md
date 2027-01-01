@@ -30,7 +30,7 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 
 ## History
 
-### 2027-01-01 · `HASH` Dictionary-style word meanings
+### 2027-01-01 · `e589817` Dictionary-style word meanings
 - Many meanings were taken from the word-by-word translation of one verse ("any protector", "all praises", "(is) a brother", "you will return" for the noun مَرْجِعُكُمْ). All 3,012 course words and taught forms were reviewed against the Arabic form, its pos, root, Wiktionary senses and a verse: 1,663 English meanings changed (`scripts/glosses-en.json`, applied in `build-forms.mjs`; little words, several-meaning words, names and the pointing/relative families keep theirs), 962 Malayalam meanings revised in `scripts/ml-glosses.json`.
 - No "a/an" in meanings (253 dropped in the build, also in senses; Malayalam ഒരു dropped from 14, keeping ഒരു പക്ഷേ). "she/it" where a feminine verb's subject is often a thing.
 - `wordEn` (a form's word piece) strips subject, object and owner from each meaning: "he provided you" → "provided", "his staff" → "staff". 500 new Malayalam piece meanings.
