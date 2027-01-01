@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2027-01-01 · `HASH` Malayalam interface and grammar cards
+### 2027-01-01 · `a6c2e1d` Malayalam interface and grammar cards
 - Asked: buttons and grammar cards in Malayalam too. Every visible English string in the app (about 490: buttons, labels, prompts, toasts, achievements, settings, credits, letter and vowel hints, word types) goes through `t()` (`src/lib/i18n.ts`); the English is the key, the Malayalam is in `scripts/ml-ui.json`, bundled into `ml.json` (loaded only in Malayalam, 284 KB). `scripts/ui-keys.mjs` finds the keys; `build-ml.mjs` fails on a missing one or a placeholder mismatch.
 - Grammar cards were rewritten for Malayalam readers (`scripts/ml-grammar.json`, `grammarText()`), not translated word for word: ٱلْ makes a word definite (“ഒരു ഗ്രന്ഥം” / “ആ ഗ്രന്ഥം”) since Malayalam has no “the”; the sun letters are named (ശംസിയ്യ അക്ഷരങ്ങൾ); wa-/bi-/li- go at the front where Malayalam adds -ഉം, -ആൽ, -ക്ക് at the back; my/your endings versus എന്റെ / നിന്റെ in front; iḍāfa as “Y-ന്റെ X”; the passive like -പ്പെട്ടു. Example meanings are Malayalam; the Arabic stays.
 - Little-word notes and several-meaning notes in Malayalam (`scripts/ml-notes.json`, `noteOf`, `senseNote`). The English note on صَلَوَات “blessings” now says “from Allah on His servants” (its verse, 2:157, is about the patient believers).
