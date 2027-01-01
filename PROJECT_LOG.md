@@ -34,6 +34,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ### 2027-01-02 · `17dbd4a` Vercel removed
 - Asked: remove Vercel if it isn't needed. It wasn't (Cloudflare Pages serves the same build), so `vercel.json`, `.vercelignore` and the `vercel` part of `scripts/deploy.sh` are gone; the build id now comes from `GITHUB_SHA` only; the reports Worker accepts only quran-arabic.pages.dev (and its preview deploys, localhost).
+- The Vercel project `quran-arabic` (team mashque) was deleted on the owner's OK; https://quran-arabic-lake.vercel.app/ now 404s. Mashcube's `mashque` project is untouched.
 
 ### 2027-01-02 · `d639c40` Report button in lessons and an admin page
 - Asked: which address to use (chose Cloudflare: clean name, no bandwidth cap on the free plan, same account as the Workers) and a report button in each lesson with an admin app to view and control reports.
