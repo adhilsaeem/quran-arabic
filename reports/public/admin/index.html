@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Saʿy admin · Reports</title>
+<style>
+  :root { --bg:#0E1530; --card:#18203F; --line:#2A3460; --ink:#F4EEDD; --muted:#A9AFC8; --gold:#D9A441; --gold-text:#E2BE6A; --bad:#E06C6C; --good:#6CC49A; --doing:#7DA7E8; color-scheme: dark }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
+  header { position:sticky; top:0; z-index:2; background:rgb(14 21 48 / .95); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap }
+  header h1 { font-size:18px; margin:0; flex:1 } header h1 span { color:var(--gold-text) }
+  main { max-width:1000px; margin:0 auto; padding:20px }
+  button, select, input, textarea { font:inherit; color:inherit }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:7px 14px }
+  button.primary { background:var(--gold); color:#1B1F3A; border-color:transparent; font-weight:600 }
+  button.danger { color:var(--bad) }
+  button:disabled { opacity:.5; cursor:default }
+  input, select, textarea { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:7px 10px }
+  textarea { width:100%; min-height:60px; resize:vertical }
+  .login { max-width:360px; margin:12vh auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:12px }
+  .login h2 { margin:0 }
+  .err { color:var(--bad); min-height:1.5em; margin:0 }
+  .muted { color:var(--muted) } .small { font-size:13px }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:110px }
+  .stat b { display:block; font-size:22px }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap }
+  .tabs button[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text) }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px }
+  .filters input { flex:1; min-width:180px }
+  .switch { display:flex; align-items:center; gap:8px }
+  .report { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; display:grid; gap:10px }
+  .r-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+  .pill { border-radius:999px; padding:2px 10px; font-size:12px; font-weight:600; border:1px solid var(--line) }
+  .st-open { color:var(--gold-text); border-color:var(--gold) } .st-doing { color:var(--doing); border-color:var(--doing) }
+  .st-fixed { color:var(--good); border-color:var(--good) } .st-dismissed { color:var(--muted) }
+  .card-snap { background:var(--bg); border-radius:10px; padding:10px 12px; display:grid; gap:4px }
+  .ar { font-family:"Scheherazade New", "Noto Naskh Arabic", serif; font-size:26px; line-height:1.8; direction:rtl; text-align:right }
+  .msg { white-space:pre-wrap; border-left:3px solid var(--gold); padding-left:10px }
+  .r-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:13px } .kv dt { color:var(--muted) } .kv dd { margin:0; overflow-wrap:anywhere }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px }
+  .pager { display:flex; gap:10px; align-items:center; justify-content:center; margin:20px 0 }
+  .empty { text-align:center; color:var(--muted); padding:40px 0 }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+const REASONS = { meaning: 'Wrong meaning', arabic: 'Arabic text / vowels', audio: 'Audio problem', translation: 'Translation', answer: 'Wrong answer marked', other: 'Other' }
+const STATUSES = { open: 'Open', doing: 'In progress', fixed: 'Fixed', dismissed: 'Dismissed' }
+const KEY = 'saay-admin-token'
+const app = document.getElementById('app')
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+let token = sessionStorage.getItem(KEY) || ''
+const view = { status: 'open', reason: '', q: '', offset: 0, limit: 30 }
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api/admin/' + path, { ...opts, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', ...(opts.headers || {}) } })
+  const body = await res.json().catch(() => ({}))
+  if (res.status === 401) { signOut('Wrong password.'); throw new Error('unauthorized') }
+  if (!res.ok) throw new Error(body.error || res.status)
+  return body
+}
+
+function signOut(msg = '') { token = ''; sessionStorage.removeItem(KEY); login(msg) }
+
+function login(msg = '') {
+  app.innerHTML = `<form class="login"><h2>Saʿy admin</h2><p class="muted small">Problem reports sent from lessons.</p>
+    <input type="password" name="t" placeholder="Admin password" autocomplete="current-password" required autofocus />
+    <button class="primary">Sign in</button><p class="err">${esc(msg)}</p></form>`
+  app.querySelector('form').onsubmit = async e => {
+    e.preventDefault()
+    token = e.target.t.value.trim()
+    try { await api('settings'); sessionStorage.setItem(KEY, token); shell() } catch (err) { if (err.message !== 'unauthorized') login(err.message) }
+  }
+}
+
+function shell() {
+  app.innerHTML = `<header><h1>Saʿy admin · <span>Reports</span></h1>
+      <label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
+      <button id="out">Sign out</button></header>
+    <main><div class="stats" id="stats"></div>
+      <div class="filters"><div class="tabs" id="tabs"></div>
+        <select id="reason"><option value="">All reasons</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <input id="q" type="search" placeholder="Search message, word, note, lesson…" /></div>
+      <div id="list"></div><div class="pager" id="pager"></div></main>`
+  app.querySelector('#out').onclick = () => signOut()
+  const tabs = app.querySelector('#tabs')
+  tabs.innerHTML = [['open', 'Open'], ['doing', 'In progress'], ['fixed', 'Fixed'], ['dismissed', 'Dismissed'], ['', 'All']].map(([k, v]) => `<button data-s="${k}" aria-pressed="${view.status === k}">${v}</button>`).join('')
+  tabs.onclick = e => { const b = e.target.closest('button'); if (!b) return; view.status = b.dataset.s; view.offset = 0; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); load() }
+  app.querySelector('#reason').onchange = e => { view.reason = e.target.value; view.offset = 0; load() }
+  let timer; app.querySelector('#q').oninput = e => { clearTimeout(timer); timer = setTimeout(() => { view.q = e.target.value; view.offset = 0; load() }, 300) }
+  const sw = app.querySelector('#enabled')
+  api('settings').then(s => { sw.checked = s.reports_enabled })
+  sw.onchange = async () => {
+    if (!sw.checked && !confirm('Hide the Report button in the app for everyone?')) { sw.checked = true; return }
+    sw.disabled = true
+    try { await api('settings', { method: 'PUT', body: JSON.stringify({ reports_enabled: sw.checked }) }) } catch (e) { alert(e.message); sw.checked = !sw.checked }
+    sw.disabled = false
+  }
+  load()
+}
+
+async function loadStats() {
+  const s = await api('stats')
+  const st = s.byStatus || {}, open = s.openByReason || {}
+  app.querySelector('#stats').innerHTML = Object.entries(STATUSES).map(([k, v]) => `<div class="stat"><span class="muted small">${v}</span><b>${st[k] || 0}</b></div>`).join('')
+    + `<div class="stat"><span class="muted small">Open by reason</span><div class="small">${Object.entries(open).map(([k, n]) => `${esc(REASONS[k] || k)}: <b style="display:inline;font-size:inherit">${n}</b>`).join(' · ') || '—'}</div></div>`
+}
+
+function snap(c) {
+  const rows = []
+  if (c.ar) rows.push(`<div class="ar" lang="ar">${esc(c.ar)}</div>`)
+  if (c.prompt) rows.push(`<div><span class="muted small">Prompt</span> ${esc(c.prompt)}</div>`)
+  if (c.en) rows.push(`<div><span class="muted small">Meaning shown</span> ${esc(c.en)}</div>`)
+  if (c.answer) rows.push(`<div><span class="muted small">Correct answer</span> ${esc(c.answer)}</div>`)
+  if (c.verse) rows.push(`<div class="ar small" lang="ar" style="font-size:20px">${esc(c.verse)}</div>`)
+  if (c.trans) rows.push(`<div class="small muted">${esc(c.trans)}</div>`)
+  if (Array.isArray(c.words) && c.words.length) rows.push(`<div class="small">${c.words.map(w => `<span class="ar" style="font-size:18px" lang="ar">${esc(w.ar)}</span> ${esc(w.en)} <span class="muted">#${esc(w.id)}</span>`).join(' · ')}</div>`)
+  return `<div class="card-snap">${rows.join('') || '<span class="muted small">No card details</span>'}</div>`
+}
+
+function row(r) {
+  const c = r.card || {}
+  const when = new Date(r.created).toLocaleString()
+  return `<article class="report" data-id="${r.id}">
+    <div class="r-head"><span class="pill st-${esc(r.status)}">${esc(STATUSES[r.status] || r.status)}</span>
+      <b>${esc(REASONS[r.reason] || r.reason)}</b>
+      <span class="muted small">#${r.id} · ${esc(when)} · ${esc(c.type || c.t || 'card')}${c.kind ? ' / ' + esc(c.kind) : ''}${c.ref ? ' · ' + esc(c.ref) : ''}</span></div>
+    ${snap(c)}
+    ${r.message ? `<div class="msg">${esc(r.message)}</div>` : '<div class="muted small">No message.</div>'}
+    <details><summary>Details</summary><dl class="kv">
+      <dt>Where</dt><dd>${esc(r.place)}${r.lesson ? ' · lesson ' + esc(r.lesson) : ''}</dd>
+      <dt>Language</dt><dd>${r.lang === 'ml' ? 'Malayalam' : 'English'}</dd>
+      <dt>App build</dt><dd>${esc(r.app) || '—'}</dd><dt>Device</dt><dd>${esc(r.ua)}</dd>
+      <dt>Word ids</dt><dd>${esc((c.wids || []).join(', ')) || '—'}</dd>
+      <dt>Card data</dt><dd><code class="small">${esc(JSON.stringify(c))}</code></dd></dl></details>
+    <textarea placeholder="Note for yourself (what was fixed, why dismissed…)">${esc(r.note)}</textarea>
+    <div class="r-actions">
+      <select class="status">${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="primary save">Save</button>
+      <button class="danger del">Delete</button>
+      <span class="muted small saved"></span></div></article>`
+}
+
+async function load() {
+  const list = app.querySelector('#list'), pager = app.querySelector('#pager')
+  list.innerHTML = '<p class="empty">Loading…</p>'
+  const p = new URLSearchParams({ limit: view.limit, offset: view.offset })
+  if (view.status) p.set('status', view.status)
+  if (view.reason) p.set('reason', view.reason)
+  if (view.q) p.set('q', view.q)
+  try {
+    const [{ reports, total }] = await Promise.all([api('reports?' + p), loadStats()])
+    list.innerHTML = reports.length ? reports.map(row).join('') : '<p class="empty">No reports here.</p>'
+    const page = Math.floor(view.offset / view.limit) + 1, pages = Math.max(1, Math.ceil(total / view.limit))
+    pager.innerHTML = total > view.limit ? `<button id="prev" ${page <= 1 ? 'disabled' : ''}>‹ Newer</button><span class="muted small">Page ${page} of ${pages} · ${total} reports</span><button id="next" ${page >= pages ? 'disabled' : ''}>Older ›</button>` : (total ? `<span class="muted small">${total} report${total === 1 ? '' : 's'}</span>` : '')
+    pager.querySelector('#prev')?.addEventListener('click', () => { view.offset -= view.limit; load() })
+    pager.querySelector('#next')?.addEventListener('click', () => { view.offset += view.limit; load() })
+  } catch (e) { if (e.message !== 'unauthorized') list.innerHTML = `<p class="empty err">${esc(e.message)}</p>` }
+}
+
+app.addEventListener('click', async e => {
+  const art = e.target.closest('.report'); if (!art) return
+  const id = art.dataset.id, saved = art.querySelector('.saved')
+  if (e.target.closest('.save')) {
+    const btn = e.target.closest('.save'); btn.disabled = true
+    try {
+      await api('reports/' + id, { method: 'PATCH', body: JSON.stringify({ status: art.querySelector('.status').value, note: art.querySelector('textarea').value }) })
+      saved.textContent = 'Saved'; setTimeout(() => load(), 600)
+    } catch (err) { saved.textContent = err.message }
+    btn.disabled = false
+  }
+  if (e.target.closest('.del') && confirm(`Delete report #${id}? This can't be undone.`)) {
+    try { await api('reports/' + id, { method: 'DELETE' }); load() } catch (err) { saved.textContent = err.message }
+  }
+})
+
+token ? api('settings').then(shell, err => { if (err.message !== 'unauthorized') login(err.message) }) : login()
+</script>
+</body>
+</html>

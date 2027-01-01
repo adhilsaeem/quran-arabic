@@ -14,6 +14,7 @@ import { useStore } from '../lib/store'
 import Teach from './ex/Teach'
 import TypeIt from './ex/TypeIt'
 import { t, tk } from '../lib/i18n'
+import ReportButton from './ReportButton'
 
 export const PRAISE = [tk('Nice!'), tk('Correct!'), tk('Great job!'), tk('Excellent!'), tk('Well done!'), tk('Spot on!'), tk('Ma shā’ Allāh!')]
 type Entry = { item: Item; key: number; retry: boolean }
@@ -87,6 +88,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         <button className="icon-btn" aria-label={t('Quit lesson')} onClick={() => (i < 3 || confirm(t('Quit this lesson? Your progress in it will be lost.'))) && onQuit()}><Icon name="close" /></button>
         <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
         <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={t('{n} correct in a row', { n: combo })}>{combo >= 3 && <><Icon name="flame" /> {combo}</>}</div>
+        <ReportButton item={it} place="practice" />
         <LessonLangToggle />
         {!muted && <button className={'icon-btn audio-toggle' + (quiet ? ' off' : '')} onClick={toggleAudio} aria-pressed={quiet}
           aria-label={quiet ? t('Turn audio back on for this lesson') : t('Turn audio off for this lesson')} title={quiet ? t('Audio is off for this lesson') : t('Audio on')}>

@@ -30,3 +30,6 @@ scripts/raw
 .vercel
 .wrangler
 .env*
+
+# Worker local secrets
+.dev.vars

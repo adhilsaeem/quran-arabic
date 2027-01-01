@@ -1,0 +1,18 @@
+# Problem reports from lessons + the admin page that reviews them (public/admin/, served at /admin/).
+name = "quran-arabic-reports"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+
+[vars]
+# Sites allowed to send reports (comma separated); preview deploys of these Pages/Vercel projects are allowed too.
+ORIGINS = "https://quran-arabic.pages.dev,https://quran-arabic-lake.vercel.app"
+# ADMIN_TOKEN is a Worker secret: npx wrangler secret put ADMIN_TOKEN
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quran-arabic-reports"
+database_id = "d01476db-dc9e-4fc0-a159-b8b65dddae46"

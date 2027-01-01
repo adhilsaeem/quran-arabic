@@ -23,6 +23,7 @@ import { Icon } from './Icon'
 import { VerseText } from './WordSheet'
 import { CorrectAnswer, isListening, PRAISE } from './Session'
 import { t } from '../lib/i18n'
+import ReportButton from './ReportButton'
 
 /** One set of the feed, with what happened in it. */
 interface FeedSet {
@@ -149,6 +150,7 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
           <div style={{ width: `${ticks.length ? (ticks.filter(t => t.key in answers).length / ticks.length) * 100 : 0}%` }} />
         </div>
         {combo >= 3 && <span className="combo hot" aria-label={t('{n} correct in a row', { n: combo })}><Icon name="flame" /> {combo}</span>}
+        <ReportButton item={cur?.kind === 'item' ? cur.item : undefined} place="play" lesson={curSet?.play.lessons.join(',')} />
         <LessonLangToggle />
         {!muted && <button className={'icon-btn tint audio-toggle' + (quiet ? ' off' : '')} onClick={() => setLessonQuiet(!quiet)} aria-pressed={quiet}
           aria-label={quiet ? t('Turn audio back on') : t('Turn audio off for now')} title={quiet ? t('Audio off') : t('Audio on')}>

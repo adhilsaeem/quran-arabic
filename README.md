@@ -2,7 +2,7 @@
 
 *Quran Arabic: understand what you recite, word by word.* The name means “striving”, from 53:39: “and that a person has only what they strive for”.
 
-Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://quran-arabic.pages.dev/ (Cloudflare Pages) and https://quran-arabic-lake.vercel.app/ (Vercel).
+Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://quran-arabic.pages.dev/ (Cloudflare Pages, main address) and https://quran-arabic-lake.vercel.app/ (Vercel). Learners can report a problem with any lesson card; reports are reviewed at https://quran-arabic-reports.quran-arabic-reports.workers.dev/admin/.
 
 **Share it:** send that link (or use Profile → Share Saʿy with friends). It opens in any phone browser, with no sign-up; “Add to Home Screen” (Safari: Share button; Chrome: menu → Install app) makes it an app that works offline. Each person's progress stays on their own phone. Chat apps show a preview card (`public/og.jpg`, Open Graph tags in `index.html`).
 
@@ -36,6 +36,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `node scripts/fetch-quran.mjs` then `node scripts/build-data.mjs` regenerate `public/data/` from the sources. The morphology comes from the Quranic Arabic Corpus via mustafa0x/quran-morphology (GPL). Words and translations come from the quran.com API.
 
 ## Code map
+- `reports/`: the problem-reports server and admin page (Cloudflare Worker + D1; admin at `/admin/` of the Worker, password = secret `ADMIN_TOKEN`); `src/lib/report.ts` and `src/components/ReportButton.tsx` are the app side (the flag at the top of every lesson).
 - `push/`: the reminders server (Cloudflare Worker + D1, cron every 15 minutes); `src/lib/push.ts` is the app side.
 - `src/lib/game.ts`: pure rules for state, XP, levels, streaks, spaced repetition, coverage and achievements.
 - `src/lib/engine.ts`: the learning stream, `buildSet()` (new + due + weak words for one set) and word levels.

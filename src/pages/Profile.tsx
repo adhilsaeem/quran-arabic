@@ -109,7 +109,7 @@ export default function Profile() {
   )
 }
 
-const APP_URL = 'https://saay-app.github.io/'
+const APP_URL = 'https://quran-arabic.pages.dev/'
 /** The phone's share sheet (WhatsApp, Telegram…) with the app's link; where there is none, the link is copied. */
 async function shareApp() {
   const text = t('Learn the Arabic of the Quran, word by word, with Saʿy.')
