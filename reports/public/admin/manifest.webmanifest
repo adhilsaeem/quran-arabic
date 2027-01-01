@@ -1,0 +1,10 @@
+{
+  "name": "Saʿy admin",
+  "short_name": "Saʿy admin",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0E1530",
+  "theme_color": "#0E1530",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

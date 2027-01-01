@@ -20,3 +20,10 @@ CREATE INDEX IF NOT EXISTS reports_status ON reports (status, created);
 CREATE INDEX IF NOT EXISTS reports_who ON reports (who, created);
 -- Switches the admin controls (e.g. reports_enabled = "1" / "0").
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- The admin's devices that get a notification for each new report.
+CREATE TABLE IF NOT EXISTS admin_subs (
+  id TEXT PRIMARY KEY,               -- sha-256 of the endpoint
+  sub TEXT NOT NULL,                 -- PushSubscription JSON
+  label TEXT NOT NULL DEFAULT '',    -- e.g. "Firefox on Linux"
+  created INTEGER NOT NULL
+);

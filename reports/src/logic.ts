@@ -69,3 +69,37 @@ export function listQuery(p: URLSearchParams) {
   if (q) { where.push(`(message LIKE ?${args.length + 1} OR card LIKE ?${args.length + 1} OR note LIKE ?${args.length + 1} OR lesson LIKE ?${args.length + 1})`); args.push(`%${q}%`) }
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', args, limit, offset }
 }
+
+// ---- alerts to the admin's devices (Web Push)
+
+const REASON_TEXT: Record<Reason, string> = {
+  meaning: 'Wrong meaning', arabic: 'Arabic text / vowels', audio: 'Audio problem',
+  translation: 'Translation', answer: 'Answer marked wrong', other: 'Other',
+}
+
+/** The notification for a new report: reason, the card's Arabic and meaning, the start of the message. */
+export function alertMessage(r: CleanReport, id: number, open: number) {
+  let card: Record<string, unknown> = {}
+  try { card = JSON.parse(r.card) } catch { /* keep empty */ }
+  const word = [card.ar, card.en].filter(x => typeof x === 'string' && x).join(' · ')
+  const msg = r.message ? `“${r.message.length > 80 ? r.message.slice(0, 79) + '…' : r.message}”` : ''
+  return {
+    title: `New report: ${REASON_TEXT[r.reason]}`,
+    body: [word, msg].filter(Boolean).join(' — ') + (open > 1 ? `\n${open} open reports` : ''),
+    url: `#${id}`,
+    tag: `report-${id}`,
+  }
+}
+
+export interface PushSub { endpoint: string; expirationTime: null; keys: { p256dh: string; auth: string } }
+/** A browser's push subscription, checked (push services are always https). */
+export function cleanSub(v: unknown): PushSub | null {
+  const s = v as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
+  if (!s || typeof s.endpoint !== 'string' || s.endpoint.length > 1024) return null
+  let u: URL
+  try { u = new URL(s.endpoint) } catch { return null }
+  if (u.protocol !== 'https:') return null
+  const { p256dh, auth } = s.keys ?? {}
+  if (typeof p256dh !== 'string' || typeof auth !== 'string' || p256dh.length > 200 || auth.length > 100) return null
+  return { endpoint: s.endpoint, expirationTime: null, keys: { p256dh, auth } }
+}

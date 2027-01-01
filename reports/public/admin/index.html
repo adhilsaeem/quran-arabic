@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Saʿy admin · Reports</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<meta name="theme-color" content="#0E1530" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <style>
   :root { --bg:#0E1530; --card:#18203F; --line:#2A3460; --ink:#F4EEDD; --muted:#A9AFC8; --gold:#D9A441; --gold-text:#E2BE6A; --bad:#E06C6C; --good:#6CC49A; --doing:#7DA7E8; color-scheme: dark }
   * { box-sizing:border-box }
@@ -44,6 +49,11 @@
   details summary { cursor:pointer; color:var(--muted); font-size:13px }
   .pager { display:flex; gap:10px; align-items:center; justify-content:center; margin:20px 0 }
   .empty { text-align:center; color:var(--muted); padding:40px 0 }
+  .alerts { position:relative }
+  .alerts-panel { position:absolute; right:0; top:calc(100% + 8px); width:300px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:10px; box-shadow:0 12px 30px rgb(0 0 0 / .4); z-index:5 }
+  .alerts-panel p { margin:0 }
+  .alerts-panel .row { display:flex; gap:8px; flex-wrap:wrap }
+  .on-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px } .on-dot.on { background:var(--good) }
 </style>
 </head>
 <body>
@@ -81,6 +91,7 @@ function login(msg = '') {
 function shell() {
   app.innerHTML = `<header><h1>Saʿy admin · <span>Reports</span></h1>
       <label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
+      <div class="alerts"><button id="alerts-btn" aria-expanded="false"><span class="on-dot" id="alerts-dot"></span>Alerts</button><div class="alerts-panel" id="alerts-panel" hidden></div></div>
       <button id="out">Sign out</button></header>
     <main><div class="stats" id="stats"></div>
       <div class="filters"><div class="tabs" id="tabs"></div>
@@ -88,6 +99,7 @@ function shell() {
         <input id="q" type="search" placeholder="Search message, word, note, lesson…" /></div>
       <div id="list"></div><div class="pager" id="pager"></div></main>`
   app.querySelector('#out').onclick = () => signOut()
+  setupAlerts()
   const tabs = app.querySelector('#tabs')
   tabs.innerHTML = [['open', 'Open'], ['doing', 'In progress'], ['fixed', 'Fixed'], ['dismissed', 'Dismissed'], ['', 'All']].map(([k, v]) => `<button data-s="${k}" aria-pressed="${view.status === k}">${v}</button>`).join('')
   tabs.onclick = e => { const b = e.target.closest('button'); if (!b) return; view.status = b.dataset.s; view.offset = 0; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); load() }
@@ -178,6 +190,71 @@ app.addEventListener('click', async e => {
     try { await api('reports/' + id, { method: 'DELETE' }); load() } catch (err) { saved.textContent = err.message }
   }
 })
+
+// ---- alerts: a notification on this device for every new report
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0))
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+async function currentSub() {
+  if (!canPush()) return null
+  const reg = await navigator.serviceWorker.getRegistration('/admin/')
+  return reg ? reg.pushManager.getSubscription() : null
+}
+function deviceLabel() {
+  const ua = navigator.userAgent
+  const b = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser'
+  const o = /Android/.test(ua) ? 'Android' : isIOS() ? 'iPhone/iPad' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
+  return o ? `${b} on ${o}` : b
+}
+async function setupAlerts() {
+  const btn = app.querySelector('#alerts-btn'), panel = app.querySelector('#alerts-panel'), dot = app.querySelector('#alerts-dot')
+  let info = null
+  const render = async (msg = '') => {
+    info = await api('alerts').catch(() => null)
+    const sub = await currentSub().catch(() => null)
+    dot.classList.toggle('on', !!sub)
+    let body
+    if (!info?.ready) body = '<p class="small muted">Alerts aren\'t set up on the server yet (its signing key is missing).</p>'
+    else if (!canPush()) body = '<p class="small muted">This browser can\'t show notifications.</p>'
+    else if (isIOS() && !standalone()) body = '<p class="small">On iPhone/iPad, add this page to the Home Screen first (Share → Add to Home Screen), open it from there, then turn alerts on.</p>'
+    else if (Notification.permission === 'denied') body = '<p class="small">Notifications are blocked for this page. Allow them in the browser\'s site settings, then come back.</p>'
+    else if (sub) body = `<p class="small"><b>On for this device.</b> You'll get a notification for every new report.</p><div class="row"><button id="al-test">Send a test</button><button class="danger" id="al-off">Turn off here</button></div>`
+    else body = `<p class="small">Get a notification on this device whenever someone sends a report.</p><div class="row"><button class="primary" id="al-on">Turn on for this device</button></div>`
+    panel.innerHTML = `${body}<p class="small muted">${info ? `Devices with alerts: ${info.devices}` : ''}</p><p class="small err" id="al-msg">${esc(msg)}</p>`
+    panel.querySelector('#al-on')?.addEventListener('click', on)
+    panel.querySelector('#al-off')?.addEventListener('click', off)
+    panel.querySelector('#al-test')?.addEventListener('click', test)
+  }
+  const say = m => { const el = panel.querySelector('#al-msg'); if (el) el.textContent = m }
+  async function on() {
+    try {
+      say('Asking for permission…')
+      if (await Notification.requestPermission() !== 'granted') return render('Permission was not given.')
+      const reg = await navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' })
+      await navigator.serviceWorker.ready
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(info.publicKey) })
+      await api('alerts', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), label: deviceLabel() }) })
+      await render()
+      await test()
+    } catch (e) { render(e.message || String(e)) }
+  }
+  async function off() {
+    try {
+      const sub = await currentSub()
+      if (sub) { await api('alerts', { method: 'DELETE', body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe() }
+      render()
+    } catch (e) { render(e.message || String(e)) }
+  }
+  async function test() {
+    try { const r = await api('alerts/test', { method: 'POST' }); say(r.sent ? `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}.` : 'No device got it.') }
+    catch (e) { say(e.message || String(e)) }
+  }
+  btn.onclick = () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) render() }
+  document.addEventListener('click', e => { if (!panel.hidden && !e.target.closest('.alerts')) { panel.hidden = true; btn.setAttribute('aria-expanded', false) } })
+  render()
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open' && token) load() })
 
 token ? api('settings').then(shell, err => { if (err.message !== 'unauthorized') login(err.message) }) : login()
 </script>

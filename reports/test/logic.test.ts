@@ -49,3 +49,22 @@ describe('listQuery', () => {
     expect(listQuery(new URLSearchParams('status=x; DROP TABLE')).sql).toBe('')
   })
 })
+
+import { alertMessage, cleanSub } from '../src/logic'
+
+describe('report alerts', () => {
+  const r = { reason: 'meaning' as const, message: 'should be “garden”', card: '{"t":"word","ar":"جَنَّة","en":"heaven"}', place: 'play', lesson: '', lang: 'en', app: '' }
+  it('says what was reported and on which card', () => {
+    expect(alertMessage(r, 12, 3)).toEqual({ title: 'New report: Wrong meaning', body: 'جَنَّة · heaven — “should be “garden””\n3 open reports', url: '#12', tag: 'report-12' })
+    expect(alertMessage({ ...r, message: '', card: '{}' }, 1, 1).body).toBe('')
+    expect(alertMessage({ ...r, message: 'x'.repeat(200) }, 1, 1).body.length).toBeLessThan(120)
+  })
+  it('accepts only real push subscriptions', () => {
+    const keys = { p256dh: 'BPk', auth: 'aa' }
+    expect(cleanSub({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys })).toEqual({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', expirationTime: null, keys })
+    expect(cleanSub({ endpoint: 'http://127.0.0.1:9999/p', keys })).toBeNull()
+    expect(cleanSub({ endpoint: 'http://example.com/p', keys })).toBeNull()
+    expect(cleanSub({ endpoint: 'https://x.example', keys: { p256dh: 1 } })).toBeNull()
+    expect(cleanSub(null)).toBeNull()
+  })
+})

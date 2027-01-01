@@ -22,7 +22,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/build-forms.mjs` points each word and form at a clip of exactly that spelling.
 - **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
-- **Report a problem:** a flag at the top of every lesson sends a report about the card on screen (wrong meaning, Arabic text, audio, translation, a wrongly marked answer, or anything else), with an optional note. Reports sent offline go out later. They are reviewed in an admin page where each one can be marked in progress, fixed or dismissed, with a note; a switch there can hide the flag for everyone.
+- **Report a problem:** a flag at the top of every lesson sends a report about the card on screen (wrong meaning, Arabic text, audio, translation, a wrongly marked answer, or anything else), with an optional note. Reports sent offline go out later. They are reviewed in an admin page where each one can be marked in progress, fixed or dismissed, with a note; a switch there can hide the flag for everyone. The admin page can also send you a notification for every new report (Alerts button, per device).
 - **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
 
 ## Commands
