@@ -24,7 +24,7 @@ describe('problem reports', () => {
     await flushReports()
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(store.has('quran-arabic-report-queue')).toBe(false)
-    expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({ reason: 'meaning', lang: 'en', app: 'local' })
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toMatchObject({ reason: 'meaning', lang: 'en', app: __APP_BUILD__ })
   })
   it('drops a report the server refuses (bad request) instead of retrying it forever', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400 }))
