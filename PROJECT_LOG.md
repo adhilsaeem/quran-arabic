@@ -31,7 +31,7 @@ Live sites: https://adhilsaeem.github.io/quran-arabic/ (GitHub Pages), https://q
 
 ## History
 
-### 2027-01-01 · `HASH` Cloudflare Pages and Vercel
+### 2027-01-01 · `4d72fbc` Cloudflare Pages and Vercel
 - Asked: deploy to Cloudflare and Vercel like Mashcube. Both host the same static build; GitHub Pages stays.
 - Cloudflare Pages project `quran-arabic` (made as classic Pages: `npx wrangler@4 pages project create quran-arabic --production-branch main --force`) → https://quran-arabic.pages.dev/. Vercel project `quran-arabic` in the mashque team → https://quran-arabic-lake.vercel.app/ (`quran-arabic.vercel.app` belongs to someone else).
 - `scripts/deploy.sh [cloudflare|vercel]` tests, builds and uploads `dist/` to Cloudflare; Vercel builds from the uploaded source (`vercel.json`, `.vercelignore` keeps `.env*`, `push/`, `old-site/` out).
