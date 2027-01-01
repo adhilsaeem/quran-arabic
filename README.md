@@ -47,4 +47,4 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 
 See `PROJECT_LOG.md` for history, known issues and next steps.
 
-Pushing to `main` runs the tests and deploys to GitHub Pages (`.github/workflows/deploy.yml`). Copies on Cloudflare Pages (https://quran-arabic.pages.dev/) and Vercel (https://quran-arabic-lake.vercel.app/) are deployed with `scripts/deploy.sh` (after `npx wrangler@4 login` and `npx vercel login` once).
+Pushing to `main` runs the tests and deploys to GitHub Pages (`.github/workflows/deploy.yml`). Copies on Cloudflare Pages (https://quran-arabic.pages.dev/) and Vercel (https://quran-arabic-lake.vercel.app/) deploy on every push to `main` too (Vercel through its GitHub connection, Cloudflare through `deploy.yml`, which needs the `CLOUDFLARE_API_TOKEN` secret); `scripts/deploy.sh` deploys them by hand.
