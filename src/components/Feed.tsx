@@ -7,7 +7,7 @@ import { ACHIEVEMENTS, applySession, liveStreak, type SessionReward } from '../l
 import { feedback } from '../lib/sound'
 import { commit, commitWith, getState, useStore } from '../lib/store'
 import { enableReminders, pushStatus, reportGoalMet } from '../lib/push'
-import { Ar, Meter, Trans } from './bits'
+import { Ar, LessonLangToggle, Meter, Trans } from './bits'
 import { Girih, Khatam, Ornament } from './Ornament'
 import { gloss, type Word } from '../lib/data'
 import { useData } from '../lib/DataContext'
@@ -65,8 +65,6 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     }, () => setErr(true)).finally(() => { building.current = false })
   }, [d])
   useEffect(() => { addSet() }, [addSet])
-  // audio switched off for one session comes back on next time
-  useEffect(() => () => setLessonQuiet(false), [])
 
   // the cards so far: each set's items, its retries, then its summary. With audio off, listening cards drop out.
   const cards = useMemo(() => {
@@ -151,6 +149,7 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
           <div style={{ width: `${ticks.length ? (ticks.filter(t => t.key in answers).length / ticks.length) * 100 : 0}%` }} />
         </div>
         {combo >= 3 && <span className="combo hot" aria-label={t('{n} correct in a row', { n: combo })}><Icon name="flame" /> {combo}</span>}
+        <LessonLangToggle />
         {!muted && <button className={'icon-btn tint audio-toggle' + (quiet ? ' off' : '')} onClick={() => setLessonQuiet(!quiet)} aria-pressed={quiet}
           aria-label={quiet ? t('Turn audio back on') : t('Turn audio off for now')} title={quiet ? t('Audio off') : t('Audio on')}>
           <Icon name="headphones" size={22} />{quiet && <i className="slash" aria-hidden />}

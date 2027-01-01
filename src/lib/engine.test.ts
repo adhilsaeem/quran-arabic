@@ -397,3 +397,16 @@ describe('malayalam', () => {
     expect(noteOf(d.byId.get(5)!)).toMatch(/^Says no/)
   })
 })
+
+describe('lesson language', () => {
+  it('lessons follow their own language, other screens the app', async () => {
+    const { langFor } = await import('./data')
+    expect(langFor('/play', { lang: 'en', lessonLang: 'ml' })).toBe('ml')
+    expect(langFor('/practice/3', { lang: 'en', lessonLang: 'ml' })).toBe('ml')
+    expect(langFor('/', { lang: 'en', lessonLang: 'ml' })).toBe('en')
+    expect(langFor('/welcome', { lang: 'ml', lessonLang: 'en' })).toBe('ml')
+    expect(langFor('/play', { lang: 'ml' })).toBe('ml')
+    expect(langFor('/playground', { lessonLang: 'ml' })).toBe('en')
+    expect(langFor('/me', {})).toBe('en')
+  })
+})

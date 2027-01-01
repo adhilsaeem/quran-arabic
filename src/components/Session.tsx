@@ -3,7 +3,7 @@ import { gloss, translit } from '../lib/data'
 import { isGraded, isReview, itemWords, type Item } from '../lib/exercises'
 import type { SessionResult } from '../lib/game'
 import { feedback } from '../lib/sound'
-import { Ar } from './bits'
+import { Ar, LessonLangToggle } from './bits'
 import { Icon } from './Icon'
 import Build from './ex/Build'
 import Choice from './ex/Choice'
@@ -31,8 +31,6 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
   const e = queue[i]
   const muted = useStore().settings.muted
   const quiet = useLessonQuiet()
-  // audio switched off for one lesson comes back on for the next
-  useEffect(() => () => setLessonQuiet(false), [])
   const graded = e && isGraded(e.item)
   const total = queue.filter(q => isGraded(q.item)).length
 
@@ -89,6 +87,7 @@ export default function Session({ items, onFinish, onQuit }: { items: Item[]; on
         <button className="icon-btn" aria-label={t('Quit lesson')} onClick={() => (i < 3 || confirm(t('Quit this lesson? Your progress in it will be lost.'))) && onQuit()}><Icon name="close" /></button>
         <div className="meter session-meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress * 100}%` }} /></div>
         <div className={'combo' + (combo >= 3 ? ' hot' : '')} aria-label={t('{n} correct in a row', { n: combo })}>{combo >= 3 && <><Icon name="flame" /> {combo}</>}</div>
+        <LessonLangToggle />
         {!muted && <button className={'icon-btn audio-toggle' + (quiet ? ' off' : '')} onClick={toggleAudio} aria-pressed={quiet}
           aria-label={quiet ? t('Turn audio back on for this lesson') : t('Turn audio off for this lesson')} title={quiet ? t('Audio is off for this lesson') : t('Audio on')}>
           <Icon name="headphones" size={24} />{quiet && <i className="slash" aria-hidden />}

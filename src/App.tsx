@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
-import { lang as curLang, loadAll, setLang } from './lib/data'
+import { lang as curLang, isLessonPath, langFor, loadAll, setLang } from './lib/data'
+import { setLessonQuiet } from './lib/audio'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
 import { commit, commitWith, getState, useStore } from './lib/store'
 import { useTheme } from './lib/theme'
@@ -41,17 +42,21 @@ export default function App() {
   const [tries, setTries] = useState(0)
   const theme = useTheme()
   // meanings in English or Malayalam: the screens redraw once Malayalam has loaded
-  const want = useStore().settings.lang ?? 'en'
+  // (a lesson can have its own language: settings.lessonLang, the EN / മല button in the lesson)
+  const { pathname } = useLocation()
+  const want = langFor(pathname, useStore().settings)
   const [langKey, setLangKey] = useState(curLang())
   useEffect(() => { document.documentElement.lang = langKey === 'ml' ? 'ml' : 'en'; document.documentElement.dataset.lang = langKey }, [langKey])
   useEffect(() => { let on = true; setLang(want).then(() => on && setLangKey(want), () => on && setLangKey(curLang())); return () => { on = false } }, [want])
-  const { pathname } = useLocation()
+  // audio switched off in a lesson comes back on once the lesson is left (not when its language is switched)
+  const inLesson = isLessonPath(pathname)
+  useEffect(() => { if (!inLesson) setLessonQuiet(false) }, [inLesson])
   const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
   const home = pathname === '/'
 
   useEffect(() => {
     setErr(false)
-    Promise.all([loadAll(), setLang(getState().settings.lang ?? 'en').catch(() => {})]).then(([[w, r, u, dd, f]]) => {
+    Promise.all([loadAll(), setLang(langFor(location.hash.slice(1) || '/', getState().settings)).catch(() => {})]).then(([[w, r, u, dd, f]]) => {
       const data = buildData(w, r, u, dd, f)
       // progress from the older two-course layout is matched to the one course, once
       if (getState().course < 2) commitWith(st => syncCourse(data, st))

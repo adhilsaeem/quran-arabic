@@ -330,6 +330,8 @@ main.focus ~ .toasts { top:calc(64px + env(safe-area-inset-top)); bottom:auto } 
 .order-w:disabled { cursor:default }
 button.tag { border:0; font:inherit; cursor:pointer }
 .listen-offer { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 10px; margin:0 0 6px; padding:8px 12px; border-radius:12px; background:var(--surface-2); font-size:14px }
+.lang-toggle span { display:grid; place-items:center; min-width:30px; height:26px; padding:0 5px; border:1.5px solid currentColor; border-radius:8px; font-size:12px; font-weight:700; letter-spacing:.02em; line-height:1 }
+.lang-toggle span[lang=ml] { font-size:13px; font-weight:600 }
 .audio-toggle { position:relative; color:var(--brand) } .audio-toggle.off { color:var(--muted) }
 .audio-toggle .slash { position:absolute; left:50%; top:50%; width:28px; height:3px; background:var(--bad); border-radius:2px; transform:translate(-50%,-50%) rotate(-45deg) }
 .review-badge { background:var(--brand-soft); color:var(--brand) }

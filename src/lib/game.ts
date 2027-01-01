@@ -25,6 +25,8 @@ export interface Settings {
   theme: 'light' | 'dark'
   /** language of meanings and verse translations: English or Malayalam (missing in older saves = English) */
   lang?: 'en' | 'ml'
+  /** lessons in another language than the app (the EN / മല button at the top of a lesson); missing = same as the app */
+  lessonLang?: 'en' | 'ml'
   /** silences recitation, speech and effects */
   muted: boolean
   /** no longer used: listening is now switched off per lesson (kept so old saved data still type-checks) */

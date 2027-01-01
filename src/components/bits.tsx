@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { canSpeak, speak, useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
-import type { Word } from '../lib/data'
+import { isMl, type Word } from '../lib/data'
+import { commit } from '../lib/store'
 import { t } from '../lib/i18n'
 
 /** A verse translation: Malayalam when there is one, with an EN button to see the English; `hl` marks a stretch of the English. */
@@ -62,4 +63,13 @@ export function Meter({ value, label }: { value: number; label?: string }) {
 export function Strength({ box }: { box?: number }) {
   if (box === undefined) return null
   return <span className="strength" title={t('Strength {n}/5', { n: box })} aria-label={t('Strength {n} of 5', { n: box })}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={i <= box ? 'on' : ''} />)}</span>
+}
+
+/** The lesson's own language (EN / മല), next to the headphones: lessons can be in Malayalam while the app is in English,
+ *  or the other way round. Switching rebuilds the lesson's cards in the new language (answers so far are kept). */
+export function LessonLangToggle() {
+  const ml = isMl()
+  const flip = () => commit(s => { const to = ml ? 'en' : 'ml'; s.settings.lessonLang = to === (s.settings.lang ?? 'en') ? undefined : to })
+  const label = ml ? t('Lesson in Malayalam · switch to English') : t('Lesson in English · switch to Malayalam')
+  return <button type="button" className="icon-btn tint lang-toggle" onClick={flip} aria-label={label} title={label}><span lang={ml ? 'ml' : 'en'}>{ml ? 'മല' : 'EN'}</span></button>
 }

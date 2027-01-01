@@ -94,6 +94,10 @@ let LANG: Lang = 'en', ML: MlData | null = null
 export const lang = () => LANG
 /** Malayalam meanings are on and loaded */
 export const isMl = () => LANG === 'ml' && !!ML
+/** lessons (/play, /practice) may use their own language; every other screen uses the app's */
+export const isLessonPath = (pathname: string) => /^\/(play|practice)\b/.test(pathname)
+export const langFor = (pathname: string, s: { lang?: Lang; lessonLang?: Lang }): Lang =>
+  (isLessonPath(pathname) ? s.lessonLang ?? s.lang : s.lang) ?? 'en'
 /** switch the language of meanings; resolves once Malayalam is loaded (meanings stay English until then) */
 export async function setLang(l: Lang) {
   LANG = l
