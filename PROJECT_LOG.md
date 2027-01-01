@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Dictionary meanings for every word; tidier Profile; admin page on phones
+### 2027-01-02 · `461d50e` Dictionary meanings for every word; tidier Profile; admin page on phones
 - Asked: dictionary-style meanings for the words outside the course, remove settings that don't belong in Profile, and make the admin page work on phones.
 - Meanings: the 741 words outside the course that still had verse-shaped meanings with bracketed helper words (“(is) lawful”, “(of) swine”, “(will) taste”) now have their own meaning in the shape of the Arabic shown (“lawful, free”, “swine, pig”, “tasting”), written word by word against the form, part of speech and Wiktionary sense, in `scripts/glosses-en.json` (now 2,408 entries), no brackets. Rebuilt with `npm run forms`, `illustrate`, `curriculum` (course order unchanged) and `build-ml` (21 Malayalam piece meanings for forms built on these words). Only course words with deliberate brackets (أَهْل “people (of a place or a book)”) and 12 names keep brackets. `scripts/raw/morphology.txt` was downloaded again for the build (gitignored).
 - Profile: removed Dark mode (the header's theme switch does the same) and Letters course first (chosen during setup; the Alphabet page still offers the letters course). Vibration shows only where the browser can vibrate (not on iPhone).
