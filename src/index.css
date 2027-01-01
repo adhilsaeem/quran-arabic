@@ -790,3 +790,10 @@ input.switch:disabled { opacity:.45 }
 .report-reason.on { border-color:var(--brand); background:var(--brand-soft); font-weight:600 }
 .report-msg { display:flex; flex-direction:column; gap:6px }
 .report-msg textarea { width:100%; border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:var(--r-sm); padding:10px; font:inherit; resize:vertical }
+/* Profile > Account: sign up / sign in */
+.acct-form { display:flex; flex-direction:column; gap:10px; padding:14px 16px }
+.acct-form label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--sec) }
+.acct-form input { font:inherit; font-size:17px; color:var(--ink); background:var(--bg); border:1px solid var(--sep); border-radius:10px; padding:10px 12px }
+.acct-form p { margin:0 }
+.acct-error { color:var(--bad) }
+.acct-actions { display:flex; gap:10px } .acct-actions .btn { flex:1; min-height:46px }

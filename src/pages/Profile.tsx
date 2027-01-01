@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Khatam } from '../components/Ornament'
 import { levelInfo } from '../lib/engine'
 import RemindersSettings from '../components/RemindersSettings'
+import AccountSettings from '../components/AccountSettings'
 import { t } from '../lib/i18n'
 
 export default function Profile() {
@@ -85,8 +86,11 @@ export default function Profile() {
       <RemindersSettings />
 
       <div className="group">
-        <button className="g-row" onClick={shareApp}>{sq('heart', '#B4488A')}<span className="g-label">{t('Share Saʿy with friends')}<span className="small muted block">{t('Free, no sign-up. Progress stays on each phone.')}</span></span><Icon name="chev" className="chev" /></button>
+        <button className="g-row" onClick={shareApp}>{sq('heart', '#B4488A')}<span className="g-label">{t('Share Saʿy with friends')}<span className="small muted block">{t('Free. An account is optional.')}</span></span><Icon name="chev" className="chev" /></button>
       </div>
+
+      <h2 className="g-head">{t('Account')}</h2>
+      <AccountSettings />
 
       <h2 className="g-head">{t('Your data')}</h2>
       <div className="group">
@@ -94,7 +98,7 @@ export default function Profile() {
         <button className="g-row" onClick={() => file.current?.click()}>{sq('refresh', '#14915F')}<span className="g-label">{t('Import progress')}</span><Icon name="chev" className="chev" /></button>
         <button className="g-row danger" onClick={() => confirm(t('Erase all your progress on this device? This cannot be undone.')) && resetState()}>{sq('alert', '#C9342B')}<span className="g-label">{t('Reset progress')}</span></button>
       </div>
-      <p className="small muted g-foot">{t('Progress is saved in this browser only. Export it to keep a backup or move to another device.')}</p>
+      <p className="small muted g-foot">{t('Without an account, progress is saved in this browser only. Export it to keep a backup or move to another device.')}</p>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => {
         const f = e.target.files?.[0]; e.target.value = ''
         if (!f) return

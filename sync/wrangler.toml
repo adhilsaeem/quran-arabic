@@ -1,0 +1,15 @@
+# Accounts and saved progress: sign in with a unique username and your name (no password).
+name = "quran-arabic-sync"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Sites allowed to call it (comma separated); preview deploys of these Pages projects are allowed too.
+ORIGINS = "https://quran-arabic.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quran-arabic-sync"
+# filled in by .github/workflows/sync.yml (finds or creates the database)
+database_id = "D1_DATABASE_ID"

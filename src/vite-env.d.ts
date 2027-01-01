@@ -11,3 +11,7 @@ interface ImportMetaEnv {
 }
 /** short id of this build (git commit when known), sent with problem reports */
 declare const __APP_BUILD__: string
+interface ImportMetaEnv {
+  /** URL of the sync Worker (sync/: accounts + saved progress); unset = the deployed quran-arabic-sync Worker */
+  readonly VITE_SYNC_URL?: string
+}

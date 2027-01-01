@@ -22,5 +22,5 @@ export default defineConfig({
   define: { __APP_BUILD__: JSON.stringify(process.env.APP_BUILD || (process.env.GITHUB_SHA || '').slice(0, 7) || 'local') },
   plugins: [react(), swVersion()],
   // the reminders (push/) and reports (reports/) Workers have their own packages and tests
-  test: { exclude: [...configDefaults.exclude, 'push/**', 'reports/**'] },
+  test: { exclude: [...configDefaults.exclude, 'push/**', 'reports/**', 'sync/**'] },
 })

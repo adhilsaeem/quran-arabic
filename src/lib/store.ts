@@ -1,5 +1,5 @@
-// Persists the game state on this device. Every write goes through commit(): that is the one place
-// to hook cloud sync into later (send the new state, or a diff, after saving locally).
+// Persists the game state on this device. Every write goes through commit(), which also tells the account
+// sync (src/lib/sync.ts) that there is something to save; progress fetched from the account comes in through applyRemote().
 import { useSyncExternalStore } from 'react'
 import { fresh, migrate, type State } from './game'
 import { t } from './i18n'
@@ -18,14 +18,23 @@ function read(): State {
 
 let state = read()
 const subs = new Set<() => void>()
+let onChange: (() => void) | null = null
+/** Called after every local change (not for applyRemote); the account sync listens here. */
+export const setOnChange = (f: (() => void) | null) => { onChange = f }
 
-export function commit(mutate: (s: State) => void) {
-  const next = structuredClone(state)
-  mutate(next)
+function save(next: State) {
   state = next
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }
   subs.forEach(f => f())
 }
+export function commit(mutate: (s: State) => void) {
+  const next = structuredClone(state)
+  mutate(next)
+  save(next)
+  onChange?.()
+}
+/** Replaces progress with the account's copy; not a local change, so it is not sent back. */
+export const applyRemote = (next: State) => save(migrate(next))
 /** Like commit, but returns what the mutator returns. */
 export function commitWith<T>(mutate: (s: State) => T): T {
   let out!: T

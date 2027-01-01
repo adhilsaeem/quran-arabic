@@ -4,7 +4,7 @@ import { takeCarried } from './lib/carry'
 // progress forwarded from the old address is saved before the app (and its store) loads
 takeCarried().catch(() => false).then(async carried => {
   const [{ createRoot }, { HashRouter }, { default: App }, { toast }, { t }] = await Promise.all([
-    import('react-dom/client'), import('react-router-dom'), import('./App'), import('./components/game/Toast'), import('./lib/i18n')])
+    import('react-dom/client'), import('react-router-dom'), import('./App'), import('./components/game/Toast'), import('./lib/i18n'), import('./lib/sync')])
   createRoot(document.getElementById('root')!).render(<HashRouter><App /></HashRouter>)
   if (carried) setTimeout(() => toast({ icon: 'check', title: t('Your progress came along'), body: t('Saʿy has a new address: saay-app.github.io') }, 6000), 1500)
 

@@ -23,7 +23,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/build-forms.mjs` points each word and form at a clip of exactly that spelling.
 - **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
 - **Report a problem:** a flag at the top of every lesson sends a report about the card on screen (wrong meaning, Arabic text, audio, translation, a wrongly marked answer, or anything else), with an optional note. Reports sent offline go out later. They are reviewed in an admin page where each one can be marked in progress, fixed or dismissed, with a note; a switch there can hide the flag for everyone. The admin page can also send you a notification for every new report (Alerts button, per device).
-- **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
+- **Data and accounts:** progress is stored on the device, with export and import in Profile. An optional account (Profile → Account) saves it to a server so it follows you to another phone: pick a unique username and type your name; there is no password, so the same username and name sign you in elsewhere (anyone who knows both can open that progress). While signed in, changes are saved within seconds, and if two devices changed things in between, both copies are joined. All writes go through `commit()` in `src/lib/store.ts`; `src/lib/sync.ts` does the saving.
 
 ## Commands
 - `npm run dev` starts the app, `npm run build` builds for production, and `npm test` runs the unit tests (game rules, exercises).
@@ -36,6 +36,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `node scripts/fetch-quran.mjs` then `node scripts/build-data.mjs` regenerate `public/data/` from the sources. The morphology comes from the Quranic Arabic Corpus via mustafa0x/quran-morphology (GPL). Words and translations come from the quran.com API.
 
 ## Code map
+- `sync/`: the accounts server (Cloudflare Worker + D1: sign up / sign in with username + name, saved progress); `src/lib/sync.ts`, `src/lib/merge.ts` and `src/components/AccountSettings.tsx` are the app side.
 - `reports/`: the problem-reports server and admin page (Cloudflare Worker + D1; admin at `/admin/` of the Worker, password = secret `ADMIN_TOKEN`); `src/lib/report.ts` and `src/components/ReportButton.tsx` are the app side (the flag at the top of every lesson).
 - `push/`: the reminders server (Cloudflare Worker + D1, cron every 15 minutes); `src/lib/push.ts` is the app side.
 - `src/lib/game.ts`: pure rules for state, XP, levels, streaks, spaced repetition, coverage and achievements.
@@ -49,6 +50,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 ## Hosting and deploy
 - **Site:** Cloudflare Pages project `quran-arabic` → https://quran-arabic.pages.dev/. Every push to `main` runs the tests and the build and deploys it (`.github/workflows/deploy.yml`, with the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). By hand: `scripts/deploy.sh` (after `npx wrangler@4 login` once).
 - **Reports server:** `reports/` → https://quran-arabic-reports.quran-arabic-reports.workers.dev (admin at `/admin/`). Deployed by `.github/workflows/reports.yml` with the same secret, or by hand: `cd reports && npx wrangler deploy`. Admin password: `cd reports && npx wrangler secret put ADMIN_TOKEN`.
+- **Accounts server:** `sync/` → https://quran-arabic-sync.quran-arabic-reports.workers.dev. Deployed by `.github/workflows/sync.yml` (creates the D1 database `quran-arabic-sync` the first time), or by hand: `cd sync && npx wrangler deploy` (put the database id in `wrangler.toml` first).
 - **Reminders server:** `push/` → https://quran-arabic-push.quran-arabic-reports.workers.dev (cron every 15 minutes), deployed by `.github/workflows/push.yml` with repo secret `VAPID_PRIVATE_KEY` and variables `VAPID_PUBLIC_KEY`, `VITE_PUSH_URL`.
 - GitHub Pages and Vercel are no longer used.
 
