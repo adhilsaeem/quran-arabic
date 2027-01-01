@@ -38,6 +38,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - A sheet “Add Saʿy to your Home Screen” (opens full screen, works offline, needed for reminders on iPhone) with the steps for this browser: iPhone/iPad (Share button → Add to Home Screen → Add), Android (browser menu ⋮ → Add to Home screen / Install app), desktop (install icon in the address bar); where the browser offers its own install prompt (Chrome/Edge), an Install button opens it. The phone's own menu labels stay in English in the Malayalam text, as phones show them.
 - Shown once on Home on phones that don't have it installed, after the first finished set and never together with the account offer (per device: localStorage `quran-arabic-install-asked`), and always reachable from Profile → “Add to Home Screen” until the app runs from the Home Screen. `src/lib/install.ts` (standalone check, platform, `beforeinstallprompt`), `src/components/InstallGuide.tsx`, test `src/lib/install.test.ts`; a download icon; 18 Malayalam texts.
 - Checked at phone size: the Home sheet with the Android steps, Got it keeps it away after a reload, and the Profile row shows the iPhone steps with an iPhone browser.
+- Confirmed by the owner on their phone.
 
 ### 2027-01-02 · `461d50e` Dictionary meanings for every word; tidier Profile; admin page on phones
 - Asked: dictionary-style meanings for the words outside the course, remove settings that don't belong in Profile, and make the admin page work on phones.
