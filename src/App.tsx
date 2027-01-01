@@ -12,6 +12,7 @@ import Alphabet from './pages/Alphabet'
 import Credits from './pages/Credits'
 import Home from './pages/Home'
 import Onboarding from './pages/Onboarding'
+import Placement from './pages/Placement'
 import Profile from './pages/Profile'
 import RootPage from './pages/RootPage'
 import Play from './pages/Play'
@@ -51,7 +52,7 @@ export default function App() {
   // audio switched off in a lesson comes back on once the lesson is left (not when its language is switched)
   const inLesson = isLessonPath(pathname)
   useEffect(() => { if (!inLesson) setLessonQuiet(false) }, [inLesson])
-  const focus = /^\/(lesson|practice|test|welcome|play)\b/.test(pathname)
+  const focus = /^\/(lesson|practice|test|welcome|play|placement)\b/.test(pathname)
   const home = pathname === '/'
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/welcome" element={<Onboarding />} />
                 <Route path="/play" element={<Play />} />
+                <Route path="/placement" element={<Placement />} />
                 <Route path="/lesson/:id" element={<Navigate to="/play" replace />} />
                 <Route path="/practice/:id" element={<Run />} />
                 <Route path="/test/:id" element={<Navigate to="/play" replace />} />

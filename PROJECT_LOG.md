@@ -28,12 +28,18 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 | Hosting | Cloudflare Pages project `quran-arabic` only (GitHub Pages and Vercel were removed). Every push to `main` runs `deploy.yml`: tests, build, deploy (repo secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` are set). `scripts/deploy.sh` still deploys by hand. Cache headers in `public/_headers`: `sw.js` and `index.html` no-cache, hashed `assets/` immutable |
 | Reports | A flag button at the top of every lesson (Play feed and practice) opens “Report a problem”: six reasons (wrong meaning, Arabic text or vowels, audio, translation, my answer was marked wrong, something else) and an optional message, in English or Malayalam. The report carries a snapshot of the card (type, Arabic, meaning, answer and options, verse/ref, word ids), where (play/practice), lesson ids, language and app build. Offline reports wait in localStorage and are sent later. Stored by the `reports/` Worker (D1 `quran-arabic-reports`, 20 reports an hour per device). Admin page at `/admin/` of that Worker (password = Worker secret `ADMIN_TOKEN`): counts by status and open reasons, filter by status/reason, search, set status (open, in progress, fixed, dismissed), keep a note, delete, and a switch that hides the Report button in the app for everyone |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Pace | Automatic, no setting (`PACE` in `src/lib/game.ts`): Gentle / Normal / Fast / Very fast = about 2 / 4 / 6 / 8 new words a set. Everyone starts at Normal. It goes by how many **due** words are remembered on the first try (up at 90%, down below 75%; before 20 reviews, by how the new words went, up to Fast). Catch-up starts at 30 / 30 / 45 / 60 due words. "I know this" on a new word's card asks one question; right, and the word skips the rest of the set and comes back in a week |
-| Tests | 91 vitest tests (problem reports: card snapshot, offline queue, refused reports not retried, pointing words and ٱلَّذِى count and show only themselves, progress carried from the old address, lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Pace | Automatic, no setting (`PACE` in `src/lib/game.ts`): Gentle / Normal / Fast / Very fast = about 2 / 4 / 6 / 8 new words a set. Everyone starts at Normal. It goes by how many **due** words are remembered on the first try (up at 90%, down below 75%; before 20 reviews, by how the new words went, up to Fast). Catch-up starts at 30 / 30 / 45 / 60 due words. "I know this" on a new word's card asks one question; right, and the word skips the rest of the set and comes back in a week. **Find my level** (`/placement`: first start, or Profile): up to 8 rounds of 5 words, 4 right to pass; words of the units before count as known and are reviewed over the next 3 weeks |
+| Tests | 94 vitest tests (problem reports: card snapshot, offline queue, refused reports not retried, pointing words and ٱلَّذِى count and show only themselves, progress carried from the old address, lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
 
-### 2027-01-02 · `HASH2` "I know this"
+### 2027-01-02 · `HASH3` Placement check
+- `src/lib/placement.ts` + `src/pages/Placement.tsx`. Onboarding asks readers "Do you know some Quran words already?"; Profile has "Find my level" and shows the pace. Rounds at units 1, 2, 4, 7, 11, 16, 23, 31: five "What does this mean?" questions with "I don't know"; the first round not passed ends it. The result can be taken or left.
+- Taking it gives words of earlier units box 3 (`placed`), due 3–21 days on, spread evenly. Words already being learned are never changed.
+- `State.startUnit`: the stream starts there, and every third set goes to what is left before it (duas, grammar, forms), so nothing is skipped and new words don't wait for all of it.
+- New text has Malayalam.
+
+### 2027-01-02 · `1fe728d` "I know this"
 - A button on every new-word card in Play (bottom corner). It puts one question right after the card ("Which word means …"). Right: the word's other questions in the set drop out (not the matching round) and it starts at box 3, marked `placed`; a later miss sends it to the start. Wrong: not counted, the word is taught as usual.
 - Checked at 320×568 and iPhone 13 size, right and wrong.
 
@@ -362,6 +368,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - GitHub Actions warns that `actions/checkout@v4`, `setup-node@v4` and `upload-artifact@v4` target Node 20 (deprecated, still work).
 
 - Pace: the numbers come from simulated learners, not real ones. Someone who forgets about 4 in 10 words still gathers reviews slowly (about 125 due after 30 days at 4 sets a day).
+- Placement: the words between two rounds are taken as known without being asked; the ones that aren't come back within 3 weeks and start over when missed.
 
 ## Ideas / next
 - [x] Dictionary-style meanings for course words and forms
@@ -374,6 +381,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - [ ] Everyday conversational words as a later phase of the stream (needs a word list and a curriculum phase)
 - [ ] Bring back a dua library (read/recite any dua) in a form that fits the feed
 - [x] Automatic pace: faster for those who remember, gentler for those who forget
+- [x] "I know this" on new words; placement check
 - [ ] Tune the pace with real use (`PACE` and `updatePace` in game.ts: words per set, thresholds)
 - [x] Achievement for finishing the prayer lessons ("Prayer by heart")
 - [ ] Achievement for dhikr streaks

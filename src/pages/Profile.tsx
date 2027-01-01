@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Meter } from '../components/bits'
 import { toast } from '../components/game/Toast'
 import { useData } from '../lib/DataContext'
-import { ACHIEVEMENTS, DAY, dayKey, knownIds, liveStreak, MAX_BOX } from '../lib/game'
+import { ACHIEVEMENTS, DAY, dayKey, knownIds, liveStreak, MAX_BOX, paceOf } from '../lib/game'
 import { commit, exportState, importState, resetState, useStore } from '../lib/store'
 import { Icon, type IconName } from '../components/Icon'
 import { Khatam } from '../components/Ornament'
@@ -79,6 +79,12 @@ export default function Profile() {
         {toggle(t('Mute all sound'), 'soundOff', '#8E8E93', s.settings.muted, v => commit(x => { x.settings.muted = v }), t('Recitation, effects and listening. For one lesson only, use the headphones button.'))}
         {toggle(t('Dark mode'), 'moon', '#3A3A3C', s.settings.theme === 'dark', v => commit(x => { x.settings.theme = v ? 'dark' : 'light' }))}
         {toggle(t('Letters course first'), 'pen', '#2F6FE0', s.settings.readsArabic === false, v => commit(x => { x.settings.readsArabic = !v }))}
+      </div>
+
+      <h2 className="g-head">{t('Learning')}</h2>
+      <div className="group">
+        <div className="g-row">{sq('bolt', '#B08A3E')}<span className="g-label">{t('Your pace: {name}', { name: t(paceOf(s).name) })}<span className="small muted block">{t('About {n} new words a set. It follows how well you remember.', { n: paceOf(s).words })}</span></span></div>
+        {s.settings.readsArabic !== false && <Link className="g-row" to="/placement">{sq('medal', '#14915F')}<span className="g-label">{t('Find my level')}<span className="small muted block">{t('Skip words you already know')}</span></span><Icon name="chev" className="chev" /></Link>}
       </div>
 
       <h2 className="g-head">{t('Reminders')}</h2>

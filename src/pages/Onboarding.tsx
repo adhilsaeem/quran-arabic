@@ -12,9 +12,10 @@ export default function Onboarding() {
   const s = useStore()
   const [step, setStep] = useState(0)
   const [reads, setReads] = useState<boolean | null>(null)
+  const [knows, setKnows] = useState(false)
   const finish = (goal: number) => {
     commit(x => { x.onboarded = true; x.goal = goal; x.settings.readsArabic = reads })
-    nav('/play', { replace: true })
+    nav(knows ? '/placement' : '/play', { replace: true })
   }
   return (
     <div className="onboard">
@@ -31,8 +32,15 @@ export default function Onboarding() {
       {step === 1 && <>
         <h1>{t('Can you read Arabic letters?')}</h1>
         <div className="choice-cards">
-          <button className="choice-card" onClick={() => { setReads(true); setStep(2) }}><span className="cc-icon"><Icon name="book" /></span><b>{t('Yes, I can read')}</b><span className="small muted">{t('Start with vocabulary')}</span></button>
-          <button className="choice-card" onClick={() => { setReads(false); setStep(2) }}><span className="cc-icon"><Icon name="pen" /></span><b>{t('Not yet')}</b><span className="small muted">{t('Start with a short letters course')}</span></button>
+          <button className="choice-card" onClick={() => { setReads(true); setStep(3) }}><span className="cc-icon"><Icon name="book" /></span><b>{t('Yes, I can read')}</b><span className="small muted">{t('Start with vocabulary')}</span></button>
+          <button className="choice-card" onClick={() => { setReads(false); setKnows(false); setStep(2) }}><span className="cc-icon"><Icon name="pen" /></span><b>{t('Not yet')}</b><span className="small muted">{t('Start with a short letters course')}</span></button>
+        </div>
+      </>}
+      {step === 3 && <>
+        <h1>{t('Do you know some Quran words already?')}</h1>
+        <div className="choice-cards">
+          <button className="choice-card" onClick={() => { setKnows(false); setStep(2) }}><span className="cc-icon"><Icon name="sprout" /></span><b>{t("I'm new to this")}</b><span className="small muted">{t('Start with the first words')}</span></button>
+          <button className="choice-card" onClick={() => { setKnows(true); setStep(2) }}><span className="cc-icon"><Icon name="books" /></span><b>{t('I know some words')}</b><span className="small muted">{t('A 2-minute check finds where to start')}</span></button>
         </div>
       </>}
       {step === 2 && <>
@@ -42,7 +50,7 @@ export default function Onboarding() {
           {GOALS.map(g => <button key={g.xp} className="choice-card row-card" onClick={() => finish(g.xp)}><b>{t(g.name)}</b><span className="small muted">{t(g.min)} · {t('{n} XP', { n: g.xp })}</span></button>)}
         </div>
       </>}
-      <div className="dots" aria-hidden>{[0, 1, 2].map(i => <span key={i} className={i === step ? 'on' : ''} />)}</div>
+      <div className="dots" aria-hidden>{(reads === false ? [0, 1, 2] : [0, 1, 3, 2]).map(i => <span key={i} className={i === step ? 'on' : ''} />)}</div>
     </div>
   )
 }
