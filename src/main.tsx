@@ -1,15 +1,17 @@
-import { createRoot } from 'react-dom/client'
-import { HashRouter } from 'react-router-dom'
-import App from './App'
-import { toast } from './components/game/Toast'
 import './index.css'
+import { takeCarried } from './lib/carry'
 
-createRoot(document.getElementById('root')!).render(<HashRouter><App /></HashRouter>)
+// progress forwarded from the old address is saved before the app (and its store) loads
+takeCarried().catch(() => false).then(async carried => {
+  const [{ createRoot }, { HashRouter }, { default: App }, { toast }, { t }] = await Promise.all([
+    import('react-dom/client'), import('react-router-dom'), import('./App'), import('./components/game/Toast'), import('./lib/i18n')])
+  createRoot(document.getElementById('root')!).render(<HashRouter><App /></HashRouter>)
+  if (carried) setTimeout(() => toast({ icon: 'check', title: t('Your progress came along'), body: t('Saʿy has a new address: saay-app.github.io') }, 6000), 1500)
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  addEventListener('load', () => {
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
     const hadController = !!navigator.serviceWorker.controller
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+    const reg = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+    if (document.readyState === 'complete') reg(); else addEventListener('load', reg)
     // a new version took over: offer a reload (not on first install)
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (hadController) toast({ icon: 'sparkle', title: 'A new version is ready', action: { label: 'Reload', run: () => location.reload() } }, 0)
@@ -19,5 +21,5 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       const m = e.data as { type?: string; url?: string } | null
       if (m?.type === 'open' && m.url) { const h = new URL(m.url).hash; if (h) location.hash = h }
     })
-  })
-}
+  }
+})

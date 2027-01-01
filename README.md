@@ -2,7 +2,7 @@
 
 *Quran Arabic: understand what you recite, word by word.* The name means “striving”, from 53:39: “and that a person has only what they strive for”.
 
-Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://adhilsaeem.github.io/quran-arabic/
+Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://saay-app.github.io/ (it was adhilsaeem.github.io/quran-arabic; that address forwards here with your progress, see `old-site/`)
 
 **Share it:** send that link (or use Profile → Share Saʿy with friends). It opens in any phone browser, with no sign-up; “Add to Home Screen” (Safari: Share button; Chrome: menu → Install app) makes it an app that works offline. Each person's progress stays on their own phone. Chat apps show a preview card (`public/og.jpg`, Open Graph tags in `index.html`).
 

@@ -2,7 +2,7 @@
 
 A running record of what has been built, how to work on the project, and what is left. Update it with every change.
 
-Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
+Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io/quran-arabic/, see History) · Repo: https://github.com/saay-app/saay-app.github.io (public; was adhilsaeem/quran-arabic). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
 
 ## Status (2027-01-01)
 
@@ -26,9 +26,17 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 69 vitest tests (lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 72 vitest tests (progress carried from the old address, lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-01 · `HASH` Moving to saay-app.github.io (app side)
+- Asked: an address with only the app's name. Chosen: a free GitHub organization `saay-app`, repo renamed `saay-app.github.io`, so the site is served at https://saay-app.github.io/ (`base: './'` needs no change).
+- Progress is saved per address, so it travels: the old address becomes `old-site/` (a forwarding page, to be published from a new `adhilsaeem/quran-arabic` repo). It reads the saved progress, gzips it into the link (`?carry=g.<base64url>`, or `j.` plain JSON without CompressionStream) and forwards, keeping the `#/route`. `old-site/sw.js` replaces the old service worker: it clears the old caches and removes itself.
+- App: `src/lib/carry.ts` runs before the store loads (`main.tsx` now loads the app after it). It takes `?carry=`, removes it from the address, checks it (v 2, numeric xp) and saves it when this browser has no progress; with progress already here, only when the carried XP is higher and the person agrees. Toast “Your progress came along”.
+- Links updated: preview tags, the Share button, `push/wrangler.toml` (ORIGIN, VAPID subject).
+- Tests: 72 (carry encode/decode, bad payloads, never replacing progress silently). Local end to end (the forwarding page on one port, the app on another): progress and Malayalam setting arrive, deep link kept; no progress just forwards; less progress here asks, and declining keeps it; more progress here is kept without asking.
+- Left for the user: create the org, transfer and rename the repo, set Pages to GitHub Actions, create the empty `adhilsaeem/quran-arabic` for the forwarding page.
 
 ### 2027-01-01 · `c1cd34c` Share with friends: link preview and Share button
 - Asked: how to deploy so friends can use it. It already was (GitHub Pages, every push to `main`); what was missing for sharing was a link preview and a share button.
@@ -251,6 +259,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - oxlint crashes on the dev machine ("Illegal instruction"), so lint isn't run locally.
 
 ## Known issues
+- After the move, an app added to the Home Screen from the old address must be added again from https://saay-app.github.io/ (the forwarding page says so). Recitation already cached on the old address downloads again.
 
 - Malayalam word meanings are a first draft written for the app, not from a published word-by-word; a native speaker's check is wanted (start with the words in the first lessons and the little words). Where the English gloss was wrong for the word, the draft went by the Arabic and its verse. Malayalam has no word for “the”, so 106 forms read like their word (رِزْق / ٱلرِّزْق both ഉപജീവനം); answer choices never offer two with the same meaning.
 - In Malayalam, dua translations, hadith lines, dua titles, lesson titles and the dictionary line are still English. The interface text, grammar cards and notes were written for the app (not by a native reviewer): worth a check, especially achievement names and letter hints. Switching a lesson's language mid-set starts a fresh set (answered cards are saved); in practice runs it restarts the run.
