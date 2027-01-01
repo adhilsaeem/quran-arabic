@@ -31,7 +31,7 @@ Live sites: https://adhilsaeem.github.io/quran-arabic/ (GitHub Pages), https://q
 
 ## History
 
-### 2027-01-01 · `HASH` Auto-deploy to Cloudflare and Vercel
+### 2027-01-01 · `b44b600` Auto-deploy to Cloudflare and Vercel
 - Vercel: the project is connected to this repo (done by `vercel link`), so every push to `main` is a Production deploy and other branches get Preview deploys; nothing in the repo for it.
 - Cloudflare: `deploy.yml` (now "Deploy (GitHub Pages + Cloudflare Pages)") uploads `dist` as an artifact and a `cloudflare` job runs `wrangler pages deploy` with it. Repo secret `CLOUDFLARE_ACCOUNT_ID` is set; `CLOUDFLARE_API_TOKEN` is left for the owner (without it the job only prints a notice). The same two secrets also let `push.yml` deploy the reminders server.
 
