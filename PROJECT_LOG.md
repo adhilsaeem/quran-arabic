@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Flaky hadith test fixed
+### 2027-01-02 · `bac3b50` Flaky hadith test fixed
 - “shows a hadith once most of its words are known” failed now and then (often under load, e.g. during `scripts/deploy.sh` or parallel runs). Cause: the test set 160 lessons' words due with `Date.now() - DAY` per card; a slow loop spread them over several milliseconds, which changed the review order (most overdue first), so some sets held no word of an eligible hadith and none showed in 12 sets. Measured with 80 seeded runs: 2–4 failed with per-card times (every failing run had 3–4 distinct due times), 0 of 160 with one shared time.
 - Fix (tests only): one fixed `YESTERDAY` for every past-due card in `engine.test.ts` (4 places) and `duas.test.ts`. Under the stress that reproduced it (six runs at once), 30 runs: 0 failures, against about 1 in 6 before.
 
