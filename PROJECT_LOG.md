@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` One-time account offer for existing users
+### 2027-01-02 · `08d715d` One-time account offer for existing users
 - Asked: show the account offer to people who set up the app before accounts existed.
 - Home shows a bottom sheet once (“Keep your progress safe”: you have N XP on this phone…) to anyone with progress (XP > 0) who is not signed in and hasn't answered: Make an account / I have an account: sign in / Not now. Any answer, or tapping outside, sets `settings.accountAsked` so it never comes back; “Skip for now” on the first-use screen sets it too. The sheet reuses `AccountForm` and is drawn on `<body>` (Home's fixed Continue bar would cover it otherwise). `shouldOfferAccount()` + `AccountOffer` in `AccountSettings.tsx`, test `src/components/AccountOffer.test.ts`. 3 Malayalam texts.
 - Checked locally on a phone-size screen: the sheet shows over Home, Not now keeps it away after a reload, and making an account from it signs in and closes it.
