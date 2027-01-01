@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Sign-in on first use; account numbers for the admin
+### 2027-01-02 · `46d9620` Sign-in on first use; account numbers for the admin
 - Asked: account numbers in the admin page, and ask new users to log in the first time, with a Skip option.
 - First use: after “Get started” a new screen “Save your progress?” offers Make an account, I have an account (“Bring back my progress”) and Skip for now (“You can do this later in Profile.”). Signing in to an account that has progress goes straight to Home with it; making an account or skipping goes on to the letters question and the daily goal (4 dots now). The form is shared with Profile (`AccountForm` in `AccountSettings.tsx`). 8 Malayalam texts.
 - Admin page: an Accounts row above Reports: total (and how many have progress), new this week / in 30 days, active (saved progress) this week / today / in 30 days, and a 14-day sign-up chart. Numbers only: usernames and names are never listed, since together they sign a person in. `GET /api/admin/accounts` in the reports Worker, which reads the sync database through a second D1 binding `SYNC_DB` (both `wrangler.toml` files now carry the real database id). Test: `reports/test/accounts.test.ts`.
