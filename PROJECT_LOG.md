@@ -35,7 +35,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH5` Pace, placement and the UI check joined with accounts, reminders and the install guide
+### 2027-01-02 · `ef930f4` Pace, placement and the UI check joined with accounts, reminders and the install guide
 - The two lines of work were made side by side; this merge puts both live. First start: welcome → account (or skip) → can you read → do you know some words → goal → placement check or Play.
 - Accounts: joining two phones' progress keeps the pace measured over more reviews and the furthest placement (`merge.ts`). Finishing first start goes to Play or the placement check, never to Home.
 - `ui-check.cjs` includes the account step. On small phones that step ran off the screen and hid Skip: first-start choices are now rows there.
