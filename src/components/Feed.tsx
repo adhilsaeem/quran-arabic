@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { prefetch, setLessonQuiet, useLessonQuiet } from '../lib/audio'
 import type { Data } from '../lib/DataContext'
 import { buildSet, levelInfo, type PlaySet } from '../lib/engine'
-import { isGraded, itemWords, type Item } from '../lib/exercises'
+import { exercise, isGraded, itemWords, type Item } from '../lib/exercises'
 import { ACHIEVEMENTS, applySession, liveStreak, type SessionReward } from '../lib/game'
 import { feedback } from '../lib/sound'
 import { commit, commitWith, getState, useStore } from '../lib/store'
@@ -34,7 +34,7 @@ interface FeedSet {
   reward?: SessionReward
   level?: { before: number; after: number; name: string }
 }
-type Card = { key: string; set: number; kind: 'item'; item: Item; retry: boolean } | { key: string; set: number; kind: 'end' }
+type Card = { key: string; set: number; kind: 'item'; item: Item; retry: boolean; claim?: number } | { key: string; set: number; kind: 'end' }
 
 const XP_RIGHT = 10
 const MAX_RETRIES = 4
@@ -57,6 +57,9 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   // sets where a listening question was skipped ("Can't listen now?"): their other listening questions drop out
   const [noListen, setNoListen] = useState<Set<number>>(new Set())
 
+  // "I know this" on a new word's card: a question right after it (by set:word); right, and its other questions drop out
+  const [claims, setClaims] = useState<Record<string, Item>>({})
+
   const addSet = useCallback(() => {
     if (building.current) return
     building.current = true
@@ -71,12 +74,19 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   const cards = useMemo(() => {
     const out: Card[] = []
     for (const st of sets) {
-      st.play.items.forEach((item, k) => out.push({ key: `${st.n}:${k}`, set: st.n, kind: 'item', item, retry: false }))
+      const sure = (id: number) => answers[`${st.n}:c${id}`] === true
+      st.play.items.forEach((item, k) => {
+        const key = `${st.n}:${k}`, ws = itemWords(item)
+        if (ws.length === 1 && sure(ws[0]) && !(key in answers)) return
+        out.push({ key, set: st.n, kind: 'item', item, retry: false })
+        const q = item.t === 'word' && claims[`${st.n}:${item.word.id}`]
+        if (q) out.push({ key: `${st.n}:c${item.word.id}`, set: st.n, kind: 'item', item: q, retry: false, claim: item.word.id })
+      })
       st.retries.forEach((item, k) => out.push({ key: `${st.n}:r${k}`, set: st.n, kind: 'item', item, retry: true }))
       out.push({ key: `${st.n}:end`, set: st.n, kind: 'end' })
     }
     return out.filter(c => !(c.kind === 'item' && (quiet || muted || noListen.has(c.set)) && isListening(c.item) && !(c.key in answers)))
-  }, [sets, quiet, muted, answers, noListen])
+  }, [sets, quiet, muted, answers, noListen, claims])
 
   // cards are shown up to the first unanswered question (inclusive)
   const shown = useMemo(() => {
@@ -112,8 +122,18 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     if (st) commitWith(s => { applySession(s, { ...st.stats, ms: Date.now() - st.stats.start, bestCombo: st.stats.best }, d.cov) })
   }, [d])
 
+  const claim = async (c: Extract<Card, { kind: 'item' }>, w: Word, i: number) => {
+    const fresh = sets[c.set].play.fresh.map(id => d.byId.get(id)!).filter(Boolean)
+    const q = await exercise('reverse', w, fresh, d.poolFor(w))
+    setClaims(x => ({ ...x, [`${c.set}:${w.id}`]: q }))
+    setTimeout(() => go(i + 1), 60) // once the question is on the page
+  }
+
   const answer = (c: Extract<Card, { kind: 'item' }>, i: number) => (ok: boolean) => {
     const st = sets[c.set]
+    // "I know this", but no: nothing is lost, the word is taught as usual
+    if (c.claim && !ok) { feedback('wrong'); setAnswers(a => ({ ...a, [c.key]: ok })); return }
+    if (c.claim) st.stats.claimed.push(d.canon(c.claim))
     st.stats.answered++
     if (ok) st.stats.correct++
     for (const id of itemWords(c.item)) { const k = d.canon(id); st.stats.words[k] = (st.stats.words[k] ?? true) && ok }
@@ -167,7 +187,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
             <section key={c.key} className={'feed-card' + (c.kind === 'end' ? ' end' : '')} aria-hidden={i !== active}>
               {!near ? null : c.kind === 'end'
                 ? <SetEnd st={sets[c.set]} next={i + 1 < shown ? () => go(i + 1) : undefined} onClose={onClose} />
-                : <ItemCard item={c.item} active={i === active} result={c.key in answers ? answers[c.key] : null} retry={c.retry} onAnswer={answer(c, i)} next={() => go(i + 1)} canNext={i + 1 < shown}
+                : <ItemCard item={c.item} active={i === active} result={c.key in answers ? answers[c.key] : null} retry={c.retry} onAnswer={answer(c, i)} next={() => go(i + 1)} canNext={i + 1 < shown} claim={c.claim != null}
+                    onKnow={c.item.t === 'word' && !claims[`${c.set}:${c.item.word.id}`] && !(d.canon(c.item.word.id) in sets[c.set].stats.first) ? (w => () => claim(c, w, i))(c.item.word) : undefined}
                     onSkip={isListening(c.item) ? () => setNoListen(n => new Set(n).add(c.set)) : undefined} />}
             </section>
           )
@@ -177,8 +198,8 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
   )
 }
 
-function ItemCard({ item, active, result, retry, onAnswer, next, canNext, onSkip }: {
-  item: Item; active: boolean; result: boolean | null; retry: boolean; onAnswer: (ok: boolean) => void; next: () => void; canNext: boolean; onSkip?: () => void
+function ItemCard({ item, active, result, retry, claim, onAnswer, next, canNext, onSkip, onKnow }: {
+  item: Item; active: boolean; result: boolean | null; retry: boolean; claim: boolean; onAnswer: (ok: boolean) => void; next: () => void; canNext: boolean; onSkip?: () => void; onKnow?: () => void
 }) {
   const graded = isGraded(item)
   return (
@@ -196,11 +217,12 @@ function ItemCard({ item, active, result, retry, onAnswer, next, canNext, onSkip
       {graded && result !== null && <div className={'feed-verdict ' + (result ? 'right' : 'wrong')} role="status">
         <div className="verdict">
           <span className="v-ico" aria-hidden><Icon name={result ? 'check' : 'close'} /></span>
-          <div className="v-text"><strong>{result ? t(PRAISE[Math.floor(Math.random() * PRAISE.length)]) : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
+          <div className="v-text"><strong>{result ? t(PRAISE[Math.floor(Math.random() * PRAISE.length)]) : claim ? t("Not quite. Let's learn it.") : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
           {result && <div className="v-xp"><b>+{XP_RIGHT}</b><span>{t('XP')}</span></div>}
         </div>
         {canNext && <button className={'btn wide ' + (result ? 'ok-btn' : 'bad-btn')} onClick={next}>{result ? t('Continue') : t('Got it')}</button>}
       </div>}
+      {onKnow && <button type="button" className="know-btn" onClick={onKnow}><Icon name="check" size={16} /> {t('I know this')}</button>}
       {!graded && canNext && <button className="swipe-hint" onClick={next} aria-label={t('Next card')}><Icon name="up" /></button>}
     </>
   )
