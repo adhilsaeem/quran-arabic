@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Docs brought up to date
+### 2027-01-02 · `9cb9906` Docs brought up to date
 - README: the report feature, a "Hosting and deploy" section (Cloudflare Pages, reports Worker, admin password, reminders not deployed), and the old light "Look" paragraph removed (Night is the default).
 - Log: status date, how to work on the project (clone from GitHub; the HDD copy is stale), Home Screen note for the old address, and the Ideas checklist (reports done; hosting is Cloudflare only).
 
