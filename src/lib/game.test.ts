@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { typedOk } from '../components/ex/TypeIt'
 import { gloss, translit, type Word } from './data'
 import { distractors } from './exercises'
-import { addXp, applySession, coverage, DAY, dayKey, dueIds, fresh, gradeCard, knownIds, level, liveStreak, migrate, xpFor } from './game'
+import { addXp, applySession, coverage, DAY, dayKey, dueIds, fresh, gradeCard, knownIds, level, liveStreak, migrate, paceOf, updatePace, xpFor, type State } from './game'
 
 const at = (d: string) => Date.parse(d + 'T10:00')
 
@@ -66,12 +66,29 @@ describe('levels and XP', () => {
 describe('spaced repetition', () => {
   it('moves up on success and back two boxes on a miss', () => {
     const s = fresh(), t = at('2026-03-01')
-    gradeCard(s, 1, true, t); gradeCard(s, 1, true, t); gradeCard(s, 1, true, t)
+    gradeCard(s, 1, true, t); gradeCard(s, 1, true, t + DAY); gradeCard(s, 1, true, t + 4 * DAY)
     expect(s.cards[1].box).toBe(3)
-    gradeCard(s, 1, false, t)
+    gradeCard(s, 1, false, t + 5 * DAY)
     expect(s.cards[1]).toMatchObject({ box: 1, wrong: 1, seen: 4 })
-    expect(dueIds(s, t)).toEqual([])
-    expect(dueIds(s, t + DAY)).toEqual([1])
+    expect(dueIds(s, t + 5 * DAY)).toEqual([])
+    expect(dueIds(s, t + 6 * DAY)).toEqual([1])
+  })
+  it('a right answer before the word is due changes nothing', () => {
+    const s = fresh(), t = at('2026-03-01')
+    gradeCard(s, 1, true, t)
+    const { box, due } = s.cards[1]
+    for (let i = 1; i < 6; i++) gradeCard(s, 1, true, t + i * 6e4)
+    expect(s.cards[1]).toMatchObject({ box, due, seen: 6 })
+    gradeCard(s, 1, false, t + 7 * 6e4) // a miss still counts
+    expect(s.cards[1].box).toBe(0)
+  })
+  it('a word said to be known comes back in a week, and starts over if it was not', () => {
+    const s = fresh(), t = at('2026-03-01')
+    applySession(s, { words: { 1: true, 2: false, 3: true }, claimed: [1, 2], answered: 3, correct: 2, bestCombo: 1, ms: 1, passLessons: [] }, () => 0, t)
+    expect([1, 2, 3].map(i => s.cards[i].box)).toEqual([3, 0, 1])
+    expect(dueIds(s, t + 6 * DAY)).not.toContain(1)
+    gradeCard(s, 1, false, t + 7 * DAY)
+    expect(s.cards[1].box).toBe(0)
   })
   it('computes coverage from known words', () => {
     const s = fresh(); gradeCard(s, 1, true); gradeCard(s, 2, false)
@@ -124,5 +141,58 @@ describe('exercises', () => {
     expect(typedOk('laha', 'al-laha')).toBe(true)
     expect(typedOk('yawmu', 'yawma')).toBe(false)
     expect(typedOk('  ', 'x')).toBe(false)
+  })
+})
+
+describe('pace', () => {
+  const t0 = at('2026-03-01')
+  /** n sets of `k` due words (or new ones), `right` of them remembered */
+  const play = (s: State, sets: number, k: number, right: number, due: boolean) => {
+    for (let i = 0; i < sets; i++) {
+      const words: Record<number, boolean> = {}
+      for (let j = 0; j < k; j++) { const id = 1000 * (s.stats.sessions + 1) + j; words[id] = j < right; if (due) s.cards[id] = { box: 1, due: t0 - 1, seen: 1, wrong: 0, last: 0 } }
+      applySession(s, { words, answered: k, correct: Math.max(right, Math.ceil(k * 0.7)), bestCombo: 0, ms: 1, passLessons: [] }, () => 0, t0)
+    }
+    return s.pace!.level
+  }
+  it('starts at Normal, also for progress saved before it', () => {
+    expect(paceOf(fresh()).name).toBe('Normal')
+    const old = fresh(); delete old.pace
+    expect(paceOf(migrate(JSON.parse(JSON.stringify(old)))).words).toBe(4)
+  })
+  it('a quick first day reaches Fast; Very fast needs words remembered later', () => {
+    const s = fresh()
+    expect(play(s, 20, 5, 5, false)).toBe(3)
+    expect(play(s, 6, 10, 10, true)).toBe(4)
+  })
+  it('moves one level at a time, with two sets in between', () => {
+    const s = fresh(); play(s, 1, 30, 30, true)
+    expect(s.pace).toMatchObject({ level: 3, hold: 2 })
+    expect(play(s, 2, 10, 10, true)).toBe(3)
+    expect(play(s, 1, 10, 10, true)).toBe(4)
+  })
+  it('eases off when words are forgotten, stays put in between, and comes back', () => {
+    const s = fresh()
+    // right answers come first in each set, so the running share swings a little around 80%
+    expect(play(s, 8, 5, 4, true)).toBe(2)
+    expect(play(s, 9, 10, 6, true)).toBe(1)
+    expect(play(s, 9, 10, 10, true)).toBeGreaterThan(1)
+  })
+  it('a set below 60% eases off; extra practice never changes the pace', () => {
+    const s = fresh(), bad = { words: {}, answered: 10, correct: 4, bestCombo: 0, ms: 1 }
+    applySession(s, bad, () => 0, t0); expect(s.pace!.level).toBe(2)
+    applySession(s, { ...bad, passLessons: [] }, () => 0, t0); expect(s.pace!.level).toBe(1)
+  })
+  it('goes by a word\'s own first question, not by a failed matching round', () => {
+    const s = fresh(), words: Record<number, boolean> = {}, first: Record<number, boolean> = {}
+    for (let i = 1; i <= 25; i++) { s.cards[i] = { box: 2, due: t0 - 1, seen: 1, wrong: 0, last: 0 }; words[i] = false; first[i] = true }
+    updatePace(s, { words, first, answered: 30, correct: 25, passLessons: [] }, t0)
+    expect(s.pace).toMatchObject({ level: 3, recall: 1 })
+  })
+  it('skips a box for words never missed, once memory is good', () => {
+    const s = fresh(); play(s, 3, 10, 10, true)
+    s.cards[1] = { box: 1, due: t0 - 1, seen: 1, wrong: 0, last: 0 }; s.cards[2] = { box: 1, due: t0 - 1, seen: 3, wrong: 1, last: 0 }
+    gradeCard(s, 1, true, t0); gradeCard(s, 2, true, t0)
+    expect([s.cards[1].box, s.cards[2].box]).toEqual([3, 2])
   })
 })

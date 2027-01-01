@@ -5,7 +5,7 @@ import { bare, gloss, loadHadith, loadVerse, noteOf, senseGloss, senseNote, tran
 import type { Data } from './DataContext'
 import { buildGrammar, grammarById, grammarOfCat, grammarText } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
-import { dayKey, dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
+import { dayKey, dueIds, KNOWN_BOX, knownIds, PACE, paceOf, weakIds, type State } from './game'
 import { t, tk } from './i18n'
 import { LETTERS_UNIT } from './letters'
 
@@ -16,10 +16,6 @@ export type Step =
   | { kind: 'dua'; lesson: Lesson }
   | { kind: 'letters'; lesson: Lesson }
 
-export const SET_SIZE = 14
-/** more due words than this and the set brings in fewer new words */
-export const BACKLOG = 30
-
 const introduced = (d: Data, s: State, id: number) => !!s.cards[d.canon(id)]
 
 /**
@@ -27,10 +23,13 @@ const introduced = (d: Data, s: State, id: number) => !!s.cards[d.canon(id)]
  * frequency, with a prayer/dua lesson after every second word lesson, short grammar steps, and lessons of other forms
  * of known words once their grammar is taught), skipping what has already been learned.
  * People who can't read Arabic yet start with the letters lessons.
+ * After a placement check the stream starts at the unit it found; every third set goes to what is left of the units
+ * before it (their prayers, grammar and word forms), so nothing is lost and new words don't wait for all of it.
  */
 export function* stream(d: Data, s: State): Generator<Step> {
   if (s.settings.readsArabic === false) for (const l of LETTERS_UNIT.lessons) if (!s.lessons[l.id]?.crowns) yield { kind: 'letters', lesson: l }
-  for (const u of d.units) for (const l of u.lessons) {
+  const at = s.startUnit ?? 0, before = d.units.slice(0, at), from = d.units.slice(at)
+  for (const u of s.stats.sessions % 3 === 2 ? [...before, ...from] : [...from, ...before]) for (const l of u.lessons) {
     if (l.kind === 'dua') { if (!s.lessons[l.id]?.crowns) yield { kind: 'dua', lesson: l } }
     else if (l.kind === 'grammar') { if (!s.lessons[l.id]?.crowns) yield { kind: 'grammar', lesson: l } }
     else if (l.kind === 'lesson') yield* wordSteps(d, s, l)
@@ -73,8 +72,25 @@ export function nextSteps(d: Data, s: State, n: number) {
   return out
 }
 
-/** How many new steps a set takes: two normally, one when reviews have piled up. */
-export const newStepsFor = (due: number) => (due > BACKLOG ? 1 : 2)
+/**
+ * The new steps of the next set. A prayer/dua, grammar or letters step is a big step: it comes on its own (with
+ * reviews). Word steps are added up to the learner's pace (src/lib/game.ts), one word over at most so a family stays
+ * whole; only one when reviews have piled up, and none every other set while the pile is twice that.
+ */
+export function planSteps(d: Data, s: State, due = dueIds(s).filter(id => d.byId.has(id)).length): Step[] {
+  const pace = paceOf(s), out: Step[] = []
+  let n = 0
+  if (due > 2 * pace.backlog && s.stats.sessions % 2) return out
+  for (const st of stream(d, s)) {
+    if (!out.length) out.push(st)
+    else if (st.kind === 'words' && n + st.ids.length <= pace.words + 1) out.push(st)
+    else break
+    if (st.kind !== 'words' || due > pace.backlog) break
+    n += st.ids.length
+    if (n >= pace.words) break
+  }
+  return out
+}
 
 export interface PlaySet {
   items: Item[]
@@ -90,15 +106,12 @@ export interface PlaySet {
  * weak words fill the rest, each with an exercise that gets harder the better the word is known; new words are asked
  * once more near the end. A letters lesson is a set on its own.
  */
-export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<PlaySet> {
+export async function buildSet(d: Data, s: State): Promise<PlaySet> {
   setListen(s)
   const due = dueIds(s).filter(id => d.byId.has(id))
-  const mode = due.length > BACKLOG ? 'catch-up' : 'learn'
-  let steps = nextSteps(d, s, newStepsFor(due.length))
-  // a prayer/dua or a grammar step is a big step: it comes on its own (with reviews), never next to new words;
-  // a word step with its family is enough on its own too
-  steps = steps[0]?.kind === 'words' ? steps.filter(x => x.kind === 'words') : steps.slice(0, 1)
-  if (steps[0]?.kind === 'words' && steps[0].ids.length >= 4) steps = steps.slice(0, 1)
+  const { size, backlog } = paceOf(s)
+  const mode = due.length > backlog ? 'catch-up' : 'learn'
+  const steps = planSteps(d, s, due.length)
   if (steps[0]?.kind === 'letters') return { items: await buildLesson(d, s, steps[0].lesson), lessons: [steps[0].lesson.id], fresh: [], mode }
 
   const blocks: Item[][] = [], lessons: string[] = [], fresh: Word[] = []
@@ -131,12 +144,14 @@ export async function buildSet(d: Data, s: State, size = SET_SIZE): Promise<Play
   }
 
   // new words once more, a little harder, near the end
+  // (a big set asks half of them; the matching round takes the others)
   const again: Item[] = []
-  for (const w of shuffle(fresh)) again.push(await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.poolFor(w)))
+  const order = shuffle(fresh), asked = fresh.length >= PACE[3].words - 1 ? Math.ceil(fresh.length / 2) : fresh.length
+  for (const w of order.slice(0, asked)) again.push(await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.poolFor(w)))
 
   // a matching round when there are enough different words (a dua block has its own)
-  const pairWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1)
-  const m = !lessons.length && pairWords.length >= 4 ? match(pairWords) : null
+  const pairWords = [...order.slice(asked), ...order.slice(0, asked), ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1)
+  const m = !lessons.length && pairWords.length >= 4 ? match(asked < fresh.length ? pairWords.slice(0, 6) : pairWords) : null
   const items = interleave(blocks, rev, again, m)
   const setWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!)].filter(Boolean)
   const ayah = await ayahCard(d, s, setWords)

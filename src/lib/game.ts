@@ -3,7 +3,9 @@ import { tk } from './i18n'
 // Pure game rules: state shape, XP, levels, streaks, spaced repetition, achievements.
 // No browser APIs here, so it can be unit-tested; src/lib/store.ts persists it.
 
-export interface Card { box: number; due: number; seen: number; wrong: number; last: number }
+export interface Card { box: number; due: number; seen: number; wrong: number; last: number
+  /** taken as known (placement check, "I know this") and not reviewed yet: a miss starts it from the beginning */
+  placed?: boolean }
 export interface LessonRec { crowns: number; best: number }
 /** Push reminders. Times are local "HH:MM"; null switches that reminder off. */
 export interface Reminders {
@@ -51,6 +53,10 @@ export interface State {
   dhikr: Record<string, string>
   /** course layout this progress was last matched to (2 = one mixed course; see syncCourse in DataContext) */
   course: number
+  /** how fast new words come (see PACE); missing = Normal, nothing measured yet */
+  pace?: Pace
+  /** units before this one were passed in the placement check: their prayers, grammar and forms come every third set */
+  startUnit?: number
 }
 
 export const DAY = 864e5
@@ -133,15 +139,74 @@ export function addXp(s: State, n: number, now = Date.now()) {
   return false
 }
 
+// ---- pace: how fast new words come, from how well words are remembered
+export interface Pace {
+  /** 1..4, see PACE */
+  level: number
+  /** running share (0..1) of due words remembered on the first try, and how many were asked */
+  recall: number; recallN: number
+  /** the same for words met for the first time: whether every question on them in their first set was right */
+  fresh: number; freshN: number
+  /** sets to wait before the next change */
+  hold: number
+}
+/** What each level means: new words in a set (about), cards in a set, and how many due words switch on catch-up. */
+export const PACE = [
+  { name: tk('Gentle'), words: 2, size: 14, backlog: 30 },
+  { name: tk('Normal'), words: 4, size: 14, backlog: 30 },
+  { name: tk('Fast'), words: 6, size: 18, backlog: 45 },
+  { name: tk('Very fast'), words: 8, size: 22, backlog: 60 },
+]
+/** the running shares look back over about this many words */
+const PACE_WINDOW = 40
+/** reviews needed before memory (rather than the first set's answers) decides the pace */
+const RECALL_MIN = 20
+const startPace = (): Pace => ({ level: 2, recall: 0, recallN: 0, fresh: 0, freshN: 0, hold: 0 })
+export const paceOf = (s: State) => PACE[(s.pace?.level ?? 2) - 1]
+/** remembers 9 in 10 words days later */
+const sharp = (s: State) => !!s.pace && s.pace.recallN >= RECALL_MIN && s.pace.recall >= 0.9
+
+/** Learns from one session (call before its words are graded) and moves the pace by at most one level. */
+export function updatePace(s: State, r: Pick<SessionResult, 'words' | 'first' | 'answered' | 'correct' | 'passLessons'>, now = Date.now()) {
+  const p: Pace = { ...(s.pace ?? startPace()) }
+  const avg = (old: number, n: number, ok: boolean) => old + (+ok - old) / Math.min(n, PACE_WINDOW)
+  for (const [id, ok] of Object.entries(r.words)) {
+    const c = s.cards[+id]
+    if (!c) p.fresh = avg(p.fresh, ++p.freshN, ok)
+    // a matching round marks all its words wrong together, so memory goes by the word's own first question
+    else if (c.box >= 1 && c.due <= now && (!r.first || +id in r.first)) p.recall = avg(p.recall, ++p.recallN, r.first?.[+id] ?? ok)
+  }
+  s.pace = p
+  if (!r.passLessons) return // extra practice and half-finished sets are measured, but don't change the pace
+  if (p.hold > 0) { p.hold--; return }
+  const byMemory = p.recallN >= RECALL_MIN
+  const low = (r.answered >= 5 && r.correct / r.answered < PASS) || (p.recallN >= 10 && p.recall < 0.75)
+  const high = byMemory ? p.recall >= (p.level === 1 ? 0.85 : 0.9) : p.level < 3 && p.freshN >= 10 && p.fresh >= 0.9
+  const to = low ? Math.max(1, p.level - 1) : high ? Math.min(PACE.length, p.level + 1) : p.level
+  if (to !== p.level) { p.level = to; p.hold = 2 }
+}
+
 // ---- spaced repetition
-/** Apply one session's outcome for a word: first try right → up a box, any miss → back two boxes. */
+const dueIn = (box: number, now: number) => now + INTERVALS[box] * DAY - (box === 0 ? 0 : DAY / 4) // due a little early in the day
+/** A word taken as known: back in a week (or after `days`) to make sure. */
+export const KNOWN_CLAIM_BOX = 3
+export function placeCard(s: State, id: number, now = Date.now(), days?: number) {
+  s.cards[id] = { box: KNOWN_CLAIM_BOX, due: days == null ? dueIn(KNOWN_CLAIM_BOX, now) : now + days * DAY, seen: 1, wrong: 0, last: now, placed: true }
+}
+/**
+ * Apply one session's outcome for a word: right → up a box, any miss → back two boxes (a word only taken as known: to
+ * the start). Right before it is due changes nothing: seeing a word five times in a day doesn't show it will be
+ * remembered in a month. A word never missed goes up two boxes for someone who remembers 9 in 10.
+ */
 export function gradeCard(s: State, id: number, ok: boolean, now = Date.now()) {
   const c = s.cards[id] ?? { box: 0, due: 0, seen: 0, wrong: 0, last: 0 }
   c.seen++; c.last = now
-  if (ok) c.box = Math.min(c.box + 1, MAX_BOX)
-  else { c.wrong++; c.box = Math.max(c.box - 2, 0) }
-  c.due = now + INTERVALS[c.box] * DAY - (c.box === 0 ? 0 : DAY / 4) // due a little early in the day
   s.cards[id] = c
+  if (ok && c.box > 0 && c.due > now) return
+  if (ok) c.box = Math.min(c.box + (c.box > 0 && !c.wrong && sharp(s) ? 2 : 1), MAX_BOX)
+  else { c.wrong++; c.box = c.placed ? 0 : Math.max(c.box - 2, 0) }
+  delete c.placed
+  c.due = dueIn(c.box, now)
 }
 export const dueIds = (s: State, now = Date.now()) => Object.entries(s.cards).filter(([, c]) => c.due <= now).sort((a, b) => a[1].due - b[1].due).map(([id]) => +id)
 export const weakIds = (s: State) => Object.entries(s.cards).sort((a, b) => (a[1].box - b[1].box) || (b[1].wrong - a[1].wrong)).map(([id]) => +id)
@@ -160,6 +225,10 @@ export interface SessionResult {
   lessonId?: string
   /** per word: true if every attempt in the session was right */
   words: Record<number, boolean>
+  /** per word: its first question on its own (not in a matching round); tells the pace what was remembered */
+  first?: Record<number, boolean>
+  /** new words the learner said they know, and showed it */
+  claimed?: number[]
   answered: number
   correct: number
   bestCombo: number
@@ -181,7 +250,9 @@ export function applySession(s: State, r: SessionResult, cov: (s: State) => numb
   const coverageBefore = cov(s)
   const accuracy = r.answered ? r.correct / r.answered : 0
   const passed = accuracy >= PASS
-  for (const [id, ok] of Object.entries(r.words)) gradeCard(s, +id, ok, now)
+  updatePace(s, r, now)
+  const claimed = new Set(r.claimed)
+  for (const [id, ok] of Object.entries(r.words)) if (ok && claimed.has(+id) && !s.cards[+id]) placeCard(s, +id, now); else gradeCard(s, +id, ok, now)
   const mark = (id: string) => {
     const l = s.lessons[id] ?? { crowns: 0, best: 0 }
     l.best = Math.max(l.best, Math.round(accuracy * 100))

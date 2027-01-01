@@ -8,7 +8,7 @@ import { VerseText } from '../components/WordSheet'
 import { Wordmark } from '../components/Wordmark'
 import { gloss, isMl } from '../lib/data'
 import { useData } from '../lib/DataContext'
-import { levelInfo, nextSteps, verseOfDay } from '../lib/engine'
+import { levelInfo, planSteps, verseOfDay } from '../lib/engine'
 import { grammarById, grammarText } from '../lib/grammar'
 import { dayKey, dueIds, liveStreak, todayXp } from '../lib/game'
 import { useStore } from '../lib/store'
@@ -46,12 +46,13 @@ export default function Home() {
 
   const lv = levelInfo(s)
   const due = dueIds(s).filter(id => d.byId.has(id)).length
-  const up = nextSteps(d, s, 1)[0]
+  const steps = planSteps(d, s, due), up = steps[0]
+  const news = steps.reduce((n, x) => n + (x.kind === 'words' ? x.ids.length : 0), 0)
   const streak = liveStreak(s)
   const xp = todayXp(s), cov = d.cov(s)
   const upWord = up?.kind === 'words' ? d.byId.get(up.ids[0]) : undefined
   const now = new Date(), hj = hijri(now)
-  const next = upWord ? <>{up.kind === 'words' && up.ids.length > 1 ? t('{n} new words', { n: up.ids.length }) : t('New word')} · <Ar>{upWord.form}</Ar> {gloss(upWord)}</>
+  const next = upWord ? <>{news > 1 ? t('{n} new words', { n: news }) : t('New word')} · <Ar>{upWord.form}</Ar> {gloss(upWord)}</>
     : up?.kind === 'grammar' ? <>{t('Grammar')} · {(g => g ? grammarText(g).title : up.lesson.title)(grammarById.get(up.lesson.id))}</>
     : up?.kind === 'dua' ? <>{t('Prayer')} · {up.lesson.title}</>
     : up?.kind === 'letters' ? <>{t('Letters')} · {up.lesson.title}</>

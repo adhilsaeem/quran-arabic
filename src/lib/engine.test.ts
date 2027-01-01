@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { gloss, loadVerse, noteOf, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
-import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay } from './engine'
+import { buildSet, levelOf, nextSteps, planSteps, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
-import { DAY, fresh } from './game'
+import { applySession, DAY, dueIds, fresh, knownIds, PACE } from './game'
 import { GRAMMAR, grammarById, grammarText } from './grammar'
 import { t } from './i18n'
 import { quranInfo } from '../components/WordCard'
@@ -121,7 +121,7 @@ describe('basic forms first', () => {
       const li = path().indexOf(l)
       for (const x of path().slice(0, li)) { for (const id of [...x.words, ...Object.values(x.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY); if (x.kind === 'dua' || x.intro || x.soft) s.lessons[x.kind === 'dua' ? x.id : (x.intro ?? x.soft)!] = { crowns: 1, best: 100 } }
       let set = await buildSet(d, s)
-      for (let k = 0; k < 4 && !set.lessons.includes(g.id); k++) { for (const id of set.fresh) s.cards[id] = card(1, Date.now() + DAY); set = await buildSet(d, s) }
+      for (let k = 0; k < 8 && !set.lessons.includes(g.id); k++) { for (const id of set.fresh) s.cards[id] = card(1, Date.now() + DAY); set = await buildSet(d, s) }
       expect(set.lessons, g.id).toContain(g.id)
       const rule = set.items.findIndex(i => i.t === 'rule' && i.grammar === g.title)
       const word = set.items.findIndex(i => i.t === 'word' && !!i.word.gram?.includes(g.cat))
@@ -184,10 +184,11 @@ describe('sets', () => {
     expect(set.items.filter(isGraded).length).toBeLessThanOrEqual(22)
   })
   it('switches to catch-up with a big review backlog', async () => {
-    expect(newStepsFor(BACKLOG + 1)).toBe(1)
-    expect(newStepsFor(3)).toBe(2)
     const s = fresh(); s.settings.readsArabic = true
-    for (const w of d.words.slice(0, BACKLOG + 10)) s.cards[w.id] = card(1, YESTERDAY)
+    const { backlog } = PACE[1]
+    expect(planSteps(d, s, backlog + 1)).toHaveLength(1)
+    expect(planSteps(d, s, 3)).toHaveLength(2)
+    for (const w of d.words.slice(0, backlog + 10)) s.cards[w.id] = card(1, YESTERDAY)
     const set = await buildSet(d, s)
     expect(set.mode).toBe('catch-up')
     expect(set.items.filter(isReview).length).toBeGreaterThanOrEqual(8)
@@ -446,4 +447,76 @@ describe('words a lemma groups together', () => {
     expect(l.words).toContain(12)
     expect(grammarById.get('g-dem')).toBeDefined()
   })
+})
+
+// ---- pace: whole learners, played through the real engine (seeded, so the numbers don't wobble)
+const seeded = (seed: number) => () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32 }
+/** `days` days of `perDay` sets by someone who remembers a due word with chance p (and gets new ones right a bit more often) */
+async function learner(p: number, { days = 30, perDay = 4, level = 0, start = fresh() } = {}) {
+  const rnd = seeded(7), spy = vi.spyOn(Math, 'random').mockImplementation(rnd)
+  const s = start; s.settings.readsArabic = true
+  const t0 = Date.now(), queue: number[] = [], levels: number[] = []
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    for (let day = 0; day < days; day++) {
+      vi.setSystemTime(t0 + day * DAY)
+      for (let k = 0; k < perDay; k++) {
+        if (level) s.pace = { level, recall: 0, recallN: 0, fresh: 0, freshN: 0, hold: 9 } // a fixed pace, to compare with
+        const set = await buildSet(d, s)
+        const words: Record<number, boolean> = {}, first: Record<number, boolean> = {}
+        let answered = 0, correct = 0
+        for (const it of set.items.filter(isGraded)) {
+          const ids = itemWords(it).map(d.canon)
+          const ok = it.t === 'match' || it.t === 'order' ? rnd() < 0.5 + p / 2 : rnd() < (ids.some(i => first[i] === undefined && s.cards[i]) ? p : 0.3 + 0.7 * p)
+          answered++; if (ok) correct++
+          for (const i of ids) { words[i] = (words[i] ?? true) && ok; if (it.t !== 'match' && it.t !== 'order') first[i] ??= ok }
+        }
+        applySession(s, { words, first, answered, correct, bestCombo: 0, ms: 1, passLessons: set.lessons }, d.cov)
+        levels.push(s.pace!.level)
+      }
+      queue.push(dueIds(s).length)
+    }
+  } finally { vi.useRealTimers(); spy.mockRestore() }
+  return { words: knownIds(s).length, cards: Object.keys(s.cards).length, queue, levels, s }
+}
+
+describe('pace in the feed', () => {
+  it('gives about as many new words as the level says, families whole, and one step in catch-up', () => {
+    const s = fresh(); s.settings.readsArabic = true
+    const size = (level: number, due = 0) => { s.pace = { level, recall: 0, recallN: 0, fresh: 0, freshN: 0, hold: 0 }; return planSteps(d, s, due).reduce((n, x) => n + (x.kind === 'words' ? x.ids.length : 0), 0) }
+    const ns = [1, 2, 3, 4].map(l => size(l))
+    for (const [i, n] of ns.entries()) { expect(n).toBeLessThanOrEqual(PACE[i].words + 1); if (i) expect(n).toBeGreaterThan(ns[i - 1]) }
+    s.pace!.level = 4
+    expect(planSteps(d, s, PACE[3].backlog + 1)).toHaveLength(1)
+    // a very big pile: every other set is reviews only
+    s.stats.sessions = 1; expect(planSteps(d, s, 2 * PACE[3].backlog + 1)).toHaveLength(0)
+    s.stats.sessions = 2; expect(planSteps(d, s, 2 * PACE[3].backlog + 1)).toHaveLength(1)
+  })
+  it('a big set asks half its new words again and matches the others', async () => {
+    const s = fresh(); s.settings.readsArabic = true
+    s.pace = { level: 4, recall: 1, recallN: 30, fresh: 1, freshN: 30, hold: 0 }
+    const set = await buildSet(d, s)
+    expect(set.fresh.length).toBeGreaterThanOrEqual(7)
+    const asked = new Set(set.items.slice(set.items.findLastIndex(i => i.t === 'word') + 1).filter(i => isGraded(i) && i.t !== 'match').flatMap(itemWords))
+    expect(asked.size).toBeGreaterThan(0)
+    expect(set.items.some(i => i.t === 'match')).toBe(true)
+  })
+  it('over 30 days: good memory learns clearly more than a fixed pace, weak memory is not flooded', async () => {
+    const good = await learner(0.95), goodFixed = await learner(0.95, { level: 2 })
+    const weak = await learner(0.6), weakFixed = await learner(0.6, { level: 2 })
+    expect(good.levels.at(-1)).toBe(4)
+    expect(good.words).toBeGreaterThan(goodFixed.words * 1.3)
+    expect(Math.max(...good.queue.slice(-10))).toBeLessThan(2 * PACE[3].backlog)
+    expect(weak.levels.at(-1)).toBe(1)
+    expect(weak.cards).toBeLessThanOrEqual(weakFixed.cards) // fewer words started, not fewer kept
+    expect(weak.queue.at(-1)!).toBeLessThanOrEqual(weakFixed.queue.at(-1)! + 5)
+  }, 60000)
+  it('never shows a form before its grammar, at the fastest pace', async () => {
+    const s = fresh(); s.settings.readsArabic = true
+    const good = await learner(1, { days: 12, perDay: 8, start: s })
+    for (const id of Object.keys(good.s.cards).map(Number)) for (const c of d.byId.get(id)?.cats ?? []) {
+      const g = GRAMMAR.find(x => x.cat === c)
+      if (g) expect(good.s.lessons[g.id]?.crowns, `${d.byId.get(id)!.form} needs ${g.id}`).toBeGreaterThan(0)
+    }
+  }, 60000)
 })

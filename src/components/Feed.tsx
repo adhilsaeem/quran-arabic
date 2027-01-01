@@ -30,7 +30,7 @@ interface FeedSet {
   n: number
   play: PlaySet
   retries: Item[]
-  stats: { answered: number; correct: number; best: number; start: number; words: Record<number, boolean> }
+  stats: { answered: number; correct: number; best: number; start: number; words: Record<number, boolean>; first: Record<number, boolean>; claimed: number[] }
   reward?: SessionReward
   level?: { before: number; after: number; name: string }
 }
@@ -62,7 +62,7 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     building.current = true
     buildSet(d, getState()).then(play => {
       prefetch(play.items.flatMap(itemWords).concat(play.items.flatMap(i => i.t === 'word' ? [i.word.id] : [])))
-      setSets(ss => [...ss, { n: ss.length, play, retries: [], stats: { answered: 0, correct: 0, best: 0, start: Date.now(), words: {} } }])
+      setSets(ss => [...ss, { n: ss.length, play, retries: [], stats: { answered: 0, correct: 0, best: 0, start: Date.now(), words: {}, first: {}, claimed: [] } }])
     }, () => setErr(true)).finally(() => { building.current = false })
   }, [d])
   useEffect(() => { addSet() }, [addSet])
@@ -117,6 +117,7 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     st.stats.answered++
     if (ok) st.stats.correct++
     for (const id of itemWords(c.item)) { const k = d.canon(id); st.stats.words[k] = (st.stats.words[k] ?? true) && ok }
+    if (c.item.t !== 'match' && c.item.t !== 'order') for (const id of itemWords(c.item)) st.stats.first[d.canon(id)] ??= ok
     const n = ok ? combo + 1 : 0
     setCombo(n); st.stats.best = Math.max(st.stats.best, n)
     if (ok && n > 0 && n % 5 === 0) { feedback('combo'); setFlash(t('{n} in a row!', { n })); setTimeout(() => setFlash(null), 1300) }
