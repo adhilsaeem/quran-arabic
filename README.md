@@ -2,7 +2,7 @@
 
 *Quran Arabic: understand what you recite, word by word.* The name means “striving”, from 53:39: “and that a person has only what they strive for”.
 
-Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://saay-app.github.io/ (it was adhilsaeem.github.io/quran-arabic; that address forwards here with your progress, see `old-site/`)
+Learn to understand what you recite: the words of salah, daily duas and dhikr, and the Quran's most frequent words. React + Vite + TypeScript, fully static, works offline. Live at https://quran-arabic.pages.dev/ (Cloudflare Pages) and https://quran-arabic-lake.vercel.app/ (Vercel).
 
 **Share it:** send that link (or use Profile → Share Saʿy with friends). It opens in any phone browser, with no sign-up; “Add to Home Screen” (Safari: Share button; Chrome: menu → Install app) makes it an app that works offline. Each person's progress stays on their own phone. Chat apps show a preview card (`public/og.jpg`, Open Graph tags in `index.html`).
 
@@ -47,4 +47,4 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 
 See `PROJECT_LOG.md` for history, known issues and next steps.
 
-Pushing to `main` runs the tests and deploys to GitHub Pages (`.github/workflows/deploy.yml`). Copies on Cloudflare Pages (https://quran-arabic.pages.dev/) and Vercel (https://quran-arabic-lake.vercel.app/) deploy on every push to `main` too (Vercel through its GitHub connection, Cloudflare through `deploy.yml`, which needs the `CLOUDFLARE_API_TOKEN` secret); `scripts/deploy.sh` deploys them by hand.
+Every push to `main` deploys to Vercel (through its GitHub connection) and to Cloudflare Pages (`.github/workflows/deploy.yml` runs the tests and the build first; it needs the `CLOUDFLARE_API_TOKEN` secret). `scripts/deploy.sh` deploys both by hand. GitHub Pages is off.

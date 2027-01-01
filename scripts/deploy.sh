@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the site to Cloudflare Pages and Vercel by hand (pushes to main deploy all three hosts automatically).
+# Deploys the site to Cloudflare Pages and Vercel by hand (pushes to main deploy both automatically).
 #   scripts/deploy.sh              both
 #   scripts/deploy.sh cloudflare   only Cloudflare Pages  (project "quran-arabic" → https://quran-arabic.pages.dev)
 #   scripts/deploy.sh vercel       only Vercel            (project "quran-arabic")

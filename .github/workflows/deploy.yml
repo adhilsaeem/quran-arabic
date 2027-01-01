@@ -1,14 +1,14 @@
-name: Deploy (GitHub Pages + Cloudflare Pages)
+name: Deploy to Cloudflare Pages
+# Tests and builds every push to main, then deploys dist to Cloudflare Pages (project quran-arabic).
+# Vercel deploys by itself on every push (the Vercel project is connected to this repo). GitHub Pages is off.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: true
 jobs:
   build:
@@ -26,25 +26,12 @@ jobs:
           # reminders server (push/); unset = the Reminders setting shows "coming soon"
           VITE_PUSH_URL: ${{ vars.VITE_PUSH_URL }}
           VITE_PUSH_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: dist
           include-hidden-files: true
           retention-days: 1
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
-  # Vercel deploys by itself on every push (the Vercel project is connected to this repo).
   cloudflare:
     needs: build
     runs-on: ubuntu-latest
