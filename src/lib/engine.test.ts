@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { gloss, loadVerse, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
+import { gloss, loadVerse, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
@@ -318,18 +318,30 @@ describe('dua word cards', () => {
   it("show the linked Quran word's details", () => {
     const w = d.byId.get(100020)!
     expect(w.pos).toBe('D')
-    const q = quranInfo(d, w)!
+    const { q, same } = quranInfo(d, w)!
+    expect(same).toBe(true)
     expect(q.root).toBe('رحم')
     expect(q.freq).toBe(57)
     expect(q.ex.length).toBeGreaterThan(0)
   })
-  it('have no Quran details when the word is not in the Quran', () => {
-    const w = d.duaPool.find(x => x.form === 'وَبِحَمْدِكَ')!
-    expect(quranInfo(d, w)).toBeNull()
+  it('show the Quran word a dua form comes from', () => {
+    const pick = (f: string) => quranInfo(d, d.duaPool.find(x => x.form === f)!)
+    expect(pick('وَبِحَمْدِكَ')).toMatchObject({ same: false, q: { root: 'حمد' } })
+    expect(pick('اسْمُكَ')!.q.freq).toBeGreaterThan(30)
+    expect(pick('مُحَمَّدًا')!.q.freq).toBe(4)
   })
-  it('leave course words as they are', () => {
+  it('say "not in the Quran" only for words that really are not', () => {
+    const none = d.duaPool.filter(w => !quranInfo(d, w)).map(w => w.form)
+    expect(none.sort()).toEqual(['آمِين', 'الْفَلَاحِ', 'يَا'].sort())
+    expect(d.duaPool.find(w => w.form === 'الْفَلَاحِ')!.root).toBe('فلح')
+  })
+  it('leave course words as they are, and name little words plainly', () => {
     const w = d.byId.get(195)!
-    expect(quranInfo(d, w)).toBe(w)
+    expect(quranInfo(d, w)).toEqual({ q: w, same: true })
+    expect(posLabel(d.byId.get(25)!)).toBe('time word')
+    expect(posLabel(d.byId.get(66)!)).toBe('place word')
+    expect(posLabel(d.byId.get(477)!)).toBe('question word')
+    expect(posLabel(d.byId.get(508)!)).toBe('question word')
   })
 })
 

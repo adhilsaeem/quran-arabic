@@ -760,6 +760,7 @@ input.switch:disabled { opacity:.45 }
 .ml, :lang(ml) { font-family:'Noto Sans Malayalam','Malayalam Sangam MN','Manjari',system-ui,sans-serif; letter-spacing:0 }
 .has-ml .ml { line-height:1.55 }
 [data-lang="ml"] .verse-en .ml { font-size:.94em }
+[data-lang="ml"] .ex-slide .verse-en .ml { font-size:.86em; line-height:1.45 }
 .lang-chip { display:inline-flex; align-items:center; justify-content:center; vertical-align:1px; margin-left:6px; min-width:30px; height:21px; padding:0 6px; border-radius:99px; border:1px solid var(--sep); background:var(--fill); color:var(--sec); font-family:inherit; font-size:10.5px; font-weight:600; line-height:1; letter-spacing:.04em; cursor:pointer }
 .lang-chip[aria-pressed="true"] { color:var(--gold-text); border-color:color-mix(in srgb,var(--gold) 45%,transparent) }
 .ml-hint { margin-top:4px; font-size:14px; color:var(--sec) } .ml-hint b { color:var(--gold-text); font-weight:600 }
@@ -770,3 +771,6 @@ input.switch:disabled { opacity:.45 }
 [data-lang="ml"] .opt:not(:has(.ar)) { font-size:15.5px; line-height:1.45 }
 [data-lang="ml"] .cr-en b { font-size:15px; line-height:1.45 }
 [data-lang="ml"] .cont-text > span { font-size:12.5px }
+/* in the feed a word card must fit one screen: a long example verse (often in Malayalam) scrolls inside its box */
+.feed-card .word-card .ex-track { max-height:max(120px, calc(100svh - 500px)) }
+.feed-card .word-card .ex-slide { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none }

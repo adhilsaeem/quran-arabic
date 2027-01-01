@@ -20,6 +20,8 @@ export interface Data {
   duaPool: Word[]
   /** dua study word -> the Quran word it is (learning one counts for both) */
   linkOf: Map<number, number>
+  /** dua word -> the Quran word it comes from (another form of it), for the word card only */
+  quranOf: Map<number, number>
   /** the id progress is kept under: the Quran word for a linked dua word, otherwise the word itself */
   canon: (id: number) => number
   /** every lesson in path order: letters, then the course */
@@ -42,7 +44,7 @@ export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaDa
   for (const w of words) w.form = w.form.replace(ALONE, '')
   const byId = new Map(words.map(w => [w.id, w]))
   // a dua word shows the picture of the Quran word it is
-  const duaPool: Word[] = dd.words.map(w => ({ id: w.id, lemma: '', root: null, pos: 'D', sub: '', form: w.form, tr: w.tr, en: w.en, freq: 0, ex: [], img: (w.wid && byId.get(w.wid)?.img) || null, hasAudio: !!w.au, au: w.au }))
+  const duaPool: Word[] = dd.words.map(w => ({ id: w.id, lemma: '', root: w.root ?? null, pos: 'D', sub: '', form: w.form, tr: w.tr, en: w.en, freq: 0, ex: [], img: (w.wid && byId.get(w.wid)?.img) || null, hasAudio: !!w.au, au: w.au }))
   for (const w of duaPool) byId.set(w.id, w)
   // a form is learned like a word: its own card, clip and verses; the picture and root of its word
   const formsOf = new Map<number, Word[]>(), formPool = new Map<string, Word[]>()
@@ -64,7 +66,7 @@ export function buildData(words: Word[], roots: Root[], units: Unit[], dd: DuaDa
   return {
     words, byId, roots, rootOf: new Map(roots.map(r => [r.root, r])), units,
     duas: dd.duas, duaById: new Map(dd.duas.map(d => [d.id, d])), cats: dd.cats, duaPool,
-    linkOf, canon: id => linkOf.get(id) ?? id,
+    linkOf, quranOf: new Map(dd.words.filter(w => w.q).map(w => [w.id, w.q!])), canon: id => linkOf.get(id) ?? id,
     lessons, lessonById, pool: words.slice(0, 1500), total, formsOf,
     poolFor: w => w.pos === 'D' ? duaPool : w.of ? [...(formPool.get(mainCat(w.cats!)) ?? []), ...allForms].slice(0, 400) : words.slice(0, 1500),
     cov: s => coverage(s, id => byId.get(id)?.freq ?? 0, total),

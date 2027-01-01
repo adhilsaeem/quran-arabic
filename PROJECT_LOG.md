@@ -26,9 +26,16 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 66 vitest tests (dua cards show their Quran word, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 67 vitest tests (dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-01 · `HASH` Complete word details: every dua word's Quran word, plain types for little words
+- Asked to check all word details after the "0× / D" report. Audit of every course word, form and dua word (script in the session scratchpad): course words and forms all have a count, a root where they should and example verses; the gaps were dua words and little words.
+- 62 of the 65 dua words not recited in this exact form now point to the Quran word they come from (`q` in duas.json, hand-checked list `QURAN_WORD` in `scripts/build-duas.mjs`): وَبِحَمْدِكَ → حَمْد 43×, اسْمُكَ → اسْم, وَأَشْهَدُ → شَهِدَ, مُحَمَّدًا → مُحَمَّد 4×… The card shows "Quran word · In Quran · Root" and that word's verses. Display only: progress stays on the dua word (unlike `wid`). Only آمِين, يَا and الْفَلَاحِ (root فلح) are "not in the Quran as a word".
+- Little words tagged as nouns with no root now read "time word" (إِذَا, إِذْ, لَمَّا), "place word" (مَعَ, لَدَى), "question word" (كَمْ, أَيْنَ, مَاذَا); their Root tile says "none" instead of "—".
+- In the feed a word card's example box is capped to what fits the screen; a long verse (Malayalam translations run long) scrolls inside it. Malayalam in examples is a bit smaller.
+- Tests: 67.
 
 ### 2027-01-01 · `39ab127` Dua word cards show the Quran word
 - Reported with screenshots: new-word cards in dua lessons (ٱلرَّحْمَٰنِ, ٱلرَّحِيمِ, ٱلْعَٰلَمِينَ) showed "Type D · In Quran 0× · Root —" and no example verse, because dua words carry pos 'D', freq 0 and no root.
@@ -234,7 +241,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 - The adhkar page has only the adhkar the app already had; the morning-only/evening-only texts (aṣbaḥnā…, amsaynā…, ḥasbiya Allāh ×7 …) still need adding with sources.
 - The engine uses simple Leitner boxes, not Inkwell's IRT/Elo model; difficulty is picked by box (stronger word → harder exercise).
 - Leaving the feed mid-set keeps the answers given, but a dua set left halfway is not marked done and comes up again in full.
-- About 65 dua words that never appear in the Quran (parts of the tashahhud, salawat, adhan, some daily duas) and all hadith words have no recording. They are read by the phone's Arabic voice, so quality depends on the phone, and they are silent on a phone with no Arabic voice. Listening exercises aren't used for them.
+- About 65 dua words that aren't recited in the Quran in their exact form (parts of the tashahhud, salawat, adhan, some daily duas) and all hadith words have no recording. They are read by the phone's Arabic voice, so quality depends on the phone, and they are silent on a phone with no Arabic voice. Listening exercises aren't used for them.
 - Word clips were checked by script, not all by ear.
 - The "% of the Quran" figure counts only Quran words; dua-only words count as words learned but add no coverage.
 - `scripts/build-data.mjs` still sets emoji pictures and an old curriculum; run `illustrate` and `curriculum` after it (noted at its top).

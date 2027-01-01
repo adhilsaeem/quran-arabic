@@ -66,18 +66,22 @@ export const formLabel = (w: Word) => CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form'
 /** forms of a word the learner can read: their grammar steps are done */
 export const openForms = (forms: Word[], s: State) => forms.filter(f => f.cats!.every(c => (s.lessons[grammarOfCat.get(c)?.id ?? '']?.crowns ?? 0) > 0))
 
-/** What a card says about a word's place in the Quran. A dua word borrows it from the Quran word it is
- *  linked to (ٱلرَّحْمَٰنِ in al-Fātiḥa → رَحْمٰن, 57×); a dua word with no link has none (null). */
-export function quranInfo(d: Pick<Data, 'byId' | 'linkOf'>, word: Word): Word | null {
-  if (word.pos !== 'D') return word
-  return d.byId.get(d.linkOf.get(word.id) ?? -1) ?? null
+/** What a card says about a word's place in the Quran. A dua word borrows it from its Quran word: the same word
+ *  (ٱلرَّحْمَٰنِ in al-Fātiḥa → رَحْمٰن, 57×; `same`), or the word it is a form of (اسْمُكَ → اسْم). null: not in the Quran. */
+export function quranInfo(d: Pick<Data, 'byId' | 'linkOf' | 'quranOf'>, word: Word): { q: Word; same: boolean } | null {
+  if (word.pos !== 'D') return { q: word, same: true }
+  const same = d.byId.get(d.linkOf.get(word.id) ?? -1)
+  if (same) return { q: same, same: true }
+  const other = d.byId.get(d.quranOf.get(word.id) ?? -1)
+  return other ? { q: other, same: false } : null
 }
 
 export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
   const [root, setRoot] = useState(false)
   const d = useData()
   const s = useStore()
-  const info = quranInfo(d, word)
+  const qi = quranInfo(d, word), info = qi?.q
+  const rootOf = info?.root ?? word.root
   const base = word.of ? d.byId.get(word.of) : undefined
   const forms = base ? [] : openForms(d.formsOf.get(word.id) ?? [], s)
   return (
@@ -98,15 +102,18 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         {base ? <>
           <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
           <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
+        </> : qi && !qi.same ? <>
+          <div className="info-tile"><span>Quran word</span><b><Ar>{qi.q.form}</Ar></b></div>
+          <div className="info-tile" title={`${qi.q.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{qi.q.freq.toLocaleString()}×</b></div>
         </> : info ? <>
           {vfName(info) ? <div className="info-tile"><span>Verb form</span><b>{vfName(info)}</b></div> : <div className="info-tile"><span>Type</span><b>{posLabel(info)}</b></div>}
           <div className="info-tile" title={`${info.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{info.freq.toLocaleString()}×</b></div>
         </> : <>
           <div className="info-tile"><span>From</span><b>the duas</b></div>
-          <div className="info-tile"><span>In Quran</span><b>Not in it</b></div>
+          <div className="info-tile"><span>In Quran</span><b>Not as a word</b></div>
         </>}
-        {info?.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{info.root.split('').join(' ')}</Ar></button>
-          : <div className="info-tile"><span>Root</span><b>—</b></div>}
+        {rootOf ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{rootOf.split('').join(' ')}</Ar></button>
+          : <div className="info-tile" title="Little words like this have no three-letter root"><span>Root</span><b>none</b></div>}
       </div>}
       {!base && info && !isMl() && dictMeanings(info).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(info).join(' · ')}</p>}
       {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
@@ -114,7 +121,7 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
       </div>}
       {info && info.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={info} /></div>}
-      {root && info?.root && <RootSheet root={info.root} current={info.id} onClose={() => setRoot(false)} />}
+      {root && rootOf && <RootSheet root={rootOf} current={info?.id ?? word.id} onClose={() => setRoot(false)} />}
     </article>
   )
 }

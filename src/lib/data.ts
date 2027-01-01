@@ -53,7 +53,11 @@ const load = <T,>(p: string) => (cache[p] ??= fetch(import.meta.env.BASE_URL + '
 }).catch(e => { delete cache[p]; throw e })) as Promise<T>
 
 // ---- prayers, dhikr and duas (public/data/duas.json, built by scripts/build-duas.mjs)
-export interface DuaWord { id: number; form: string; tr: string; en: string; au?: string; wid?: number }
+export interface DuaWord { id: number; form: string; tr: string; en: string; au?: string; wid?: number
+  /** the Quran word it comes from, when this exact form isn't recited (اسْمُكَ → اسْم): for the card only */
+  q?: number
+  /** root of a word that isn't in the Quran at all */
+  root?: string }
 export interface DuaLine { w: number[]; en: string; ref?: string; verse?: string; count?: number; note?: string }
 export interface Dua { id: string; cat: string; title: string; when: string; ask?: string; src?: string; count?: number; lines: DuaLine[] }
 export interface DuaData { cats: { id: string; icon: string; title: string }[]; duas: Dua[]; words: DuaWord[]; units: Unit[] }
@@ -97,7 +101,8 @@ export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'par
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 /** a derived verb's pattern as a Roman numeral (II–X), else '' */
 export const vfName = (w: Word) => (w.vf && ROMAN[w.vf]) || ''
-export const posLabel = (w: Word) => vfName(w) ? `verb, form ${vfName(w)}` : /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative' : POS_LABEL[w.pos] ?? w.pos
+export const posLabel = (w: Word) => vfName(w) ? `verb, form ${vfName(w)}` : /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative'
+  : /INTG/.test(w.sub) || w.lemma === 'أَيْن' || w.lemma === 'كَأَيِّن' ? 'question word' : /^T$/.test(w.sub) ? 'time word' : /^LOC$/.test(w.sub) ? 'place word' : POS_LABEL[w.pos] ?? w.pos
 /** dictionary meanings worth showing next to a gloss: not the gloss itself */
 export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== glossEn(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
 export const clean = (s: string) => s.replace(/[()]/g, '').replace(/\s+/g, ' ').trim()
