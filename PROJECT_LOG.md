@@ -33,7 +33,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` GitHub Actions on Node 24
+### 2027-01-02 · `623dbc1` GitHub Actions on Node 24
 - Asked: clear the Node 20 deprecation warnings. All four workflows now use `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7` and `actions/download-artifact@v8` (all run on Node 24). Release notes checked: nothing that affects these workflows (GitHub-hosted runners, npm cache, artifacts by name). The app itself still builds with Node 22.
 
 ### 2027-01-02 · `8b63e55` Add to Home Screen guide
