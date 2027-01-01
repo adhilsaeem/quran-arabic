@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Accounts: save progress with a username and name
+### 2027-01-02 · `aef14c1` Accounts: save progress with a username and name
 - Asked: a login to save progress, with a unique username and the person's name as the identity (no password).
 - `sync/`: new Cloudflare Worker + D1 (`users`, `sessions`, `attempts`). `POST /register`, `POST /login`, `GET/PUT /progress` (a save names the revision it started from; an older one gets 409 with the newer copy), `POST /logout`, `DELETE /account`. Tokens are random 32 bytes, kept hashed. The same 401 for an unknown username and a wrong name. Limits on wrong names and sign-ups per device (IP hash) and per username. CORS only for the site, its preview deploys and localhost. `.github/workflows/sync.yml` tests it, finds or creates the D1 database and deploys.
 - App: `src/lib/sync.ts` (account in localStorage `quran-arabic-account`; saves 3 s after a change and when the app goes to the background; fetches when it opens or comes back; joins copies on conflict), `src/lib/merge.ts`, `store.ts` gained `setOnChange` / `applyRemote` (the account's copy is not sent back). Profile has a new Account group (make account / sign in form, then name, @username, “Saved 01:16”, Sign out, Delete account) and notes that anyone who knows both the username and the name can open the progress. 40 Malayalam texts.
