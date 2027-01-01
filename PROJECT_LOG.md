@@ -31,7 +31,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages), https://quran-ar
 
 ## History
 
-### 2027-01-01 · `HASH` GitHub Pages turned off
+### 2027-01-01 · `a736f97` GitHub Pages turned off
 - Asked: remove the live web app from github.io. GitHub Pages is disabled for the repo (https://adhilsaeem.github.io/quran-arabic/ now 404s), and `deploy.yml` ("Deploy to Cloudflare Pages") no longer builds a Pages artifact or has a `deploy` job; `pages`/`id-token` permissions dropped.
 - The site now lives on Cloudflare Pages and Vercel only.
 
