@@ -25,3 +25,8 @@ dist-ssr
 
 dist
 scripts/raw
+
+# hosting CLIs
+.vercel
+.wrangler
+.env*

@@ -1,0 +1,10 @@
+# What `vercel deploy` must NOT upload (Vercel builds from the source itself).
+.env*
+!.env.example
+node_modules/
+dist/
+push/
+old-site/
+scripts/raw/
+.wrangler/
+.claude/

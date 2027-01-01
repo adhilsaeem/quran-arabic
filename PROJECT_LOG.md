@@ -2,7 +2,7 @@
 
 A running record of what has been built, how to work on the project, and what is left. Update it with every change.
 
-Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io/quran-arabic/, see History) · Repo: https://github.com/saay-app/saay-app.github.io (public; was adhilsaeem/quran-arabic). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
+Live sites: https://adhilsaeem.github.io/quran-arabic/ (GitHub Pages), https://quran-arabic.pages.dev/ (Cloudflare Pages), https://quran-arabic-lake.vercel.app/ (Vercel). The planned https://saay-app.github.io/ is not set up (404, see Known issues) · Repo: https://github.com/adhilsaeem/quran-arabic (public). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
 
 ## Status (2027-01-01)
 
@@ -25,10 +25,17 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 | Dictionary | Word meanings are dictionary-style, in the shape of the Arabic shown (`scripts/glosses-en.json`, id → meaning, applied by `build-forms.mjs`; ~1,660 reviewed word by word), not copied from one verse's wording: وَلِيّ “protector, ally, friend” (was “any protector”), ٱلْحَمْدُ “the praise” (was “all praises”), مَرْجِعُكُمْ “your return” (was “you will return”); no “a/an” on nouns; a form's word piece shows the bare meaning (رَزَقَكُمْ: “provided” + “you”). Wiktionary meanings (CC BY-SA, via kaikki.org) matched to 2,480 words (`scripts/build-dict.mjs` → `scripts/dict.json`): a "Dictionary" line on word cards, "he …" past glosses for every basic verb, more feminine pairs (كَبِير → كَبِيرَة), and 7 more several-meaning words |
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
+| Hosting | Three copies of the same static build: GitHub Pages (every push to `main`), Cloudflare Pages project `quran-arabic` and Vercel project `quran-arabic` (team mashque), both deployed by hand with `scripts/deploy.sh`, like Mashcube. Cache headers: `public/_headers` (Cloudflare), `vercel.json` (Vercel): `sw.js` and `index.html` no-cache, hashed `assets/` immutable |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
 | Tests | 75 vitest tests (pointing words and ٱلَّذِى count and show only themselves, progress carried from the old address, lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-01 · `HASH` Cloudflare Pages and Vercel
+- Asked: deploy to Cloudflare and Vercel like Mashcube. Both host the same static build; GitHub Pages stays.
+- Cloudflare Pages project `quran-arabic` (made as classic Pages: `npx wrangler@4 pages project create quran-arabic --production-branch main --force`) → https://quran-arabic.pages.dev/. Vercel project `quran-arabic` in the mashque team → https://quran-arabic-lake.vercel.app/ (`quran-arabic.vercel.app` belongs to someone else).
+- `scripts/deploy.sh [cloudflare|vercel]` tests, builds and uploads `dist/` to Cloudflare; Vercel builds from the uploaded source (`vercel.json`, `.vercelignore` keeps `.env*`, `push/`, `old-site/` out).
+- `public/sw.js`: Cloudflare answers `index.html` with a redirect to `./`, and a redirected response can't serve an offline page load, so precache stores a plain copy.
 
 ### 2027-01-01 · `e589817` Dictionary-style word meanings
 - Many meanings were taken from the word-by-word translation of one verse ("any protector", "all praises", "(is) a brother", "you will return" for the noun مَرْجِعُكُمْ). All 3,012 course words and taught forms were reviewed against the Arabic form, its pos, root, Wiktionary senses and a verse: 1,663 English meanings changed (`scripts/glosses-en.json`, applied in `build-forms.mjs`; little words, several-meaning words, names and the pointing/relative families keep theirs), 962 Malayalam meanings revised in `scripts/ml-glosses.json`.
@@ -268,7 +275,7 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
   - Deploy: `.github/workflows/push.yml` runs on changes under `push/`. It finds or creates the D1 database, applies `schema.sql` and deploys. Needs repo **secrets** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VAPID_PRIVATE_KEY` and repo **variable** `VAPID_PUBLIC_KEY`; without the Cloudflare ones it only tests.
   - The site build reads repo variables `VITE_PUSH_URL` (the Worker's workers.dev URL, set after the first deploy) and `VAPID_PUBLIC_KEY`.
   - Never change the VAPID keys casually: every existing subscription is tied to the public key.
-- **Deploy:** pushing to `main` runs the tests and the build, then deploys to Pages (`.github/workflows/deploy.yml`).
+- **Deploy:** pushing to `main` runs the tests and the build, then deploys to GitHub Pages (`.github/workflows/deploy.yml`). Cloudflare Pages and Vercel are by hand: `scripts/deploy.sh` (both), `scripts/deploy.sh cloudflare` or `scripts/deploy.sh vercel`, after `npx wrangler@4 login` and `npx vercel login` once; the first Vercel run in a fresh clone asks to link: pick project `quran-arabic`. For reminders, pass `VITE_PUSH_URL`/`VITE_PUSH_PUBLIC_KEY` in the environment (Cloudflare build) and set them as Vercel env vars.
 - **State:** all writes go through `commit()` in `src/lib/store.ts`. The localStorage key is `quran-arabic-state-v2`. New fields need a default in `fresh()` and handling in `migrate()` in `src/lib/game.ts`. `state.course` records the course layout progress was matched to; bump it and extend `syncCourse()` if lesson ids change again.
 - **Screenshots:** Playwright scripts that walk a lesson on an iPhone-sized page were used to check every exercise screen (not committed).
 - oxlint crashes on the dev machine ("Illegal instruction"), so lint isn't run locally.
@@ -298,6 +305,8 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 - Only ~520 of the 2,297 forms come up in the course (6 per forms lesson); the rest show on word cards and the Words page once their grammar is done.
 - On iPhone SE, an exercise card with a long prompt can run about 10px past the screen and needs a small scroll. A word card with forms and a two-line verse can reach into its bottom padding (under the swipe arrow) by about 17px.
 - Hadiths: words are linked to course words by hand from a lemma; 46 of 294 have no link (no Quran word in that sense). There are no recordings (words are read by the phone's voice), so hadiths have no listening. 5 lines (3, 6, 14, 19, 27) use words outside the course and never come up. A gap question with a 3-line hadith reaches about 20px into the card's bottom padding on iPhone SE.
+- The app's own links (Share button `APP_URL` in Profile.tsx, `og:url`/`og:image` in index.html, the carry-over toast, `push/wrangler.toml` ORIGIN) still point to https://saay-app.github.io/, which doesn't exist yet (the org move wasn't done). The reminders Worker allows one origin, so Cloudflare/Vercel copies would need adding there once it is deployed.
+- Progress is saved per address: the GitHub Pages, Cloudflare and Vercel copies each keep their own (export/import in Profile moves it).
 - GitHub Actions warns that `actions/deploy-pages@v4` targets Node 20 (deprecated, still works).
 
 ## Ideas / next
@@ -320,6 +329,9 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 - [x] Calm "Ivory & emerald" look, light by default with a dark switch
 - [ ] Optional "match my phone" theme setting (follow the system light/dark)
 - [ ] Malayalam: dua and hadith translations (Quran-verse duas could use the Malayalam verse translation), dua and lesson titles; a native review of `scripts/ml-glosses.json`; maybe a choice of the other Malayalam translations (Quran.com 80, 224)
+- [x] Deploy copies to Cloudflare Pages and Vercel
+- [ ] Pick one main address and point Share/preview links, the push ORIGIN and the carry-over at it
+- [ ] Auto-deploy Cloudflare/Vercel on push (GitHub Action with a Cloudflare API token, or connect the repo in the Vercel dashboard)
 - [ ] Maybe rename the repo / Pages URL to match Saʿy (needs a redirect from the old URL)
 - [ ] Ship a display serif (e.g. Fraunces) for headings, as in the mockup, if it stays light enough offline
 - [x] Basic forms first; short grammar steps; other forms after their grammar

@@ -6,7 +6,13 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'data/words.json', 'd
 // Precache the shell plus the hashed JS/CSS that index.html references (so the very first visit also works offline).
 const precache = async () => {
   const c = await caches.open(STATIC)
-  await c.addAll(SHELL)
+  // Cloudflare Pages answers index.html with a redirect to ./; a redirected response can't serve a page load
+  // offline, so store a plain copy instead.
+  await Promise.all(SHELL.map(async u => {
+    const r = await fetch(u, { cache: 'no-cache' })
+    if (!r.ok) throw new Error(`precache ${u}: ${r.status}`)
+    await c.put(u, r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r)
+  }))
   const html = await (await fetch('index.html', { cache: 'no-store' })).text()
   const assets = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)].map(m => m[1])
   await c.addAll(assets)
