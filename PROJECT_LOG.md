@@ -35,7 +35,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Lesson language switches in place; the app is in English only
+### 2027-01-02 · `5cc36b3` Lesson language switches in place; the app is in English only
 - Asked: the language button must not restart the lesson, so a card can be read in both languages; only lessons are in two languages. The button now changes the text where it stands; same cards, place, answers and score. Also in the placement check. If Malayalam can't load, a message says so and the lesson stays in English.
 - "Meanings in" is gone from the first screen and Profile. `ml.json` is 285 KB (was 336): only lesson text is translated.
 - The praise word no longer changes when an answered card is redrawn.
