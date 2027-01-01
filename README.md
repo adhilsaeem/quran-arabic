@@ -49,7 +49,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 ## Hosting and deploy
 - **Site:** Cloudflare Pages project `quran-arabic` → https://quran-arabic.pages.dev/. Every push to `main` runs the tests and the build and deploys it (`.github/workflows/deploy.yml`, with the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). By hand: `scripts/deploy.sh` (after `npx wrangler@4 login` once).
 - **Reports server:** `reports/` → https://quran-arabic-reports.quran-arabic-reports.workers.dev (admin at `/admin/`). Deployed by `.github/workflows/reports.yml` with the same secret, or by hand: `cd reports && npx wrangler deploy`. Admin password: `cd reports && npx wrangler secret put ADMIN_TOKEN`.
-- **Reminders server:** `push/`, not deployed yet (see PROJECT_LOG.md).
+- **Reminders server:** `push/` → https://quran-arabic-push.quran-arabic-reports.workers.dev (cron every 15 minutes), deployed by `.github/workflows/push.yml` with repo secret `VAPID_PRIVATE_KEY` and variables `VAPID_PUBLIC_KEY`, `VITE_PUSH_URL`.
 - GitHub Pages and Vercel are no longer used.
 
 See `PROJECT_LOG.md` for history, known issues and next steps.
