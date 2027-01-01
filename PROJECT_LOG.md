@@ -26,9 +26,14 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Illustrations | 98 flat SVGs on 156 nouns, from a hand-checked list (`scripts/svg-more.mjs`) |
 | Notifications | Web Push reminders: daily practice (skipped once the day's goal is met) and morning/evening adhkar, times set in Profile → Reminders, plus a one-time "Remind me" offer after the first set. Sent by a Cloudflare Worker (`push/`) every 15 min. Tapping opens Play or the new adhkar page (`/adhkar/morning`, `/adhkar/evening`: Āyat al-Kursī, the three Quls ×3, Sayyid al-istighfār, subḥān Allāh wa biḥamdih ×100, with tap counters). **Server not deployed yet**: needs the Cloudflare secrets (see Working on it); until then the setting says "coming soon" |
 | Storage | On-device only (localStorage, export/import in Profile). No login yet |
-| Tests | 63 vitest tests (every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
+| Tests | 66 vitest tests (dua cards show their Quran word, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-01 · `HASH` Dua word cards show the Quran word
+- Reported with screenshots: new-word cards in dua lessons (ٱلرَّحْمَٰنِ, ٱلرَّحِيمِ, ٱلْعَٰلَمِينَ) showed "Type D · In Quran 0× · Root —" and no example verse, because dua words carry pos 'D', freq 0 and no root.
+- `quranInfo(d, word)` in `WordCard.tsx`: a dua word linked to a Quran word (310 of 375) shows that word's type, count, root (opens the family), dictionary line and example verses; e.g. ٱلرَّحْمَٰنِ → noun, 57×, ر ح م, Quran 55:1. The 65 unlinked words say "From: the duas · In Quran: Not in it". `posLabel` maps D to "dua word".
+- Tests: 66.
 
 ### 2026-12-31 · `5cbd9c5` Phone voice on iPhone
 - Reported with a screenshot: the Opening supplication didn't play every word (وَبِحَمْدِكَ, اسْمُكَ, جَدُّكَ, غَيْرُكَ have no recording).

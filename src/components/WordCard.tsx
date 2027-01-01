@@ -3,7 +3,7 @@ import { dictMeanings, gloss, isMl, partGloss, isToken, loadVerse, ofWord, posLa
 import { Ar, Illustration, Speak, Trans } from './bits'
 import { VerseText } from './WordSheet'
 import { Icon } from './Icon'
-import { useData } from '../lib/DataContext'
+import { useData, type Data } from '../lib/DataContext'
 import { useStore } from '../lib/store'
 import { Strength } from './bits'
 import { Arch, Ornament, StarIcon } from './Ornament'
@@ -66,10 +66,18 @@ export const formLabel = (w: Word) => CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form'
 /** forms of a word the learner can read: their grammar steps are done */
 export const openForms = (forms: Word[], s: State) => forms.filter(f => f.cats!.every(c => (s.lessons[grammarOfCat.get(c)?.id ?? '']?.crowns ?? 0) > 0))
 
+/** What a card says about a word's place in the Quran. A dua word borrows it from the Quran word it is
+ *  linked to (ٱلرَّحْمَٰنِ in al-Fātiḥa → رَحْمٰن, 57×); a dua word with no link has none (null). */
+export function quranInfo(d: Pick<Data, 'byId' | 'linkOf'>, word: Word): Word | null {
+  if (word.pos !== 'D') return word
+  return d.byId.get(d.linkOf.get(word.id) ?? -1) ?? null
+}
+
 export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
   const [root, setRoot] = useState(false)
   const d = useData()
   const s = useStore()
+  const info = quranInfo(d, word)
   const base = word.of ? d.byId.get(word.of) : undefined
   const forms = base ? [] : openForms(d.formsOf.get(word.id) ?? [], s)
   return (
@@ -90,20 +98,23 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
         {base ? <>
           <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
           <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
+        </> : info ? <>
+          {vfName(info) ? <div className="info-tile"><span>Verb form</span><b>{vfName(info)}</b></div> : <div className="info-tile"><span>Type</span><b>{posLabel(info)}</b></div>}
+          <div className="info-tile" title={`${info.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{info.freq.toLocaleString()}×</b></div>
         </> : <>
-          {vfName(word) ? <div className="info-tile"><span>Verb form</span><b>{vfName(word)}</b></div> : <div className="info-tile"><span>Type</span><b>{posLabel(word)}</b></div>}
-          <div className="info-tile" title={`${word.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{word.freq.toLocaleString()}×</b></div>
+          <div className="info-tile"><span>From</span><b>the duas</b></div>
+          <div className="info-tile"><span>In Quran</span><b>Not in it</b></div>
         </>}
-        {word.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{word.root.split('').join(' ')}</Ar></button>
+        {info?.root ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{info.root.split('').join(' ')}</Ar></button>
           : <div className="info-tile"><span>Root</span><b>—</b></div>}
       </div>}
-      {!base && !isMl() && dictMeanings(word).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(word).join(' · ')}</p>}
+      {!base && info && !isMl() && dictMeanings(info).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(info).join(' · ')}</p>}
       {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
         <span className="caption-sm">Forms</span>
         {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
       </div>}
-      {word.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={word} /></div>}
-      {root && word.root && <RootSheet root={word.root} current={word.id} onClose={() => setRoot(false)} />}
+      {info && info.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={info} /></div>}
+      {root && info?.root && <RootSheet root={info.root} current={info.id} onClose={() => setRoot(false)} />}
     </article>
   )
 }

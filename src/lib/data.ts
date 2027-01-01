@@ -93,7 +93,7 @@ export async function loadVerse(ref: string) {
   return (await loadChapter(c)).find(v => v.n === a) ?? null
 }
 
-export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'particle', PN: 'name' }
+export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'particle', PN: 'name', D: 'dua word' }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 /** a derived verb's pattern as a Roman numeral (II–X), else '' */
 export const vfName = (w: Word) => (w.vf && ROMAN[w.vf]) || ''

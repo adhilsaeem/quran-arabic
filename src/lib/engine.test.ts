@@ -6,6 +6,7 @@ import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay 
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
 import { DAY, fresh } from './game'
 import { grammarById } from './grammar'
+import { quranInfo } from '../components/WordCard'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
 let d: Data
@@ -310,6 +311,25 @@ describe('home', () => {
     expect(a!.known).toBe(a!.words.filter(w => a!.isKnown(w[1])).length)
     const days = await Promise.all(['2026-12-24', '2026-12-25', '2026-12-26'].map(k => verseOfDay(d, s, k)))
     expect(new Set([a!.ref, ...days.map(v => v?.ref)]).size).toBeGreaterThan(1) // it changes from day to day
+  })
+})
+
+describe('dua word cards', () => {
+  it("show the linked Quran word's details", () => {
+    const w = d.byId.get(100020)!
+    expect(w.pos).toBe('D')
+    const q = quranInfo(d, w)!
+    expect(q.root).toBe('رحم')
+    expect(q.freq).toBe(57)
+    expect(q.ex.length).toBeGreaterThan(0)
+  })
+  it('have no Quran details when the word is not in the Quran', () => {
+    const w = d.duaPool.find(x => x.form === 'وَبِحَمْدِكَ')!
+    expect(quranInfo(d, w)).toBeNull()
+  })
+  it('leave course words as they are', () => {
+    const w = d.byId.get(195)!
+    expect(quranInfo(d, w)).toBe(w)
   })
 })
 
