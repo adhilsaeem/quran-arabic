@@ -30,7 +30,7 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 
 ## History
 
-### 2027-01-01 · `HASH` Moving to saay-app.github.io (app side)
+### 2027-01-01 · `a73ac30` Moving to saay-app.github.io (app side)
 - Asked: an address with only the app's name. Chosen: a free GitHub organization `saay-app`, repo renamed `saay-app.github.io`, so the site is served at https://saay-app.github.io/ (`base: './'` needs no change).
 - Progress is saved per address, so it travels: the old address becomes `old-site/` (a forwarding page, to be published from a new `adhilsaeem/quran-arabic` repo). It reads the saved progress, gzips it into the link (`?carry=g.<base64url>`, or `j.` plain JSON without CompressionStream) and forwards, keeping the `#/route`. `old-site/sw.js` replaces the old service worker: it clears the old caches and removes itself.
 - App: `src/lib/carry.ts` runs before the store loads (`main.tsx` now loads the app after it). It takes `?carry=`, removes it from the address, checks it (v 2, numeric xp) and saves it when this browser has no progress; with progress already here, only when the carried XP is higher and the person agrees. Toast “Your progress came along”.
