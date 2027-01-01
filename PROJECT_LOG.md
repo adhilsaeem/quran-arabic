@@ -33,7 +33,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Add to Home Screen guide
+### 2027-01-02 · `8b63e55` Add to Home Screen guide
 - Asked: show how to add the app to the Home Screen if it isn't there yet.
 - A sheet “Add Saʿy to your Home Screen” (opens full screen, works offline, needed for reminders on iPhone) with the steps for this browser: iPhone/iPad (Share button → Add to Home Screen → Add), Android (browser menu ⋮ → Add to Home screen / Install app), desktop (install icon in the address bar); where the browser offers its own install prompt (Chrome/Edge), an Install button opens it. The phone's own menu labels stay in English in the Malayalam text, as phones show them.
 - Shown once on Home on phones that don't have it installed, after the first finished set and never together with the account offer (per device: localStorage `quran-arabic-install-asked`), and always reachable from Profile → “Add to Home Screen” until the app runs from the Home Screen. `src/lib/install.ts` (standalone check, platform, `beforeinstallprompt`), `src/components/InstallGuide.tsx`, test `src/lib/install.test.ts`; a download icon; 18 Malayalam texts.
