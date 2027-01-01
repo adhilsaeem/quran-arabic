@@ -798,3 +798,9 @@ input.switch:disabled { opacity:.45 }
 .acct-error { color:var(--bad) }
 .acct-actions { display:flex; gap:10px } .acct-actions .btn { flex:1; min-height:46px }
 .onboard-form { width:100%; max-width:420px; text-align:left }
+/* Home: one-time account offer */
+.acct-offer { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding-top:20px }
+.acct-offer h2 { margin:0; font-size:22px }
+.acct-offer p { margin:0 }
+.acct-offer .group { width:100%; text-align:left }
+.acct-offer-icon { width:52px; height:52px; border-radius:16px; display:grid; place-items:center; background:var(--tint-soft); color:var(--tint); font-size:28px }

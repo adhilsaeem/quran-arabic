@@ -1,9 +1,12 @@
 // Profile's Account group: sign up / sign in with a username and name, then "Signed in as @user · saved".
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { deleteAccount, login, logout, register, useAccount } from '../lib/sync'
 import { toast } from './game/Toast'
 import { Icon } from './Icon'
 import { t } from '../lib/i18n'
+import { commit, useStore } from '../lib/store'
+import type { State } from '../lib/game'
 
 const sq = <span className="sq" style={{ background: '#0A84FF' }} aria-hidden><Icon name="user" /></span>
 
@@ -75,4 +78,36 @@ export function AccountForm({ mode, setMode, onCancel, onDone, cancelLabel }: { 
         <button type="button" className="btn plain small-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError('') }}>
           {mode === 'signup' ? t('I have an account: sign in') : t('New here? Make an account')}</button>
       </form>
+}
+
+/** Whether Home should offer an account once: someone with progress, not signed in, who hasn't answered yet
+ *  mostly people who set up the app before accounts existed (skipping on the first-use screen counts as an answer). */
+export const shouldOfferAccount = (s: State, signedIn: boolean) => s.onboarded && !signedIn && !s.settings.accountAsked && s.xp > 0
+
+/** One-time sheet on Home: save your progress to an account, sign in, or not now. Any answer closes it for good. */
+export function AccountOffer() {
+  const s = useStore()
+  const { account } = useAccount()
+  const [form, setForm] = useState<null | 'signup' | 'signin'>(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const id = setTimeout(() => setReady(true), 1200); return () => clearTimeout(id) }, [])
+  if (!ready || !shouldOfferAccount(s, !!account)) return null
+  const close = () => commit(x => { x.settings.accountAsked = true })
+  // on <body>: Home's own layers would otherwise cover the sheet
+  return createPortal(
+    <div className="sheet-back" onClick={close}>
+      <div className="sheet acct-offer" role="dialog" aria-modal="true" aria-labelledby="acct-offer-title" onClick={e => e.stopPropagation()}>
+        {!form ? <>
+          <span className="acct-offer-icon" aria-hidden><Icon name="user" /></span>
+          <h2 id="acct-offer-title">{t('Keep your progress safe')}</h2>
+          <p className="muted">{t('You have {xp} XP on this phone. Save it to an account so it is not lost if you change or reset your phone. No email or password: just a username and your name.', { xp: s.xp })}</p>
+          <button className="btn primary wide" onClick={() => setForm('signup')}>{t('Make an account')}</button>
+          <button className="btn wide" onClick={() => setForm('signin')}>{t('I have an account: sign in')}</button>
+          <button className="btn plain wide" onClick={close}>{t('Not now')}</button>
+          <p className="small muted">{t('You can do this later in Profile.')}</p>
+        </> : <div className="group"><AccountForm mode={form} setMode={setForm} cancelLabel={t('Back')} onCancel={() => setForm(null)} onDone={close} /></div>}
+      </div>
+    </div>,
+    document.body,
+  )
 }

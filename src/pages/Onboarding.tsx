@@ -41,7 +41,7 @@ export default function Onboarding() {
           <button className="choice-card" onClick={() => setForm('signup')}><span className="cc-icon"><Icon name="user" /></span><b>{t('Make an account')}</b><span className="small muted">{t('Takes 10 seconds')}</span></button>
           <button className="choice-card" onClick={() => setForm('signin')}><span className="cc-icon"><Icon name="lock" /></span><b>{t('I have an account')}</b><span className="small muted">{t('Bring back my progress')}</span></button>
         </div>
-        <button className="btn plain wide" onClick={() => setStep(2)}>{t('Skip for now')}</button>
+        <button className="btn plain wide" onClick={() => { commit(x => { x.settings.accountAsked = true }); setStep(2) }}>{t('Skip for now')}</button>
         <p className="small muted">{t('You can do this later in Profile.')}</p>
       </>}
       {step === 1 && form && <div className="group onboard-form">

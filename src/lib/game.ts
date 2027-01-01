@@ -29,6 +29,8 @@ export interface Settings {
   lessonLang?: 'en' | 'ml'
   /** silences recitation, speech and effects */
   muted: boolean
+  /** the one-time "save your progress to an account" offer was answered (first-use screen or Home) */
+  accountAsked?: boolean
   /** no longer used: listening is now switched off per lesson (kept so old saved data still type-checks) */
   noListenUntil?: number
   /** no longer used: there is one course now */
