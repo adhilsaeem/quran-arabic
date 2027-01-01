@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2027-01-01 · `HASH` Lesson language button
+### 2027-01-01 · `1fac2f4` Lesson language button
 - Asked: a language toggle next to mute in lessons, so lessons can be in Malayalam while the app is in English. `LessonLangToggle` (bits.tsx) in the feed and practice top bars shows EN or മല; a tap sets `settings.lessonLang` (cleared when it matches the app language, so lessons follow the app again). `App.tsx` uses `langFor(pathname, settings)`: /play and /practice use the lesson language, every other screen the app's. The usual language remount rebuilds the feed with a fresh set in the new language; answers so far are kept (the feed's leave-halfway save).
 - Audio off for a lesson now resets when the lesson is left (App), not when the feed unmounts, so switching language keeps it off. Profile's language row mentions the button.
 - Tests: 69. Checked on iPhone SE and 13: the toggle turns cards Malayalam, Home stays English, reopening remembers it, toggling back clears the setting; feed walks have no overflowing cards.
