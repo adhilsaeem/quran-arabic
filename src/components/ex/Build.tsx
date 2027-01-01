@@ -4,6 +4,7 @@ import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar, Speak } from '../bits'
 import { Icon } from '../Icon'
+import { t } from '../../lib/i18n'
 
 type BuildItem = Extract<Item, { t: 'build' }>
 
@@ -18,11 +19,11 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
   }
   return (
     <div className="ex">
-      <h2 className="prompt">Spell the word for “{gloss(item.word)}”</h2>
-      <div className="stimulus"><Speak word={item.word} big label="Hear the word" /></div>
+      <h2 className="prompt">{t('Spell the word for “{w}”', { w: gloss(item.word) })}</h2>
+      <div className="stimulus"><Speak word={item.word} big label={t('Hear the word')} /></div>
       <div className={'build-slot' + (checked ? (built === item.answer ? ' right' : ' wrong') : '')} aria-live="polite">
         <Ar className="big">{built || ' '}</Ar>
-        {checked && built !== item.answer && <div className="small">Correct: <Ar className="med">{item.word.form}</Ar></div>}
+        {checked && built !== item.answer && <div className="small">{t('Correct:')} <Ar className="med">{item.word.form}</Ar></div>}
         {checked && built === item.answer && <div className="small"><Ar className="med">{item.word.form}</Ar></div>}
       </div>
       <div className="tiles" dir="rtl">
@@ -31,8 +32,8 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
         ))}
       </div>
       {!checked && <div className="row center nomargin">
-        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))} aria-label="Undo"><Icon name="undo" size={22} /></button>
-        <button className="btn primary" disabled={!used.length} onClick={check}>Check</button>
+        <button className="btn" disabled={!used.length} onClick={() => setUsed(u => u.slice(0, -1))} aria-label={t('Undo')}><Icon name="undo" size={22} /></button>
+        <button className="btn primary" disabled={!used.length} onClick={check}>{t('Check')}</button>
       </div>}
     </div>
   )

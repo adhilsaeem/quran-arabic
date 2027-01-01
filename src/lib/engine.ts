@@ -1,11 +1,12 @@
 // The learning engine behind Play: one stream of things to learn, and sets of cards built from it.
 // Like the exam-prep recommender, each set mixes new ground, what is due for review, and words that need strengthening;
 // with a big review backlog it switches to catch-up (fewer new words).
-import { bare, gloss, loadHadith, loadVerse, senseGloss, translit, type Hadith, type Lesson, type Word } from './data'
+import { bare, gloss, loadHadith, loadVerse, noteOf, senseGloss, senseNote, translit, type Hadith, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
-import { buildGrammar, grammarById, grammarOfCat } from './grammar'
+import { buildGrammar, grammarById, grammarOfCat, grammarText } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
 import { dayKey, dueIds, KNOWN_BOX, knownIds, weakIds, type State } from './game'
+import { t, tk } from './i18n'
 import { LETTERS_UNIT } from './letters'
 
 /** One thing to learn next: a pair of words (or of forms of words), a prayer/dua, a grammar step, or a letters lesson. */
@@ -172,13 +173,13 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
       const g = grammarOfCat.get(c)
       if (!g || s.lessons[g.id]?.crowns || lessons.includes(g.id)) continue
       lessons.push(g.id)
-      block.push(...g.rules.map(r => ({ t: 'rule' as const, grammar: g.title, rule: r })))
+      { const L = grammarText(g); block.push(...L.rules.map(r => ({ t: 'rule' as const, grammar: L.title, rule: r }))) }
     }
     // a step that explains without blocking (iḍāfa, negation, verb patterns): before the first word it explains
     const sg = soft && w.gram?.length ? grammarById.get(soft) : undefined
     if (sg && w.gram!.includes(sg.cat) && !s.lessons[sg.id]?.crowns && !lessons.includes(sg.id)) {
       lessons.push(sg.id)
-      block.push(...sg.rules.map(r => ({ t: 'rule' as const, grammar: sg.title, rule: r })))
+      { const L = grammarText(sg); block.push(...L.rules.map(r => ({ t: 'rule' as const, grammar: L.title, rule: r }))) }
     }
     block.push({ t: 'word', word: w })
   }
@@ -190,7 +191,7 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
       const grp = [w, ...mates]; grp.forEach(m => shown.add(m.id))
       const rows: CompareRow[] = await Promise.all(grp.map(async m => ({ ar: m.form, tr: translit(m), en: gloss(m), wid: m.id,
         ...(m.ex[0] ? { ctx: await verseBit(m.ex[0], t => t[1] === m.id), at: m.ex[0] } : {}) })))
-      block.push({ t: 'compare', title: 'Same letters, different words', sub: 'Look at the vowel marks, and at the verse around it.', rows })
+      block.push({ t: 'compare', title: t('Same letters, different words'), sub: t('Look at the vowel marks, and at the verse around it.'), rows })
       const k = Math.floor(Math.random() * grp.length)
       const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
     }
@@ -198,15 +199,15 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
     const kin = (w.same ?? []).map(id => d.byId.get(id)!).filter(m => m && !sameShown.has(m.id) && (ws.includes(m) || introduced(d, s, m.id)))
     if (kin.length && !sameShown.has(w.id)) {
       const grp = [w, ...kin.sort((a, b) => b.freq - a.freq).slice(0, 2)]; grp.forEach(m => sameShown.add(m.id))
-      const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: gloss(m), note: m.note, wid: m.id }))
-      block.push({ t: 'compare', title: 'Same meaning, different words', sub: 'Each one has its own use.', rows })
+      const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: gloss(m), note: noteOf(m), wid: m.id }))
+      block.push({ t: 'compare', title: t('Same meaning, different words'), sub: t('Each one has its own use.'), rows })
       const k = Math.floor(Math.random() * grp.length)
       const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
     }
     if (w.senses?.length) {
-      const rows: CompareRow[] = await Promise.all(w.senses.map(async (x, k) => ({ ar: x.f, en: senseGloss(w, k), note: x.note, ref: x.ref,
+      const rows: CompareRow[] = await Promise.all(w.senses.map(async (x, k) => ({ ar: x.f, en: senseGloss(w, k), note: senseNote(w, k) ?? undefined, ref: x.ref,
         ctx: await verseBit(x.ref, t => t[1] === w.id && bare(t[0]) === bare(x.f)) })))
-      block.push({ t: 'compare', title: 'One word, different meanings', sub: 'The verse tells you which one is meant.', rows })
+      block.push({ t: 'compare', title: t('One word, different meanings'), sub: t('The verse tells you which one is meant.'), rows })
       const chk = await senseCheck(w, rows, Math.floor(Math.random() * rows.length)); if (chk) checks.push(chk)
     }
   }
@@ -318,13 +319,13 @@ function hadithCard(d: Data, s: State, h: Hadith): Item {
 
 // ---- levels: by words learned, so a level means "this much Arabic"
 export const LEVEL_WORDS = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320, 400, 500, 620, 760, 920, 1100]
-const TIER = (l: number) => l <= 3 ? 'Beginner' : l <= 6 ? 'Elementary' : l <= 10 ? 'Intermediate' : 'Advanced'
+const TIER = (l: number) => l <= 3 ? tk('Beginner') : l <= 6 ? tk('Elementary') : l <= 10 ? tk('Intermediate') : tk('Advanced')
 /** words needed to reach level l: the table, then every 200 words */
 const reach = (l: number) => l <= LEVEL_WORDS.length ? LEVEL_WORDS[l - 1] : LEVEL_WORDS[LEVEL_WORDS.length - 1] + 200 * (l - LEVEL_WORDS.length)
 export function levelOf(words: number) {
   let l = 1
   while (words >= reach(l + 1)) l++
   const a = reach(l), b = reach(l + 1)
-  return { level: l, name: TIER(l), words, into: words - a, need: b - a, next: b }
+  return { level: l, name: t(TIER(l)), words, into: words - a, need: b - a, next: b }
 }
 export const levelInfo = (s: State) => levelOf(knownIds(s).length)

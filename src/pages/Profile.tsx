@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Khatam } from '../components/Ornament'
 import { levelInfo } from '../lib/engine'
 import RemindersSettings from '../components/RemindersSettings'
+import { t } from '../lib/i18n'
 
 export default function Profile() {
   const d = useData()
@@ -24,9 +25,10 @@ export default function Profile() {
   const all = Object.keys(s.cards).length
   const boxes = Array.from({ length: MAX_BOX + 1 }, (_, b) => Object.values(s.cards).filter(c => c.box === b).length)
   const weakCount = boxes[0] + boxes[1]
-  const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+  // one key per day: “T” is Tuesday and Thursday in English, but not in Malayalam
+  const dayNames = [t('M (Monday)'), t('T (Tuesday)'), t('W (Wednesday)'), t('T (Thursday)'), t('F (Friday)'), t('S (Saturday)'), t('S (Sunday)')].map(x => x.replace(/ \(.*\)$/, ''))
   const week = days.slice(-7)
-  const SEG = [['New', boxes[0], 'var(--sep)'], ['Weak', boxes[1], '#F2B84B'], ['Okay', boxes[2] + boxes[3], '#6FCF97'], ['Strong', boxes[4] + boxes[5], 'var(--tint)']] as const
+  const SEG = [[t('New'), boxes[0], 'var(--sep)'], [t('Weak'), boxes[1], '#F2B84B'], [t('Okay'), boxes[2] + boxes[3], '#6FCF97'], [t('Strong'), boxes[4] + boxes[5], 'var(--tint)']] as const
   const sq = (icon: IconName, color: string) => <span className="sq" style={{ background: color }} aria-hidden><Icon name={icon} /></span>
   const toggle = (label: string, icon: IconName, color: string, on: boolean, set: (v: boolean) => void, note?: string) => (
     <label className="g-row">{sq(icon, color)}<span className="g-label">{label}{note && <span className="small muted block">{note}</span>}</span>
@@ -34,70 +36,70 @@ export default function Profile() {
   )
   return (
     <div className="profile">
-      <h1>Profile</h1>
+      <h1>{t('Profile')}</h1>
       <div className="card profile-top">
         <Khatam size={60}><b>{lp.level}</b></Khatam>
-        <div className="grow"><div className="pt-name">Level {lp.level} · {lp.name}</div>
-          <div className="muted">{knownIds(s).length} words · {(cov * 100).toFixed(cov < 0.1 ? 1 : 0)}% of the Quran</div>
-          <Meter value={lp.into / lp.need} label="Level progress" /></div>
+        <div className="grow"><div className="pt-name">{t('Level {n}', { n: lp.level })} · {t(lp.name)}</div>
+          <div className="muted">{t('{n} words · {p}% of the Quran', { n: knownIds(s).length, p: (cov * 100).toFixed(cov < 0.1 ? 1 : 0) })}</div>
+          <Meter value={lp.into / lp.need} label={t('Level progress')} /></div>
       </div>
 
-      <h2 className="g-head">This week <span className="small muted"><Icon name="flame" className="i-flame" /> {liveStreak(s)}-day streak{s.streak.freezes ? ` · ${s.streak.freezes} freeze${s.streak.freezes > 1 ? 's' : ''}` : ''}</span></h2>
-      <div className="card week-dots" role="img" aria-label="Days you reached your goal this week">
-        {week.map((k, i) => { const xp = s.days[k] ?? 0; return <div key={k}><span>{dayNames[i]}</span><i className={xp >= s.goal ? 'met' : xp ? 'some' : k > today ? 'future' : ''} title={`${k}: ${xp} XP`}>{xp >= s.goal && <Icon name="check" />}</i></div> })}
+      <h2 className="g-head">{t('This week')} <span className="small muted"><Icon name="flame" className="i-flame" /> {t('{n}-day streak', { n: liveStreak(s) })}{s.streak.freezes ? ` · ${s.streak.freezes > 1 ? t('{n} freezes', { n: s.streak.freezes }) : t('1 freeze')}` : ''}</span></h2>
+      <div className="card week-dots" role="img" aria-label={t('Days you reached your goal this week')}>
+        {week.map((k, i) => { const xp = s.days[k] ?? 0; return <div key={k}><span>{dayNames[i]}</span><i className={xp >= s.goal ? 'met' : xp ? 'some' : k > today ? 'future' : ''} title={t('{day}: {xp} XP', { day: k, xp })}>{xp >= s.goal && <Icon name="check" />}</i></div> })}
       </div>
 
-      <h2 className="g-head">Awards <span className="small muted">{Object.keys(s.achievements).length}/{ACHIEVEMENTS.length}</span></h2>
+      <h2 className="g-head">{t('Awards')} <span className="small muted">{Object.keys(s.achievements).length}/{ACHIEVEMENTS.length}</span></h2>
       <div className="card awards">
-        {ACHIEVEMENTS.map(a => { const got = !!s.achievements[a.id]; return <div key={a.id} className={'award' + (got ? ' got' : '')} title={a.desc}>
-          <Khatam size={58} tone={got ? 'gold' : 'off'}><Icon name={got ? a.icon : 'lock'} size={22} /></Khatam><span>{a.name}</span></div> })}
+        {ACHIEVEMENTS.map(a => { const got = !!s.achievements[a.id]; return <div key={a.id} className={'award' + (got ? ' got' : '')} title={t(a.desc)}>
+          <Khatam size={58} tone={got ? 'gold' : 'off'}><Icon name={got ? a.icon : 'lock'} size={22} /></Khatam><span>{t(a.name)}</span></div> })}
       </div>
 
       {all > 0 && <>
-        <h2 className="g-head">Word strength</h2>
+        <h2 className="g-head">{t('Word strength')}</h2>
         <div className="card strength-card">
           <div className="seg-bar" aria-hidden>{SEG.map(([l, n, c]) => n > 0 && <i key={l} style={{ flex: n, background: c }} />)}</div>
           <div className="seg-legend">{SEG.map(([l, n, c]) => <span key={l}><i style={{ background: c }} />{l} {n}</span>)}</div>
-          {weakCount > 0 && <Link className="btn wide" to="/practice/weak">Practise your weakest words</Link>}
+          {weakCount > 0 && <Link className="btn wide" to="/practice/weak">{t('Practise your weakest words')}</Link>}
         </div>
       </>}
 
-      <h2 className="g-head">Settings</h2>
+      <h2 className="g-head">{t('Settings')}</h2>
       <div className="group">
-        <label className="g-row">{sq('starFill', '#B08A3E')}<span className="g-label">Daily goal</span>
+        <label className="g-row">{sq('starFill', '#B08A3E')}<span className="g-label">{t('Daily goal')}</span>
           <select value={s.goal} onChange={e => commit(x => { x.goal = +e.target.value })}>
-            <option value={20}>Casual · 20 XP</option><option value={50}>Regular · 50 XP</option><option value={100}>Serious · 100 XP</option><option value={200}>Intense · 200 XP</option>
+            <option value={20}>{t('Casual · 20 XP')}</option><option value={50}>{t('Regular · 50 XP')}</option><option value={100}>{t('Serious · 100 XP')}</option><option value={200}>{t('Intense · 200 XP')}</option>
           </select></label>
-        <label className="g-row">{sq('chat', '#24306B')}<span className="g-label">Meanings in<span className="small muted block">Word meanings and verse translations</span></span>
+        <label className="g-row">{sq('chat', '#24306B')}<span className="g-label">{t('Meanings in')}<span className="small muted block">{t('Word meanings and verse translations')}</span></span>
           <select value={s.settings.lang ?? 'en'} onChange={e => commit(x => { x.settings.lang = e.target.value as 'en' | 'ml' })}>
-            <option value="en">English</option><option value="ml">മലയാളം (Malayalam)</option>
+            <option value="en">English</option><option value="ml">മലയാളം</option>
           </select></label>
-        {toggle('Sound effects', 'soundOn', '#1F7A4D', s.settings.sound, v => commit(x => { x.settings.sound = v }))}
-        {toggle('Vibration', 'bolt', '#5856D6', s.settings.haptics, v => commit(x => { x.settings.haptics = v }))}
-        {toggle('Mute all sound', 'soundOff', '#8E8E93', s.settings.muted, v => commit(x => { x.settings.muted = v }), 'Recitation, effects and listening. For one lesson only, use the headphones button.')}
-        {toggle('Dark mode', 'moon', '#3A3A3C', s.settings.theme === 'dark', v => commit(x => { x.settings.theme = v ? 'dark' : 'light' }))}
-        {toggle('Letters course first', 'pen', '#2F6FE0', s.settings.readsArabic === false, v => commit(x => { x.settings.readsArabic = !v }))}
+        {toggle(t('Sound effects'), 'soundOn', '#1F7A4D', s.settings.sound, v => commit(x => { x.settings.sound = v }))}
+        {toggle(t('Vibration'), 'bolt', '#5856D6', s.settings.haptics, v => commit(x => { x.settings.haptics = v }))}
+        {toggle(t('Mute all sound'), 'soundOff', '#8E8E93', s.settings.muted, v => commit(x => { x.settings.muted = v }), t('Recitation, effects and listening. For one lesson only, use the headphones button.'))}
+        {toggle(t('Dark mode'), 'moon', '#3A3A3C', s.settings.theme === 'dark', v => commit(x => { x.settings.theme = v ? 'dark' : 'light' }))}
+        {toggle(t('Letters course first'), 'pen', '#2F6FE0', s.settings.readsArabic === false, v => commit(x => { x.settings.readsArabic = !v }))}
       </div>
 
-      <h2 className="g-head">Reminders</h2>
+      <h2 className="g-head">{t('Reminders')}</h2>
       <RemindersSettings />
 
-      <h2 className="g-head">Your data</h2>
+      <h2 className="g-head">{t('Your data')}</h2>
       <div className="group">
-        <button className="g-row" onClick={exportState}>{sq('share', '#2F6FE0')}<span className="g-label">Export progress</span><Icon name="chev" className="chev" /></button>
-        <button className="g-row" onClick={() => file.current?.click()}>{sq('refresh', '#14915F')}<span className="g-label">Import progress</span><Icon name="chev" className="chev" /></button>
-        <button className="g-row danger" onClick={() => confirm('Erase all your progress on this device? This cannot be undone.') && resetState()}>{sq('alert', '#C9342B')}<span className="g-label">Reset progress</span></button>
+        <button className="g-row" onClick={exportState}>{sq('share', '#2F6FE0')}<span className="g-label">{t('Export progress')}</span><Icon name="chev" className="chev" /></button>
+        <button className="g-row" onClick={() => file.current?.click()}>{sq('refresh', '#14915F')}<span className="g-label">{t('Import progress')}</span><Icon name="chev" className="chev" /></button>
+        <button className="g-row danger" onClick={() => confirm(t('Erase all your progress on this device? This cannot be undone.')) && resetState()}>{sq('alert', '#C9342B')}<span className="g-label">{t('Reset progress')}</span></button>
       </div>
-      <p className="small muted g-foot">Progress is saved in this browser only. Export it to keep a backup or move to another device.</p>
+      <p className="small muted g-foot">{t('Progress is saved in this browser only. Export it to keep a backup or move to another device.')}</p>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => {
         const f = e.target.files?.[0]; e.target.value = ''
         if (!f) return
-        try { await importState(f); toast({ icon: 'check', title: 'Progress imported' }) } catch (err) { toast({ icon: 'alert', title: 'Import failed', body: (err as Error).message }) }
+        try { await importState(f); toast({ icon: 'check', title: t('Progress imported') }) } catch (err) { toast({ icon: 'alert', title: t('Import failed'), body: (err as Error).message }) }
       }} />
 
       <div className="group">
-        <Link className="g-row" to="/alphabet">{sq('pen', '#E07A2E')}<span className="g-label">Arabic alphabet</span><Icon name="chev" className="chev" /></Link>
-        <Link className="g-row" to="/credits">{sq('heart', '#E5484D')}<span className="g-label">About &amp; credits</span><Icon name="chev" className="chev" /></Link>
+        <Link className="g-row" to="/alphabet">{sq('pen', '#E07A2E')}<span className="g-label">{t('Arabic alphabet')}</span><Icon name="chev" className="chev" /></Link>
+        <Link className="g-row" to="/credits">{sq('heart', '#E5484D')}<span className="g-label">{t('About & credits')}</span><Icon name="chev" className="chev" /></Link>
       </div>
     </div>
   )

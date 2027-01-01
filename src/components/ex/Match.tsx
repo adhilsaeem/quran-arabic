@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { shuffle, type Item, type Opt } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar } from '../bits'
+import { t } from '../../lib/i18n'
 
 type MatchItem = Extract<Item, { t: 'match' }>
 
@@ -36,7 +37,7 @@ export default function Match({ item, onAnswer }: { item: MatchItem; onAnswer: (
     <div className="ex">
       <h2 className="prompt">{item.prompt}</h2>
       {/* one grid, filled row by row, so every row of tiles lines up and all tiles are the same height */}
-      <div className="match" role="group" aria-label="Pairs">
+      <div className="match" role="group" aria-label={t('Pairs')}>
         {left.map((o, k) => [
           <button key={'l' + o.id} className={cls('l', o)} onClick={() => tap('l', o)} disabled={done.has(o.id)} aria-pressed={sel?.side === 'l' && sel.id === o.id}>{cell(o)}</button>,
           <button key={'r' + right[k].id} className={cls('r', right[k])} onClick={() => tap('r', right[k])} disabled={done.has(right[k].id)} aria-pressed={sel?.side === 'r' && sel.id === right[k].id}>{cell(right[k])}</button>,

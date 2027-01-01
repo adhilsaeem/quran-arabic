@@ -266,7 +266,7 @@ const SENSES = [
   ['ضَرَبَ', ['he struck', /strik|struck/], ['he set forth (an example)', /set(s)? forth/], ['he travelled', /travel/, 'ضَرَبَ فِي ٱلْأَرْضِ “struck in the land”: travelled']],
   ['كانَ', ['he was', /^(?:and )?(?:he |it )?was$/], ['he used to', /used/], ['he is (always)', /^(?:and )?is$/, 'كَانَ ٱللَّهُ غَفُورًا: Allah is ever Forgiving']],
   ['قَضَى', ['he decreed', /decree/], ['he judged', /judge/], ['he completed', /complet|finish|fulfil/]],
-  ['صَلاة', ['the prayer', /prayer/], ['blessings', /blessing/, 'from Allah on the Prophet ﷺ']],
+  ['صَلاة', ['the prayer', /prayer/], ['blessings', /blessing/, 'from Allah on His servants']],
   ['سَبِيل', ['a way, a path', /\bway\b|path/], ['the traveller', /wayfarer/, 'ٱبْنَ ٱلسَّبِيلِ “son of the road”']],
   ['رُوح', ['the spirit', /spirit|soul/], ['inspiration', /inspiration/]],
   // found with the dictionary (scripts/build-dict.mjs): two of its meanings each match many verse glosses

@@ -1,6 +1,7 @@
 // Push reminders: subscribe this device with the reminders Worker (push/) and keep its times in sync.
 import { dayKey, type Reminders } from './game'
 import { commit, getState } from './store'
+import { t } from './i18n'
 
 const URL_ = import.meta.env.VITE_PUSH_URL?.replace(/\/$/, '')
 const KEY = import.meta.env.VITE_PUSH_PUBLIC_KEY
@@ -28,7 +29,7 @@ const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 async function post(path: string, body: unknown) {
   const res = await fetch(URL_ + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  if (!res.ok) throw new Error(`Reminder server: ${res.status}`)
+  if (!res.ok) throw new Error(t('Reminder server: {status}', { status: res.status }))
   return res.json()
 }
 
@@ -72,7 +73,7 @@ export async function disableReminders() {
 
 export async function sendTest() {
   const sub = await subscription(false)
-  if (!sub) throw new Error('Not subscribed on this device')
+  if (!sub) throw new Error(t('Not subscribed on this device'))
   await post('/test', { endpoint: sub.endpoint })
 }
 

@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { gloss, loadVerse, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
+import { gloss, loadVerse, noteOf, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { BACKLOG, buildSet, levelOf, nextSteps, newStepsFor, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
 import { DAY, fresh } from './game'
-import { grammarById } from './grammar'
+import { GRAMMAR, grammarById, grammarText } from './grammar'
+import { t } from './i18n'
 import { quranInfo } from '../components/WordCard'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
@@ -370,5 +371,29 @@ describe('malayalam', () => {
     await setLang('en')
     expect(gloss(d.byId.get(3)!)).toBe('Allah')
     expect(fresh().settings.lang).toBe('en')
+  })
+  it('shows the app text, grammar cards and notes in Malayalam, and English again after', async () => {
+    await setLang('ml')
+    expect(t('Continue')).toMatch(ML)
+    expect(t('{n} new words', { n: 3 })).toMatch(/3/)
+    expect(t('Level {n}', { n: 7 })).toMatch(/7/)
+    for (const g of GRAMMAR) {
+      const L = grammarText(g)
+      expect(L.title, g.id).toMatch(ML)
+      expect(L.rules.length, g.id).toBe(g.rules.length)
+      L.rules.forEach((r, i) => {
+        expect(r.body, `${g.id} ${i}`).toMatch(ML)
+        expect(r.ex.map(e => e.to), `${g.id} ${i}`).toEqual(g.rules[i].ex.map(e => e.to))
+        for (const e of r.ex) expect(e.toEn, `${g.id} ${e.to}`).toMatch(ML)
+      })
+    }
+    expect(noteOf(d.byId.get(5)!)).toMatch(ML)
+    const set = await buildSet(d, fresh())
+    const ch = set.items.find(i => i.t === 'choice')
+    if (ch) expect(ch.prompt).toMatch(ML)
+    await setLang('en')
+    expect(t('Continue')).toBe('Continue')
+    expect(grammarText(GRAMMAR[0]).title).toBe(GRAMMAR[0].title)
+    expect(noteOf(d.byId.get(5)!)).toMatch(/^Says no/)
   })
 })

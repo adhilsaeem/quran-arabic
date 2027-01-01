@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { Icon, type IconName } from '../Icon'
+import { t as tr } from '../../lib/i18n'
 
 export interface ToastMsg { id: number; icon: IconName; title: string; body?: string; action?: { label: string; run: () => void } }
 let toasts: ToastMsg[] = []
@@ -23,7 +24,7 @@ export default function Toasts() {
           <span className="toast-icon"><Icon name={t.icon} /></span>
           <div><strong>{t.title}</strong>{t.body && <div className="small">{t.body}</div>}</div>
           {t.action && <button className="btn primary small-btn" onClick={() => { t.action!.run(); dismiss(t.id) }}>{t.action.label}</button>}
-          <button className="icon-btn" aria-label="Dismiss" onClick={() => dismiss(t.id)}><Icon name="close" /></button>
+          <button className="icon-btn" aria-label={tr('Dismiss')} onClick={() => dismiss(t.id)}><Icon name="close" /></button>
         </div>
       ))}
     </div>

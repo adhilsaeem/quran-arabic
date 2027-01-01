@@ -2,6 +2,7 @@
 // to hook cloud sync into later (send the new state, or a diff, after saving locally).
 import { useSyncExternalStore } from 'react'
 import { fresh, migrate, type State } from './game'
+import { t } from './i18n'
 
 const KEY = 'quran-arabic-state-v2', OLD_KEY = 'quran-arabic-progress-v1'
 
@@ -47,7 +48,7 @@ export function exportState() {
 }
 export async function importState(file: File) {
   const data = JSON.parse(await file.text())
-  if (data?.v !== 2 || typeof data.xp !== 'number') throw new Error('This is not a Saʿy progress file.')
+  if (data?.v !== 2 || typeof data.xp !== 'number') throw new Error(t('This is not a Saʿy progress file.'))
   commit(s => Object.assign(s, migrate(data)))
 }
 export const resetState = () => commit(s => Object.assign(s, fresh()))

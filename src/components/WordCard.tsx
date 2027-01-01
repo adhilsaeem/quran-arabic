@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { dictMeanings, gloss, isMl, partGloss, isToken, loadVerse, ofWord, posLabel, translit, vfName, type Verse, type Word } from '../lib/data'
+import { dictMeanings, gloss, isMl, noteOf, partGloss, isToken, loadVerse, ofWord, posLabel, translit, vfName, type Verse, type Word } from '../lib/data'
+import { t, tk } from '../lib/i18n'
 import { Ar, Illustration, Speak, Trans } from './bits'
 import { VerseText } from './WordSheet'
 import { Icon } from './Icon'
@@ -21,13 +22,13 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
     return () => { live = false }
   }, [refKey, load])
   if (!state || state.ref !== refKey) return <div className="example skeleton" aria-busy="true"><div /><div /></div>
-  if (!state.v) return state.err ? <div className="example muted small">Couldn't load the verse. Check your connection.</div> : null
+  if (!state.v) return state.err ? <div className="example muted small">{t("Couldn't load the verse. Check your connection.")}</div> : null
   return (
     <figure className="example">
       <VerseText words={state.v.w} refKey={refKey} cls={w => (word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''} />
       <figcaption>
         <Trans en={state.v.t} ml={state.v.ml} />
-        <div className="ref">Quran {refKey}</div>
+        <div className="ref">{t('Quran {ref}', { ref: refKey })}</div>
       </figcaption>
     </figure>
   )
@@ -49,7 +50,7 @@ export function Examples({ word }: { word: Word }) {
   return (
     <div className="examples">
       <div className="ex-track" ref={track} onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / Math.max(1, step(el)))); if (refs.length > 1) wake() }}
-        role="region" aria-roledescription="carousel" aria-label={`Verses with this word: ${i + 1} of ${refs.length}`} tabIndex={0}
+        role="region" aria-roledescription="carousel" aria-label={t('Verses with this word: {i} of {n}', { i: i + 1, n: refs.length })} tabIndex={0}
         onKeyDown={e => { if (e.key === 'ArrowRight') go(Math.min(refs.length - 1, i + 1)); if (e.key === 'ArrowLeft') go(Math.max(0, i - 1)) }}>
         {refs.map((r, k) => <div key={r} className="ex-slide" aria-hidden={k !== i}><Example word={word} refKey={r} load={Math.abs(k - i) <= 1} /></div>)}
       </div>
@@ -61,8 +62,8 @@ export function Examples({ word }: { word: Word }) {
 }
 
 /** what a form shows, in a few words: "Plural", "Present tense" */
-export const CAT_LABEL: Record<string, string> = { def: '“the”', and: '“and”', prep: 'bi-, li-, ka-', pl: 'plural', pron: 'an ending', past: 'past', fem: 'feminine', du: 'two', pres: 'present', cmd: 'command', pass: 'passive' }
-export const formLabel = (w: Word) => CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form'
+export const CAT_LABEL: Record<string, string> = { def: tk('“the”'), and: tk('“and”'), prep: tk('bi-, li-, ka-'), pl: tk('plural'), pron: tk('an ending'), past: tk('past'), fem: tk('feminine'), du: tk('two'), pres: tk('present'), cmd: tk('command'), pass: tk('passive') }
+export const formLabel = (w: Word) => t(CAT_LABEL[mainCat(w.cats ?? [])] ?? 'Form')
 /** forms of a word the learner can read: their grammar steps are done */
 export const openForms = (forms: Word[], s: State) => forms.filter(f => f.cats!.every(c => (s.lessons[grammarOfCat.get(c)?.id ?? '']?.crowns ?? 0) > 0))
 
@@ -89,35 +90,35 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
       <div className="word-hero">
         <Arch />
         <div className="hero-in">
-          {!compact && <span className="kicker"><StarIcon size={13} />{base ? 'NEW FORM' : 'NEW WORD'}<StarIcon size={13} /></span>}
+          {!compact && <span className="kicker"><StarIcon size={13} />{base ? t('NEW FORM') : t('NEW WORD')}<StarIcon size={13} /></span>}
           {word.img && !base && <Illustration word={word} size={compact ? 56 : 72} />}
           <Ar className="big hero-ar">{word.form}</Ar>
           <div className="translit">{translit(word)}</div>
           <h2 className="meaning">{gloss(word)}</h2>
-          {word.note && !compact && <p className="word-note">{word.note}</p>}
-          <Speak word={word} big label={`Listen: ${gloss(word)}`} />
+          {word.note && !compact && <p className="word-note">{noteOf(word)}</p>}
+          <Speak word={word} big label={t('Listen: {w}', { w: gloss(word) })} />
         </div>
       </div>
       {base && word.parts && word.parts.length > 1 ? <Parts word={word} base={base} /> : <div className="info-tiles">
         {base ? <>
-          <div className="info-tile"><span>Form of</span><b><Ar>{base.form}</Ar></b></div>
-          <div className="info-tile"><span>Shows</span><b>{formLabel(word)}</b></div>
+          <div className="info-tile"><span>{t('Form of')}</span><b><Ar>{base.form}</Ar></b></div>
+          <div className="info-tile"><span>{t('Shows')}</span><b>{formLabel(word)}</b></div>
         </> : qi && !qi.same ? <>
-          <div className="info-tile"><span>Quran word</span><b><Ar>{qi.q.form}</Ar></b></div>
-          <div className="info-tile" title={`${qi.q.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{qi.q.freq.toLocaleString()}×</b></div>
+          <div className="info-tile"><span>{t('Quran word')}</span><b><Ar>{qi.q.form}</Ar></b></div>
+          <div className="info-tile" title={t('{n} times in the Quran', { n: qi.q.freq.toLocaleString() })}><span>{t('In Quran')}</span><b>{qi.q.freq.toLocaleString()}×</b></div>
         </> : info ? <>
-          {vfName(info) ? <div className="info-tile"><span>Verb form</span><b>{vfName(info)}</b></div> : <div className="info-tile"><span>Type</span><b>{posLabel(info)}</b></div>}
-          <div className="info-tile" title={`${info.freq.toLocaleString()} times in the Quran`}><span>In Quran</span><b>{info.freq.toLocaleString()}×</b></div>
+          {vfName(info) ? <div className="info-tile"><span>{t('Verb form')}</span><b>{vfName(info)}</b></div> : <div className="info-tile"><span>{t('Type')}</span><b>{posLabel(info)}</b></div>}
+          <div className="info-tile" title={t('{n} times in the Quran', { n: info.freq.toLocaleString() })}><span>{t('In Quran')}</span><b>{info.freq.toLocaleString()}×</b></div>
         </> : <>
-          <div className="info-tile"><span>From</span><b>the duas</b></div>
-          <div className="info-tile"><span>In Quran</span><b>Not as a word</b></div>
+          <div className="info-tile"><span>{t('From')}</span><b>{t('the duas')}</b></div>
+          <div className="info-tile"><span>{t('In Quran')}</span><b>{t('Not as a word')}</b></div>
         </>}
-        {rootOf ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label="Word family (root)"><span>Root</span><Ar>{rootOf.split('').join(' ')}</Ar></button>
-          : <div className="info-tile" title="Little words like this have no three-letter root"><span>Root</span><b>none</b></div>}
+        {rootOf ? <button type="button" className="info-tile root" onClick={() => setRoot(true)} aria-label={t('Word family (root)')}><span>{t('Root')}</span><Ar>{rootOf.split('').join(' ')}</Ar></button>
+          : <div className="info-tile" title={t('Little words like this have no three-letter root')}><span>{t('Root')}</span><b>{t('none')}</b></div>}
       </div>}
-      {!base && info && !isMl() && dictMeanings(info).length > 0 && <p className="dict-line"><span className="caption-sm">Dictionary</span>{dictMeanings(info).join(' · ')}</p>}
-      {forms.length > 0 && <div className="forms-line" aria-label="Other forms">
-        <span className="caption-sm">Forms</span>
+      {!base && info && !isMl() && dictMeanings(info).length > 0 && <p className="dict-line"><span className="caption-sm">{t('Dictionary')}</span>{dictMeanings(info).join(' · ')}</p>}
+      {forms.length > 0 && <div className="forms-line" aria-label={t('Other forms')}>
+        <span className="caption-sm">{t('Forms')}</span>
         {forms.map(f => <span key={f.id} className="form-chip"><Ar>{f.form}</Ar><span>{gloss(f)}</span></span>)}
       </div>}
       {info && info.ex.length > 0 && <div className="verse-box"><Ornament /><Examples word={info} /></div>}
@@ -127,13 +128,15 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
 }
 
 /** labels for a form's pieces; the word piece also says what changed in it (plural, she did…) */
-const STEM_TAG: Record<string, string> = { pl: 'plural', du: 'two', fem: 'feminine', past: 'past', pres: 'present', cmd: 'command', pass: 'passive' }
+const STEM_TAG: Record<string, string> = { pl: tk('plural'), du: tk('two'), fem: tk('feminine'), past: tk('past'), pres: tk('present'), cmd: tk('command'), pass: tk('passive') }
 /** How a form is built, right to left as it is written: وَ "and" + ٱلْ "the" + يَوْم "day" + ـهُ "his". */
 export function Parts({ word, base }: { word: Word; base: Word }) {
-  const tag = (word.cats ?? []).map(c => STEM_TAG[c]).filter(Boolean).join(', ')
+  // one phrase with the word in it, so the word can sit where the language puts it
+  const [pre, post = ''] = t("How it's built · from {word}").split('{word}')
+  const tag = (word.cats ?? []).map(c => STEM_TAG[c]).filter(Boolean).map(x => t(x)).join(', ')
   return (
-    <div className="parts" aria-label="How this form is built">
-      <span className="caption-sm">How it's built · from <Ar>{base.form}</Ar> {gloss(base)}</span>
+    <div className="parts" aria-label={t('How this form is built')}>
+      <span className="caption-sm">{pre}<Ar>{base.form}</Ar> {gloss(base)}{post}</span>
       <div className="parts-row" dir="rtl">
         {word.parts!.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
           <Ar>{ar}</Ar>
@@ -154,11 +157,11 @@ function RootSheet({ root, current, onClose }: { root: string; current: number; 
   const ws = r.words.map(id => byId.get(id)!).filter(Boolean)
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Word family" onClick={e => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={t('Word family')} onClick={e => e.stopPropagation()}>
         <div className="sheet-head">
           <Ar className="med">{root.split('').join(' ')}</Ar>
-          <span className="muted small">{ws.length} word{ws.length > 1 ? 's' : ''} · {r.freq.toLocaleString()}×</span>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus><Icon name="close" /></button>
+          <span className="muted small">{ws.length === 1 ? t('1 word') : t('{n} words', { n: ws.length })} · {r.freq.toLocaleString()}×</span>
+          <button className="icon-btn" onClick={onClose} aria-label={t('Close')} autoFocus><Icon name="close" /></button>
         </div>
         <ul className="sheet-list">
           {ws.map(w => <li key={w.id} className={w.id === current ? 'cur' : ''}>

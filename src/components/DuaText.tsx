@@ -5,6 +5,7 @@ import { useData } from '../lib/DataContext'
 import { useStore } from '../lib/store'
 import { toast } from './game/Toast'
 import { Ar } from './bits'
+import { t } from '../lib/i18n'
 
 /** Recitation for a dua: whole verses when it is made of complete Quran verses, otherwise word by word. */
 export function useDuaPlayer(dua: Dua, lines: number[]) {
@@ -27,7 +28,7 @@ export function useDuaPlayer(dua: Dua, lines: number[]) {
   const active = items.some(it => it.key === playing) || step !== null
   const play = () => {
     if (active) { stopAudio(); setStep(null); return }
-    if (isMuted()) { toast({ icon: 'soundOff', title: 'Sound is off', body: 'Turn sound on in Profile → Settings.' }); return }
+    if (isMuted()) { toast({ icon: 'soundOff', title: t('Sound is off'), body: t('Turn sound on in Profile → Settings.') }); return }
     playSequence(items, i => setStep(i < 0 ? null : { line: items[i].line, word: items[i].word }), byVerse ? 200 : 60)
   }
   useEffect(() => () => stopAudio(), [])
@@ -55,9 +56,9 @@ export default function DuaText({ dua, lines, step, showTr = true, compact }: { 
                   <Ar>{w.form}</Ar>
                 </button>
               ))}
-              {l.count && <span className="count-badge" aria-label={`${l.count} times`}>×{l.count}</span>}
+              {l.count && <span className="count-badge" aria-label={t('{n} times', { n: l.count })}>×{l.count}</span>}
             </div>
-            {pick && <div className="word-pop" role="status"><b>{translit(pick)}</b> · {gloss(pick)}{d.linkOf.has(pick.id) && <span className="muted small"> · also in the Quran</span>}</div>}
+            {pick && <div className="word-pop" role="status"><b>{translit(pick)}</b> · {gloss(pick)}{d.linkOf.has(pick.id) && <span className="muted small"> · {t('also in the Quran')}</span>}</div>}
             {showTr && <div className="dua-tr">{ws.map(w => translit(w)).join(' ')}</div>}
             <div className="dua-en">{l.en}</div>
           </div>

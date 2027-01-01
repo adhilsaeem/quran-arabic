@@ -1,4 +1,5 @@
 import type { IconName } from '../components/Icon'
+import { tk } from './i18n'
 // Pure game rules: state shape, XP, levels, streaks, spaced repetition, achievements.
 // No browser APIs here, so it can be unit-tested; src/lib/store.ts persists it.
 
@@ -202,23 +203,23 @@ export interface Achievement { id: string; icon: IconName; name: string; desc: s
 const known = (s: State) => knownIds(s).length
 const lettersDone = (s: State) => Object.keys(s.lessons).filter(k => k.startsWith('a') && s.lessons[k].crowns > 0).length
 export const ACHIEVEMENTS: Achievement[] = [
-  { id: 'first', icon: 'sprout', name: 'First step', desc: 'Finish your first set', test: s => s.stats.sessions >= 1 },
-  { id: 'perfect', icon: 'gem', name: 'Flawless', desc: 'Finish a set without a mistake', test: s => s.stats.perfect >= 1 },
-  { id: 'combo10', icon: 'bolt', name: 'On fire', desc: 'Get 10 right in a row', test: s => s.stats.bestCombo >= 10 },
-  { id: 'streak3', icon: 'flame', name: 'Warming up', desc: 'Reach a 3-day streak', test: s => s.streak.best >= 3 },
-  { id: 'streak7', icon: 'calendar', name: 'One week', desc: 'Reach a 7-day streak', test: s => s.streak.best >= 7 },
-  { id: 'streak30', icon: 'medal', name: 'Devoted', desc: 'Reach a 30-day streak', test: s => s.streak.best >= 30 },
-  { id: 'words50', icon: 'book', name: '50 words', desc: 'Learn 50 words', test: s => known(s) >= 50 },
-  { id: 'words200', icon: 'book', name: '200 words', desc: 'Learn 200 words', test: s => known(s) >= 200 },
-  { id: 'words500', icon: 'books', name: '500 words', desc: 'Learn 500 words', test: s => known(s) >= 500 },
-  { id: 'cov25', icon: 'moon', name: 'A quarter', desc: 'Know words making up 25% of the Quran', test: (_, c) => c >= 0.25 },
-  { id: 'cov50', icon: 'moonHalf', name: 'Half way', desc: 'Know words making up 50% of the Quran', test: (_, c) => c >= 0.5 },
-  { id: 'cov75', icon: 'moonFull', name: 'Most of it', desc: 'Know words making up 75% of the Quran', test: (_, c) => c >= 0.75 },
-  { id: 'sets10', icon: 'trophy', name: 'Ten sets', desc: 'Finish 10 sets', test: s => s.stats.sessions >= 10 },
-  { id: 'sets100', icon: 'crown', name: 'Hundred sets', desc: 'Finish 100 sets', test: s => s.stats.sessions >= 100 },
-  { id: 'salah', icon: 'mosque', name: 'Prayer by heart', desc: 'Learn the words of the prayer', test: s => [1, 2, 3, 4, 5, 6, 7, 8].every(n => (s.lessons['d' + n]?.crowns ?? 0) > 0) },
-  { id: 'letters', icon: 'pen', name: 'Reader', desc: 'Finish the letters course', test: s => lettersDone(s) >= 9 },
-  { id: 'xp1000', icon: 'starFill', name: '1,000 XP', desc: 'Earn 1,000 XP', test: s => s.xp >= 1000 },
+  { id: 'first', icon: 'sprout', name: tk('First step'), desc: tk('Finish your first set'), test: s => s.stats.sessions >= 1 },
+  { id: 'perfect', icon: 'gem', name: tk('Flawless'), desc: tk('Finish a set without a mistake'), test: s => s.stats.perfect >= 1 },
+  { id: 'combo10', icon: 'bolt', name: tk('On fire'), desc: tk('Get 10 right in a row'), test: s => s.stats.bestCombo >= 10 },
+  { id: 'streak3', icon: 'flame', name: tk('Warming up'), desc: tk('Reach a 3-day streak'), test: s => s.streak.best >= 3 },
+  { id: 'streak7', icon: 'calendar', name: tk('One week'), desc: tk('Reach a 7-day streak'), test: s => s.streak.best >= 7 },
+  { id: 'streak30', icon: 'medal', name: tk('Devoted'), desc: tk('Reach a 30-day streak'), test: s => s.streak.best >= 30 },
+  { id: 'words50', icon: 'book', name: tk('50 words'), desc: tk('Learn 50 words'), test: s => known(s) >= 50 },
+  { id: 'words200', icon: 'book', name: tk('200 words'), desc: tk('Learn 200 words'), test: s => known(s) >= 200 },
+  { id: 'words500', icon: 'books', name: tk('500 words'), desc: tk('Learn 500 words'), test: s => known(s) >= 500 },
+  { id: 'cov25', icon: 'moon', name: tk('A quarter'), desc: tk('Know words making up 25% of the Quran'), test: (_, c) => c >= 0.25 },
+  { id: 'cov50', icon: 'moonHalf', name: tk('Half way'), desc: tk('Know words making up 50% of the Quran'), test: (_, c) => c >= 0.5 },
+  { id: 'cov75', icon: 'moonFull', name: tk('Most of it'), desc: tk('Know words making up 75% of the Quran'), test: (_, c) => c >= 0.75 },
+  { id: 'sets10', icon: 'trophy', name: tk('Ten sets'), desc: tk('Finish 10 sets'), test: s => s.stats.sessions >= 10 },
+  { id: 'sets100', icon: 'crown', name: tk('Hundred sets'), desc: tk('Finish 100 sets'), test: s => s.stats.sessions >= 100 },
+  { id: 'salah', icon: 'mosque', name: tk('Prayer by heart'), desc: tk('Learn the words of the prayer'), test: s => [1, 2, 3, 4, 5, 6, 7, 8].every(n => (s.lessons['d' + n]?.crowns ?? 0) > 0) },
+  { id: 'letters', icon: 'pen', name: tk('Reader'), desc: tk('Finish the letters course'), test: s => lettersDone(s) >= 9 },
+  { id: 'xp1000', icon: 'starFill', name: tk('1,000 XP'), desc: tk('Earn 1,000 XP'), test: s => s.xp >= 1000 },
 ]
 export function checkAchievements(s: State, cov: number, now = Date.now(), r?: SessionResult) {
   const got: string[] = []

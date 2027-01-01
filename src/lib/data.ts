@@ -1,3 +1,6 @@
+// i18n is only used inside functions (posLabel): it imports mlData from here, so nothing of it runs at module init
+import { t } from './i18n'
+
 export interface Word {
   id: number; lemma: string; root: string | null; pos: string; sub: string; form: string; tr: string; en: string; freq: number; ex: string[]; img: string | null; hasAudio?: boolean; au?: string
   /** grammar steps a word needs first, when it is never recited in its basic form (ٱلنَّاس needs "the" and plurals) */
@@ -75,7 +78,18 @@ export async function loadChapter(c: number) {
 // ---- the language of meanings: English, or Malayalam (verse translation + word meanings drafted for the app)
 export type Lang = 'en' | 'ml'
 /** public/data/ml.json (scripts/build-ml.mjs): word meanings by id, piece meanings by their English, senses by word id */
-export interface MlData { w: Record<string, string>; parts: Record<string, string>; senses: Record<string, string[]> }
+export interface MlData {
+  w: Record<string, string>; parts: Record<string, string>; senses: Record<string, string[]>
+  /** the app's own text (buttons, labels, prompts) by its English: scripts/ml-ui.json */
+  ui: Record<string, string>
+  /** grammar steps by id, written for Malayalam readers: scripts/ml-grammar.json */
+  grammar: Record<string, MlGrammar>
+  /** little-word notes by word id, and the notes of a word's senses */
+  notes: Record<string, string>; senseNotes: Record<string, (string | null)[]>
+}
+export interface MlGrammar { title: string; short: string; rules: { title: string; body: string; ex: { fromMl: string; toMl: string }[] }[] }
+/** the loaded Malayalam data, when Malayalam is on */
+export const mlData = () => (isMl() ? ML : null)
 let LANG: Lang = 'en', ML: MlData | null = null
 export const lang = () => LANG
 /** Malayalam meanings are on and loaded */
@@ -89,6 +103,10 @@ export async function setLang(l: Lang) {
 export const partGloss = (en: string) => (isMl() && ML!.parts[en]) || en
 /** the k-th sense of a word with several meanings, in the current language */
 export const senseGloss = (w: Pick<Word, 'id' | 'senses'>, k: number) => (isMl() && ML!.senses[w.id]?.[k]) || w.senses![k].en
+/** a little word's note ("Says no to the present…") in the current language */
+export const noteOf = (w: Pick<Word, 'id' | 'note'>) => (isMl() && ML!.notes?.[w.id]) || w.note
+/** the note of a word's k-th sense in the current language */
+export const senseNote = (w: Pick<Word, 'id' | 'senses'>, k: number) => (isMl() && ML!.senseNotes?.[w.id]?.[k]) || w.senses![k].note
 /** a key line of one of the 40 Hadith of an-Nawawī, its words linked to course words (scripts/build-hadith.mjs) */
 export interface Hadith { n: number; src: string; ar: string; en: string; w: VerseWord[] }
 export const loadHadith = () => load<Hadith[]>('hadith.json')
@@ -97,12 +115,13 @@ export async function loadVerse(ref: string) {
   return (await loadChapter(c)).find(v => v.n === a) ?? null
 }
 
+// t-keys: ['noun', 'verb', 'particle', 'name', 'dua word']
 export const POS_LABEL: Record<string, string> = { N: 'noun', V: 'verb', P: 'particle', PN: 'name', D: 'dua word' }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 /** a derived verb's pattern as a Roman numeral (II–X), else '' */
 export const vfName = (w: Word) => (w.vf && ROMAN[w.vf]) || ''
-export const posLabel = (w: Word) => vfName(w) ? `verb, form ${vfName(w)}` : /PRON/.test(w.sub) ? 'pronoun' : /DEM/.test(w.sub) ? 'pointing word' : /REL/.test(w.sub) ? 'relative'
-  : /INTG/.test(w.sub) || w.lemma === 'أَيْن' || w.lemma === 'كَأَيِّن' ? 'question word' : /^T$/.test(w.sub) ? 'time word' : /^LOC$/.test(w.sub) ? 'place word' : POS_LABEL[w.pos] ?? w.pos
+export const posLabel = (w: Word) => vfName(w) ? t('verb, form {n}', { n: vfName(w) }) : /PRON/.test(w.sub) ? t('pronoun') : /DEM/.test(w.sub) ? t('pointing word') : /REL/.test(w.sub) ? t('relative')
+  : /INTG/.test(w.sub) || w.lemma === 'أَيْن' || w.lemma === 'كَأَيِّن' ? t('question word') : /^T$/.test(w.sub) ? t('time word') : /^LOC$/.test(w.sub) ? t('place word') : POS_LABEL[w.pos] ? t(POS_LABEL[w.pos]) : w.pos
 /** dictionary meanings worth showing next to a gloss: not the gloss itself */
 export const dictMeanings = (w: Word) => (w.dict ?? []).filter(m => m.replace(/^to /, '').toLowerCase() !== glossEn(w).replace(/^(?:he|a|an|the) /, '').toLowerCase())
 export const clean = (s: string) => s.replace(/[()]/g, '').replace(/\s+/g, ' ').trim()

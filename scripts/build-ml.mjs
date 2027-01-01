@@ -2,6 +2,7 @@
 // Checks: every course word, form and dua word has a meaning; every meaning is Malayalam script; words shown together
 // (look-alikes, same-meaning little words, a word with its forms, a word's senses) never share one.
 import fs from 'node:fs'
+import { uiKeys } from './ui-keys.mjs'
 const J = f => JSON.parse(fs.readFileSync(f, 'utf8'))
 const src = J('scripts/ml-glosses.json')
 const words = J('public/data/words.json'), forms = J('public/data/forms.json'), cur = J('public/data/curriculum.json'), du = J('public/data/duas.json')
@@ -9,7 +10,7 @@ const by = new Map([...words, ...forms].map(x => [x.id, x]))
 const ML = /^[\u0D00-\u0D7F\u200C\u200D\s,.;:!?'’“”()\-–/]+$/
 const errs = []
 const tidy = s => String(s).replace(/\s+/g, ' ').trim()
-const out = { w: {}, parts: {}, senses: {} }
+const out = { w: {}, parts: {}, senses: {}, ui: {}, grammar: {}, notes: {}, senseNotes: {} }
 for (const [k, v] of Object.entries(src.w)) out.w[k] = tidy(v)
 for (const [k, v] of Object.entries(src.parts)) out.parts[k] = tidy(v)
 for (const [k, v] of Object.entries(src.senses)) out.senses[k] = v.map(tidy)
@@ -40,7 +41,32 @@ for (const [kind, ids] of groups) {
     if (o !== undefined && by.get(o)?.en !== en) { if (kind === 'family') famSame++; else errs.push(`${kind}: ${by.get(o)?.form} “${by.get(o)?.en}” and ${by.get(id)?.form} “${en}” both → ${m}`) }
     seen.set(m, id) }
 }
+// ---- the app's own text (scripts/ml-ui.json), grammar steps (ml-grammar.json), little-word notes (ml-notes.json)
+const HAS_ML = /[\u0D00-\u0D7F]/
+const ph = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',')
+const ui = J('scripts/ml-ui.json'), { keys } = uiKeys()
+for (const [k, file] of keys) {
+  const v = ui[k]
+  if (!v) { errs.push(`no Malayalam for UI text “${k}” (${file})`); continue }
+  if (ph(v) !== ph(k)) errs.push(`UI text “${k}”: placeholders {${ph(k)}} but Malayalam has {${ph(v)}}`)
+  if (/[A-Za-z]{3}/.test(k.replace(/\{\w+\}/g, '')) && !HAS_ML.test(v) && !/^[A-Z]{2,}$/.test(v)) errs.push(`UI text “${k}” → “${v}” is not Malayalam`)
+  out.ui[k] = tidy(v)
+}
+const gr = J('scripts/ml-grammar.json')
+for (const [id, g] of Object.entries(gr)) {
+  for (const x of [g.title, ...g.rules.flatMap(r => [r.title, r.body, ...r.ex.flatMap(e => [e.fromMl, e.toMl])])]) if (!x || !HAS_ML.test(x)) errs.push(`grammar ${id}: “${x}” is not Malayalam`)
+  out.grammar[id] = g
+}
+const nt = J('scripts/ml-notes.json')
+for (const w of [...words, ...forms]) if (w.note) { const v = nt.notes[w.id]; if (!v || !HAS_ML.test(v)) errs.push(`no Malayalam note for ${w.id} ${w.form}`); else out.notes[w.id] = tidy(v) }
+for (const w of words) if (w.senses?.some(x => x.note)) {
+  const v = nt.senseNotes[w.id]
+  if (!v || v.length !== w.senses.length || w.senses.some((x, k) => !!x.note !== !!v[k])) errs.push(`sense notes of ${w.id} ${w.form} don't match`)
+  else out.senseNotes[w.id] = v.map(x => (x ? tidy(x) : null))
+}
+
 const uniq = [...new Set(errs)]
 if (uniq.length) { console.error(uniq.slice(0, 80).join('\n')); console.error(`${uniq.length} problems`); process.exit(1) }
 fs.writeFileSync('public/data/ml.json', JSON.stringify(out))
+console.log(`UI: ${Object.keys(out.ui).length} texts, grammar: ${Object.keys(out.grammar).length} steps, notes: ${Object.keys(out.notes).length} + ${Object.keys(out.senseNotes).length} words with sense notes`)
 console.log(`ml.json: ${Object.keys(out.w).length} word meanings (${need.size} needed), ${Object.keys(out.parts).length} piece meanings, ${Object.keys(out.senses).length} words with senses; ${famSame} forms read like their word; ${(fs.statSync('public/data/ml.json').size / 1024).toFixed(0)} KB`)

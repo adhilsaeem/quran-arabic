@@ -6,6 +6,7 @@ import DuaText, { useDuaPlayer } from '../DuaText'
 import type { Dua } from '../../lib/data'
 import { Icon } from '../Icon'
 import { Ornament, StarIcon } from '../Ornament'
+import { t } from '../../lib/i18n'
 
 type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' | 'compare' }>
 
@@ -15,21 +16,21 @@ export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
   if (item.t === 'dua') return <DuaCard dua={item.dua} lines={item.lines} />
   if (item.t === 'compare') return (
     <article className="card rule-card compare-card">
-      <span className="kicker"><StarIcon size={13} />COMPARE<StarIcon size={13} /></span>
+      <span className="kicker"><StarIcon size={13} />{t('COMPARE')}<StarIcon size={13} /></span>
       <h2>{item.title}</h2>
       <p>{item.sub}</p>
       <Ornament />
       <ul className="compare-rows">{item.rows.map((r, i) => <li key={i}>
         <Ar className="med">{r.ar}</Ar>
         <span className="cr-en"><b>{r.en}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note}</small>}</span>
-        {r.ctx ? <p className="cr-ctx"><span className="ar" dir="rtl" lang="ar">{r.ctx[0]} <mark>{r.ctx[1]}</mark> {r.ctx[2]}</span><small className="ref">Quran {r.ref ?? r.at}</small></p>
-          : r.ref && <small className="ref cr-ref">Quran {r.ref}</small>}
+        {r.ctx ? <p className="cr-ctx"><span className="ar" dir="rtl" lang="ar">{r.ctx[0]} <mark>{r.ctx[1]}</mark> {r.ctx[2]}</span><small className="ref">{t('Quran {ref}', { ref: r.ref ?? r.at ?? '' })}</small></p>
+          : r.ref && <small className="ref cr-ref">{t('Quran {ref}', { ref: r.ref })}</small>}
       </li>)}</ul>
     </article>
   )
   if (item.t === 'rule') return (
     <article className="card rule-card">
-      <span className="kicker"><StarIcon size={13} />GRAMMAR · {item.grammar.toUpperCase()}<StarIcon size={13} /></span>
+      <span className="kicker"><StarIcon size={13} />{t('GRAMMAR · {name}', { name: item.grammar.toUpperCase() })}<StarIcon size={13} /></span>
       <h2>{item.rule.title}</h2>
       <p>{item.rule.body}</p>
       <Ornament />
@@ -44,20 +45,20 @@ export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
     const l = item.letter, f = forms(l)
     return (
       <article className="card letter-card">
-        <div className="new-badge">New letter</div>
+        <div className="new-badge">{t('New letter')}</div>
         <div className="headword"><Ar className="huge">{l.ch}</Ar><SayIt text={l.ch} big /></div>
         <div className="meaning">{l.name}</div>
-        <div className="translit">sounds like: {l.hint}</div>
-        <div className="forms-row" aria-label="Its shapes in a word">
-          {(['final', 'medial', 'initial', 'isolated'] as const).map(k => <div key={k} className="form-cell"><Ar className="med">{f[k]}</Ar><span className="muted small">{k === 'initial' ? 'start' : k === 'medial' ? 'middle' : k === 'final' ? 'end' : 'alone'}</span></div>)}
+        <div className="translit">{t('sounds like: {hint}', { hint: t(l.hint) })}</div>
+        <div className="forms-row" aria-label={t('Its shapes in a word')}>
+          {(['final', 'medial', 'initial', 'isolated'] as const).map(k => <div key={k} className="form-cell"><Ar className="med">{f[k]}</Ar><span className="muted small">{k === 'initial' ? t('start') : k === 'medial' ? t('middle') : k === 'final' ? t('end') : t('alone')}</span></div>)}
         </div>
-        {!l.joins && <p className="muted small">This letter never joins to the letter after it.</p>}
+        {!l.joins && <p className="muted small">{t('This letter never joins to the letter after it.')}</p>}
       </article>
     )
   }
   return (
     <article className="card note-card">
-      <div className="new-badge">Tip</div>
+      <div className="new-badge">{t('Tip')}</div>
       <h2>{item.title}</h2>
       <p>{item.body}</p>
       {item.ar && <div className="note-ar">{item.ar.map(a => <Ar key={a} className="med">{a}</Ar>)}</div>}
@@ -71,10 +72,10 @@ function DuaCard({ dua, lines }: { dua: Dua; lines: number[] }) {
     <article className="card dua-card">
       <div className="dua-head">
         <div><h2>{dua.title}</h2><p className="muted small">{dua.when}</p></div>
-        {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? 'Stop' : 'Play'}><Icon name={p.active ? 'stop' : 'play'} /></button>}
+        {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? t('Stop') : t('Play')}><Icon name={p.active ? 'stop' : 'play'} /></button>}
       </div>
       <DuaText dua={dua} lines={lines} step={p.step} />
-      {p.missing > 0 && <p className="muted small">{p.missing === 1 ? '1 word has' : `${p.missing} words have`} no recording, and this device has no Arabic voice to read {p.missing === 1 ? 'it' : 'them'}.</p>}
+      {p.missing > 0 && <p className="muted small">{p.missing === 1 ? t('1 word has no recording, and this device has no Arabic voice to read it.') : t('{n} words have no recording, and this device has no Arabic voice to read them.', { n: p.missing })}</p>}
       {dua.src && <p className="muted small">{dua.src}</p>}
     </article>
   )

@@ -1,10 +1,11 @@
 // The short grammar steps of the course (lesson kind 'grammar' in curriculum.json, placed by scripts/build-curriculum.mjs).
 // Each one explains a single change to a word in two or three cards, then checks it on forms of words the learner knows.
 // Until a step is done, the forms it explains don't appear: every word is first taught in its basic form.
-import { bare, gloss, type Lesson, type Word } from './data'
+import { bare, gloss, mlData, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
 import type { Item, Opt } from './exercises'
 import type { State } from './game'
+import { t } from './i18n'
 
 /** one worked example: basic form → changed form */
 export interface RuleEx { from: string; fromEn: string; to: string; toEn: string; tr: string }
@@ -107,6 +108,16 @@ export const GRAMMAR: Grammar[] = [
   ] },
 ]
 export const grammarById = new Map(GRAMMAR.map(g => [g.id, g]))
+/** A grammar step in the current language: the Malayalam version (scripts/ml-grammar.json, written for Malayalam
+ *  readers rather than translated word for word) when Malayalam is on; the examples' Arabic stays. */
+export function grammarText(g: Grammar): Grammar {
+  const m = mlData()?.grammar?.[g.id]
+  if (!m) return g
+  return { ...g, title: m.title, short: m.short, rules: g.rules.map((r, i) => {
+    const mr = m.rules[i]; if (!mr) return r
+    return { title: mr.title, body: mr.body, ex: r.ex.map((e, k) => ({ ...e, fromEn: mr.ex[k]?.fromMl ?? e.fromEn, toEn: mr.ex[k]?.toMl ?? e.toEn })) }
+  }) }
+}
 export const grammarOfCat = new Map(GRAMMAR.map(g => [g.cat, g]))
 
 const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]] } return r }
@@ -117,8 +128,9 @@ const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.leng
  * don't count as learning those forms (they come later in a forms lesson, with their own card).
  */
 export function buildGrammar(d: Data, s: State, lesson: Lesson): Item[] {
-  const g = grammarById.get(lesson.id)
-  if (!g) return []
+  const g0 = grammarById.get(lesson.id)
+  if (!g0) return []
+  const g = grammarText(g0)
   const items: Item[] = g.rules.map(r => ({ t: 'rule', grammar: g.title, rule: r }))
   const known = (id: number) => !!s.cards[id]
   const cands = [...d.formsOf.values()].flat().filter(f => f.cats!.length === 1 && f.cats![0] === g.cat && bare(f.form) !== bare(d.byId.get(f.of!)!.form))
@@ -128,7 +140,7 @@ export function buildGrammar(d: Data, s: State, lesson: Lesson): Item[] {
     const others = shuffle(cands.filter(x => x.of !== f.of && gloss(x) !== gloss(f))).slice(0, 2)
     const opts: Word[] = [f, base, ...others]
     const options: Opt[] = shuffle(opts).map(w => ({ id: String(w.id), ar: w.form }))
-    items.push({ t: 'choice', kind: 'grammar', prompt: 'Which one means…', text: gloss(f), options, answer: String(f.id) })
+    items.push({ t: 'choice', kind: 'grammar', prompt: t('Which one means…'), text: gloss(f), options, answer: String(f.id) })
   }
   return items
 }

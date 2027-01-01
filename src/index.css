@@ -628,8 +628,8 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .group + .group { margin-top:16px }
 .g-row { display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 16px; border:0; background:none; font:inherit; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; position:relative; width:100% }
 .g-row + .g-row::before, .group > .g-row ~ .g-row::before { content:''; position:absolute; top:0; left:58px; right:0; border-top:.5px solid var(--sep) }
-.g-label { flex:1; min-width:0 } .g-row.danger .g-label { color:var(--bad) }
-.g-row select { font:inherit; font-size:15px; color:var(--sec); background:none; border:0; text-align:right; flex:none; max-width:none; cursor:pointer }
+.g-label { flex:1; min-width:0; overflow-wrap:break-word } .g-row.danger .g-label { color:var(--bad) }
+.g-row select { font:inherit; font-size:15px; color:var(--sec); background:none; border:0; text-align:right; flex:none; max-width:58%; text-overflow:ellipsis; cursor:pointer }
 .chev { color:var(--sep); width:16px; height:16px; flex:none }
 .sq { width:30px; height:30px; border-radius:7px; color:#fff; display:grid; place-items:center; flex:none; font-size:18px }
 .g-foot { margin:8px 16px 16px }

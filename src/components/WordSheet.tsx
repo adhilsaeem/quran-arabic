@@ -7,6 +7,7 @@ import { KNOWN_BOX } from '../lib/game'
 import { useStore } from '../lib/store'
 import { Ar, Speak } from './bits'
 import { Icon } from './Icon'
+import { t } from '../lib/i18n'
 
 const pad = (n: number) => String(n).padStart(3, '0')
 
@@ -27,7 +28,7 @@ export function VerseText({ words, refKey, tap = true, cls, render }: {
         if (custom !== undefined) return custom
         const c = cls?.(w, i) ?? ''
         return tap && w[1] > 0
-          ? <span key={i}><button type="button" className={'vw ' + c} onClick={e => { e.stopPropagation(); setOpen(i) }} aria-label={`${w[2] || 'word'}: details`}>{w[0]}</button> </span>
+          ? <span key={i}><button type="button" className={'vw ' + c} onClick={e => { e.stopPropagation(); setOpen(i) }} aria-label={t('{w}: details', { w: w[2] || t('word') })}>{w[0]}</button> </span>
           : <span key={i} className={c}>{w[0]} </span>
       })}</div>
       {open !== null && <WordSheet w={words[open]} refKey={refKey} pos={open + 1} onClose={() => setOpen(null)} />}
@@ -49,17 +50,17 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
   const mlMain = isMl() && base ? gloss(base) : null
   return createPortal(
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet word-sheet" role="dialog" aria-modal="true" aria-label="Word in this verse" onClick={e => e.stopPropagation()}>
+      <div className="sheet word-sheet" role="dialog" aria-modal="true" aria-label={t('Word in this verse')} onClick={e => e.stopPropagation()}>
         <div className="sheet-head">
           <Ar className="med">{w[0]}</Ar>
-          <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}{mlMain ? <><b className="ml" lang="ml">{mlMain}</b>{here && <small className="ws-here">here: {here}</small>}</> : <b>{here}</b>}</span>
+          <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}{mlMain ? <><b className="ml" lang="ml">{mlMain}</b>{here && <small className="ws-here">{t('here: {w}', { w: here })}</small>}</> : <b>{here}</b>}</span>
           {c > 0 && v > 0
-            ? <button type="button" className="speak" aria-label="Listen to this word" onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>
-            : canSpeak() && <button type="button" className="speak tts" aria-label="Listen to this word" title="Your phone's voice (no recording)" onClick={() => speak(w[0])}><Icon name="soundOn" /></button>}
-          <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus><Icon name="close" /></button>
+            ? <button type="button" className="speak" aria-label={t('Listen to this word')} onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>
+            : canSpeak() && <button type="button" className="speak tts" aria-label={t('Listen to this word')} title={t("Your phone's voice (no recording)")} onClick={() => speak(w[0])}><Icon name="soundOn" /></button>}
+          <button className="icon-btn" onClick={onClose} aria-label={t('Close')} autoFocus><Icon name="close" /></button>
         </div>
         {parts && parts.length > 1 && <div className="parts ws-parts">
-          <span className="caption-sm">How it's built</span>
+          <span className="caption-sm">{t("How it's built")}</span>
           <div className="parts-row" dir="rtl">
             {parts.map(([ar, k, en], i) => <span key={i} className={'part k-' + k} dir="ltr">
               <Ar>{ar}</Ar><small>{k === 'the' ? partGloss('the') : k === 'word' ? (base ? gloss(base) : '') : partGloss(en ?? '')}</small>
@@ -67,11 +68,11 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
           </div>
         </div>}
         {base && <div className="ws-base">
-          <span className="caption-sm">From the word</span>
+          <span className="caption-sm">{t('From the word')}</span>
           <div className="ws-row">
             <Ar className="med">{base.form}</Ar>
-            <span className="sl-en"><b>{gloss(base)}</b><span className="small muted">{translit(base)} · {posLabel(base)}{base.root ? ` · root ${base.root.split('').join(' ')}` : ''} · {base.freq.toLocaleString()}× in the Quran</span></span>
-            <span className={'ws-badge' + (known ? ' on' : '')}>{known ? 'Learned' : 'New'}</span>
+            <span className="sl-en"><b>{gloss(base)}</b><span className="small muted">{translit(base)} · {posLabel(base)}{base.root ? ` · ${t('root {r}', { r: base.root.split('').join(' ') })}` : ''} · {t('{n}× in the Quran', { n: base.freq.toLocaleString() })}</span></span>
+            <span className={'ws-badge' + (known ? ' on' : '')}>{known ? t('Learned') : t('New')}</span>
             <Speak word={base} />
           </div>
         </div>}

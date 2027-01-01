@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { canSpeak, speak, useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
 import type { Word } from '../lib/data'
+import { t } from '../lib/i18n'
 
 /** A verse translation: Malayalam when there is one, with an EN button to see the English; `hl` marks a stretch of the English. */
 export function Trans({ en, ml, hl, className = 'verse-en' }: { en: string; ml?: string; hl?: [number, number]; className?: string }) {
@@ -10,7 +11,7 @@ export function Trans({ en, ml, hl, className = 'verse-en' }: { en: string; ml?:
   return (
     <div className={className + ' has-ml'}>
       {showEn ? <span lang="en">{english}</span> : <span className="ml" lang="ml">{ml}</span>}
-      <button type="button" className="lang-chip" aria-pressed={showEn} aria-label={showEn ? 'Show the Malayalam translation' : 'Show the English translation'}
+      <button type="button" className="lang-chip" aria-pressed={showEn} aria-label={showEn ? t('Show the Malayalam translation') : t('Show the English translation')}
         onClick={e => { e.stopPropagation(); setShowEn(x => !x) }}>{showEn ? 'മല' : 'EN'}</button>
     </div>
   )
@@ -36,8 +37,8 @@ export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'ha
   const voice = !word.hasAudio && !!word.form && canSpeak()
   if ((!word.hasAudio && !voice) || quiet) return null
   return (
-    <button type="button" className={'speak' + (big ? ' big' : '') + (loading ? ' loading' : '') + (voice ? ' tts' : '')} aria-label={label ?? `Listen: ${word.en}`} aria-busy={loading}
-      title={voice ? "Your phone's voice (no recording)" : undefined}
+    <button type="button" className={'speak' + (big ? ' big' : '') + (loading ? ' loading' : '') + (voice ? ' tts' : '')} aria-label={label ?? t('Listen: {w}', { w: word.en })} aria-busy={loading}
+      title={voice ? t("Your phone's voice (no recording)") : undefined}
       onClick={e => { e.preventDefault(); e.stopPropagation(); if (voice) speak(word.form!); else playWord(word.id) }}>
       {loading ? <span className="spinner" /> : <SpeakerIcon />}
     </button>
@@ -48,10 +49,10 @@ export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'ha
 export function SayIt({ text, big }: { text: string; big?: boolean }) {
   const quiet = useLessonQuiet()
   if (!canSpeak() || quiet) return null
-  return <button type="button" className={'speak' + (big ? ' big' : '')} aria-label="Listen" title="Your phone's voice" onClick={e => { e.preventDefault(); speak(text) }}><SpeakerIcon /></button>
+  return <button type="button" className={'speak' + (big ? ' big' : '')} aria-label={t('Listen')} title={t("Your phone's voice")} onClick={e => { e.preventDefault(); speak(text) }}><SpeakerIcon /></button>
 }
 
-export const Spinner = ({ label = 'Loading…' }: { label?: string }) => <div className="loading-block" role="status"><span className="spinner" /> {label}</div>
+export const Spinner = ({ label }: { label?: string }) => <div className="loading-block" role="status"><span className="spinner" /> {label ?? t('Loading…')}</div>
 
 export function Meter({ value, label }: { value: number; label?: string }) {
   return <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} aria-label={label}><div style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} /></div>
@@ -60,5 +61,5 @@ export function Meter({ value, label }: { value: number; label?: string }) {
 /** Five bars showing how well a word is known (its review box). */
 export function Strength({ box }: { box?: number }) {
   if (box === undefined) return null
-  return <span className="strength" title={`Strength ${box}/5`} aria-label={`Strength ${box} of 5`}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={i <= box ? 'on' : ''} />)}</span>
+  return <span className="strength" title={t('Strength {n}/5', { n: box })} aria-label={t('Strength {n} of 5', { n: box })}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={i <= box ? 'on' : ''} />)}</span>
 }

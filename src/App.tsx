@@ -18,6 +18,7 @@ import Run from './pages/Run'
 import Words from './pages/Words'
 import { Icon } from './components/Icon'
 import { hideSplash } from './lib/splash'
+import { t } from './lib/i18n'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -29,9 +30,9 @@ function ScrollToTop() {
 function BackLink({ pathname }: { pathname: string }) {
   const nav = useNavigate()
   const fromWords = pathname.startsWith('/root/')
-  const label = fromWords ? 'Words' : 'Home'
+  const label = fromWords ? t('Words') : t('Home')
   const go = () => { if (fromWords && history.state?.idx > 0) nav(-1); else nav(fromWords ? '/words' : '/') }
-  return <button className="back-link" onClick={go} aria-label={`Back to ${label}`}><Icon name="chevL" size={24} />{label}</button>
+  return <button className="back-link" onClick={go} aria-label={t('Back to {label}', { label })}><Icon name="chevL" size={24} />{label}</button>
 }
 
 export default function App() {
@@ -64,15 +65,15 @@ export default function App() {
       <ScrollToTop />
       {!focus && <header className={'top' + (home ? ' home-bar' : '')}>
         {!home && <BackLink pathname={pathname} />}
-        <nav className="top-nav" aria-label="Main">
-          {home && <NavLink to="/words" className="icon-btn tint" aria-label="Search words"><Icon name="search" size={22} /></NavLink>}
-          <button className="icon-btn tint" onClick={() => commit(s => { s.settings.theme = theme === 'dark' ? 'light' : 'dark' })} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} /></button>
-          {home && <NavLink to="/me" className="avatar" aria-label="Profile"><Icon name="user" size={20} /></NavLink>}
+        <nav className="top-nav" aria-label={t('Main')}>
+          {home && <NavLink to="/words" className="icon-btn tint" aria-label={t('Search words')}><Icon name="search" size={22} /></NavLink>}
+          <button className="icon-btn tint" onClick={() => commit(s => { s.settings.theme = theme === 'dark' ? 'light' : 'dark' })} aria-label={theme === 'dark' ? t('Switch to light mode') : t('Switch to dark mode')} title={theme === 'dark' ? t('Light mode') : t('Dark mode')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} /></button>
+          {home && <NavLink to="/me" className="avatar" aria-label={t('Profile')}><Icon name="user" size={20} /></NavLink>}
         </nav>
       </header>}
       <main className={focus ? 'focus' : ''}>
-        {err ? <div className="center-page"><h1>Couldn't load the course</h1><p className="muted">Check your connection and try again.</p><button className="btn primary" onClick={() => setTries(t => t + 1)}>Retry</button></div>
-          : !data ? <div className="center-page"><Spinner label="Loading the course…" /></div> : (
+        {err ? <div className="center-page"><h1>{t("Couldn't load the course")}</h1><p className="muted">{t('Check your connection and try again.')}</p><button className="btn primary" onClick={() => setTries(n => n + 1)}>{t('Retry')}</button></div>
+          : !data ? <div className="center-page"><Spinner label={t('Loading the course…')} /></div> : (
             <DataCtx.Provider value={data} key={langKey}>
               <Routes>
                 <Route path="/" element={<Home />} />
