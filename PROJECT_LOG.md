@@ -4,7 +4,7 @@ A running record of what has been built, how to work on the project, and what is
 
 Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Share button and link preview point here). Admin (problem reports): https://quran-arabic-reports.quran-arabic-reports.workers.dev/admin/. GitHub Pages (adhilsaeem.github.io/quran-arabic) was turned off on 2027-01-01; the planned https://saay-app.github.io/ was never set up (see Known issues) · Repo: https://github.com/adhilsaeem/quran-arabic (public). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
 
-## Status (2027-01-01)
+## Status (2027-01-02)
 
 | Area | State |
 |---|---|
@@ -31,6 +31,10 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 | Tests | 78 vitest tests (problem reports: card snapshot, offline queue, refused reports not retried, pointing words and ٱلَّذِى count and show only themselves, progress carried from the old address, lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-02 · `HASH` Docs brought up to date
+- README: the report feature, a "Hosting and deploy" section (Cloudflare Pages, reports Worker, admin password, reminders not deployed), and the old light "Look" paragraph removed (Night is the default).
+- Log: status date, how to work on the project (clone from GitHub; the HDD copy is stale), Home Screen note for the old address, and the Ideas checklist (reports done; hosting is Cloudflare only).
 
 ### 2027-01-02 · `17dbd4a` Vercel removed
 - Asked: remove Vercel if it isn't needed. It wasn't (Cloudflare Pages serves the same build), so `vercel.json`, `.vercelignore` and the `vercel` part of `scripts/deploy.sh` are gone; the build id now comes from `GITHUB_SHA` only; the reports Worker accepts only quran-arabic.pages.dev (and its preview deploys, localhost).
@@ -277,7 +281,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## Working on it
 
-- **The HDD is FAT32:** npm can't create symlinks or executables there. Build and test in a copy on a Linux filesystem:
+- **Where to work:** in a fresh clone of https://github.com/adhilsaeem/quran-arabic on a Linux filesystem (`git clone … && npm ci`). The old copy on the HDD (`/run/media/adhil/HDD/Quran/quran-arabic-source`) is far behind. The HDD is FAT32, so npm can't create symlinks or executables there; if you must start from it, build in a copy:
   ```bash
   rsync -a --delete --exclude node_modules --exclude .git --exclude dist ./ /tmp/qa/ && cd /tmp/qa && npm ci && npm test && npm run build
   ```
@@ -304,7 +308,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## Known issues
 - About 700 words outside the course still have verse-shaped meanings with bracketed words ("(is) lawful"); the bracketed part is hidden on screen, but a dictionary pass for them is still to do.
-- After the move, an app added to the Home Screen from the old address must be added again from https://saay-app.github.io/ (the forwarding page says so). Recitation already cached on the old address downloads again.
+- Anyone who added the app to their Home Screen from the old GitHub Pages address must add it again from https://quran-arabic.pages.dev/ (the old address is gone, and there is no forwarding page). Their recitation cache downloads again.
 
 - Malayalam word meanings are a first draft written for the app, not from a published word-by-word; a native speaker's check is wanted (start with the words in the first lessons and the little words). Where the English gloss was wrong for the word, the draft went by the Arabic and its verse. Malayalam has no word for “the”, so 106 forms read like their word (رِزْق / ٱلرِّزْق both ഉപജീവനം); answer choices never offer two with the same meaning.
 - In Malayalam, dua translations, hadith lines, dua titles, lesson titles and the dictionary line are still English. The interface text, grammar cards and notes were written for the app (not by a native reviewer): worth a check, especially achievement names and letter hints. Switching a lesson's language mid-set starts a fresh set (answered cards are saved); in practice runs it restarts the run.
@@ -353,19 +357,19 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - [x] Calm "Ivory & emerald" look, light by default with a dark switch
 - [ ] Optional "match my phone" theme setting (follow the system light/dark)
 - [ ] Malayalam: dua and hadith translations (Quran-verse duas could use the Malayalam verse translation), dua and lesson titles; a native review of `scripts/ml-glosses.json`; maybe a choice of the other Malayalam translations (Quran.com 80, 224)
-- [x] Deploy copies to Cloudflare Pages and Vercel
+- [x] Move hosting to Cloudflare Pages (GitHub Pages and Vercel removed)
 - [x] Pick one main address (quran-arabic.pages.dev) and point Share/preview links and the push ORIGIN at it
 - [x] Report button in lessons + admin page for reports
 - [ ] Set the admin password (`wrangler secret put ADMIN_TOKEN`)
 - [ ] Reports: email or push alert to the admin on a new report; a custom domain for the admin page; reports from the Words/root pages too
-- [x] Auto-deploy Cloudflare/Vercel on push
+- [x] Auto-deploy to Cloudflare on push (workflow ready)
 - [ ] Add repo secret `CLOUDFLARE_API_TOKEN` (turns on the Cloudflare job)
-- [ ] Maybe rename the repo / Pages URL to match Saʿy (needs a redirect from the old URL)
+- [ ] Maybe a custom domain or a Pages project named after Saʿy (progress is saved per address, so it needs a carry-over like `old-site/`)
 - [ ] Ship a display serif (e.g. Fraunces) for headings, as in the mockup, if it stays light enough offline
 - [x] Basic forms first; short grammar steps; other forms after their grammar
 - [x] Design D (Summary home, Islamic ornament) in the app
 - [x] Skip a listening question ("Can't listen now?"), with no more listening in that set
-- [ ] Flag / report a word while learning (wrong meaning, audio, form), once there is a server to send reports to
+- [x] Flag / report a card while learning (reports Worker + admin page)
 - [x] Feminine forms: grammar step g-fem, مُؤْمِنَة as a form of مُؤْمِن, "she did" verb forms
 - [x] Tap any word in a verse to see its pieces and grammar labels (like marhaba!), using the same `parts`
 - [ ] Classical grammar terms on each rule (ٱلْجَمْع, ٱلْمُثَنَّى…, from the tradition Sībawayh began); planned, put off for now

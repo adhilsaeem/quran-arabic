@@ -22,7 +22,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - **Reference:** search all 4,778 words and 1,651 roots, root pages, and an alphabet chart.
 - **Audio:** word clips (Mishary Alafasy, word by word) and whole-verse recitation stream from the quran.com CDN and are cached for offline use. `scripts/build-forms.mjs` points each word and form at a clip of exactly that spelling.
 - **Reminders:** optional notifications for daily practice (skipped once you've met your goal) and the morning and evening adhkar, sent by a small Cloudflare Worker in `push/`. Tapping one opens Play or the adhkar page. On iPhone, add the app to the Home Screen first.
-- **Look:** iOS-style cards on a calm grey ground with a green tint and gold accents, and a light Islamic touch: a girih star pattern on Home and after a set, a pointed arch behind a new word, eight-point-star medallions. Arabic is set in Scheherazade New (SIL OFL), which keeps every vowel mark on its letter. Light by default; the moon/sun button in the header switches to dark, and the choice is remembered.
+- **Report a problem:** a flag at the top of every lesson sends a report about the card on screen (wrong meaning, Arabic text, audio, translation, a wrongly marked answer, or anything else), with an optional note. Reports sent offline go out later. They are reviewed in an admin page where each one can be marked in progress, fixed or dismissed, with a note; a switch there can hide the flag for everyone.
 - **Data:** progress is stored on the device. Export and import it from Profile. All writes go through `commit()` in `src/lib/store.ts`, the hook for adding cloud sync later.
 
 ## Commands
@@ -46,6 +46,10 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `src/lib/DataContext.tsx`: loads the course and `syncCourse()`, which matches progress from the older two-course layout once.
 - `src/pages/Home.tsx`: the Summary (rings, streak, up next, this week) and the Continue button. `src/components/Ornament.tsx`: the girih, arch, khatam and divider. The header (search, profile, back) is in `src/App.tsx`. `Play.tsx` hosts the feed; `Run.tsx` runs practice (weak/due words).
 
-See `PROJECT_LOG.md` for history, known issues and next steps.
+## Hosting and deploy
+- **Site:** Cloudflare Pages project `quran-arabic` → https://quran-arabic.pages.dev/. Every push to `main` runs the tests and the build and deploys it (`.github/workflows/deploy.yml`) once the repo secret `CLOUDFLARE_API_TOKEN` is set (`CLOUDFLARE_ACCOUNT_ID` is). By hand: `scripts/deploy.sh` (after `npx wrangler@4 login` once).
+- **Reports server:** `reports/` → https://quran-arabic-reports.quran-arabic-reports.workers.dev (admin at `/admin/`). Deployed by `.github/workflows/reports.yml` with the same secret, or by hand: `cd reports && npx wrangler deploy`. Admin password: `cd reports && npx wrangler secret put ADMIN_TOKEN`.
+- **Reminders server:** `push/`, not deployed yet (see PROJECT_LOG.md).
+- GitHub Pages and Vercel are no longer used.
 
-Every push to `main` runs the tests and the build and deploys to Cloudflare Pages (`.github/workflows/deploy.yml`; needs the `CLOUDFLARE_API_TOKEN` repo secret). `scripts/deploy.sh` deploys by hand.
+See `PROJECT_LOG.md` for history, known issues and next steps.
