@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Vercel removed
+### 2027-01-02 · `17dbd4a` Vercel removed
 - Asked: remove Vercel if it isn't needed. It wasn't (Cloudflare Pages serves the same build), so `vercel.json`, `.vercelignore` and the `vercel` part of `scripts/deploy.sh` are gone; the build id now comes from `GITHUB_SHA` only; the reports Worker accepts only quran-arabic.pages.dev (and its preview deploys, localhost).
 
 ### 2027-01-02 · `d639c40` Report button in lessons and an admin page
