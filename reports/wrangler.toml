@@ -19,3 +19,9 @@ VAPID_SUBJECT = "https://quran-arabic.pages.dev/"
 binding = "DB"
 database_name = "quran-arabic-reports"
 database_id = "d01476db-dc9e-4fc0-a159-b8b65dddae46"
+
+# Account numbers for the admin page (read only): the sync Worker's database (sync/)
+[[d1_databases]]
+binding = "SYNC_DB"
+database_name = "quran-arabic-sync"
+database_id = "d135e73b-e38a-4bb5-a0b4-ade987fc3004"

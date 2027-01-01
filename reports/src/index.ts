@@ -6,6 +6,8 @@ import { alertMessage, cleanReport, cleanSub, listQuery, MAX_BODY, MAX_NOTE, ori
 
 export interface Env {
   DB: D1Database
+  /** the sync Worker's database (accounts), read for the admin's account numbers */
+  SYNC_DB?: D1Database
   ORIGINS: string
   ADMIN_TOKEN?: string // secret
   ASSETS?: Fetcher
@@ -119,6 +121,22 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
     const { results } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM reports GROUP BY status').all<{ status: string; n: number }>()
     const byReason = await env.DB.prepare("SELECT reason, COUNT(*) AS n FROM reports WHERE status IN ('open','doing') GROUP BY reason").all<{ reason: string; n: number }>()
     return json({ byStatus: Object.fromEntries(results.map(r => [r.status, r.n])), openByReason: Object.fromEntries(byReason.results.map(r => [r.reason, r.n])) })
+  }
+  if (path === '/api/admin/accounts' && m === 'GET') {
+    if (!env.SYNC_DB) return json({ error: 'accounts database not bound' }, 503)
+    // numbers only: a username with its name is how someone signs in, so they are never listed here
+    const now = Date.now(), day = 86_400_000
+    const row = await env.SYNC_DB.prepare(`SELECT COUNT(*) AS total,
+        SUM(created > ?1) AS new7, SUM(created > ?2) AS new30,
+        SUM(updated > ?3) AS active1, SUM(updated > ?1) AS active7, SUM(updated > ?2) AS active30,
+        SUM(COALESCE(json_extract(state, '$.xp'), 0) > 0) AS learning
+      FROM users`).bind(now - 7 * day, now - 30 * day, now - day).first<Record<string, number | null>>()
+    const since = now - 14 * day
+    const { results } = await env.SYNC_DB.prepare(`SELECT date(created / 1000, 'unixepoch') AS d, COUNT(*) AS n FROM users WHERE created > ?1 GROUP BY d ORDER BY d`).bind(since).all<{ d: string; n: number }>()
+    const byDay = Object.fromEntries(results.map(r => [r.d, r.n]))
+    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * day).toISOString().slice(0, 10); return { d, n: byDay[d] ?? 0 } })
+    const n = (k: string) => Number(row?.[k] ?? 0)
+    return json({ total: n('total'), new7: n('new7'), new30: n('new30'), active1: n('active1'), active7: n('active7'), active30: n('active30'), learning: n('learning'), signups: days })
   }
   if (path === '/api/admin/settings') {
     if (m === 'GET') return json({ reports_enabled: (await setting(env, 'reports_enabled', '1')) === '1' })

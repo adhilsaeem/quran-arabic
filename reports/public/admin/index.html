@@ -29,6 +29,10 @@
   .err { color:var(--bad); min-height:1.5em; margin:0 }
   .muted { color:var(--muted) } .small { font-size:13px }
   .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px }
+  h2.sec { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted, #888); margin:4px 0 8px; font-weight:600 }
+  .spark { display:flex; align-items:flex-end; gap:3px; height:34px; margin-top:4px }
+  .stat > span { display:block }
+  .spark i { width:8px; background:var(--gold); opacity:.55; border-radius:2px }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:110px }
   .stat b { display:block; font-size:22px }
   .tabs { display:flex; gap:6px; flex-wrap:wrap }
@@ -51,6 +55,7 @@
   .empty { text-align:center; color:var(--muted); padding:40px 0 }
   .alerts { position:relative }
   .alerts-panel { position:absolute; right:0; top:calc(100% + 8px); width:300px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:10px; box-shadow:0 12px 30px rgb(0 0 0 / .4); z-index:5 }
+  .alerts-panel[hidden] { display:none }
   .alerts-panel p { margin:0 }
   .alerts-panel .row { display:flex; gap:8px; flex-wrap:wrap }
   .on-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px } .on-dot.on { background:var(--good) }
@@ -93,7 +98,8 @@ function shell() {
       <label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
       <div class="alerts"><button id="alerts-btn" aria-expanded="false"><span class="on-dot" id="alerts-dot"></span>Alerts</button><div class="alerts-panel" id="alerts-panel" hidden></div></div>
       <button id="out">Sign out</button></header>
-    <main><div class="stats" id="stats"></div>
+    <main><h2 class="sec">Accounts</h2><div class="stats" id="accounts"><div class="stat"><span class="muted small">Loading…</span></div></div>
+      <h2 class="sec">Reports</h2><div class="stats" id="stats"></div>
       <div class="filters"><div class="tabs" id="tabs"></div>
         <select id="reason"><option value="">All reasons</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
         <input id="q" type="search" placeholder="Search message, word, note, lesson…" /></div>
@@ -114,6 +120,20 @@ function shell() {
     sw.disabled = false
   }
   load()
+  loadAccounts()
+}
+
+async function loadAccounts() {
+  const el = app.querySelector('#accounts')
+  try {
+    const a = await api('accounts')
+    const max = Math.max(1, ...a.signups.map(x => x.n))
+    const stat = (label, n, sub = '') => `<div class="stat"><span class="muted small">${label}</span><b>${n}</b>${sub ? `<span class="muted small">${sub}</span>` : ''}</div>`
+    el.innerHTML = stat('Accounts', a.total, `${a.learning} with progress`)
+      + stat('New', a.new7, `this week · ${a.new30} in 30 days`)
+      + stat('Active', a.active7, `saved this week · ${a.active1} today · ${a.active30} in 30 days`)
+      + `<div class="stat"><span class="muted small">Sign-ups, last 14 days</span><div class="spark" role="img" aria-label="${a.signups.map(x => `${x.d}: ${x.n}`).join(', ')}">${a.signups.map(x => `<i title="${x.d}: ${x.n}" style="height:${Math.max(2, Math.round(x.n / max * 32))}px"></i>`).join('')}</div></div>`
+  } catch (e) { el.innerHTML = `<div class="stat"><span class="muted small">Accounts</span><span class="small">${esc(e.message)}</span></div>` }
 }
 
 async function loadStats() {

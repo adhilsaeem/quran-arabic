@@ -131,7 +131,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     try { return await handle(req, env) } catch (e) {
       console.error('sync error', e)
-      return new Response(JSON.stringify({ error: 'server error' }), { status: 500, headers: { 'content-type': 'application/json' } })
+      return new Response(JSON.stringify({ error: 'server error' }), { status: 500, headers: { ...cors(env, req), 'content-type': 'application/json' } })
     }
   },
 } satisfies ExportedHandler<Env>

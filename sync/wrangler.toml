@@ -11,5 +11,5 @@ ORIGINS = "https://quran-arabic.pages.dev"
 [[d1_databases]]
 binding = "DB"
 database_name = "quran-arabic-sync"
-# filled in by .github/workflows/sync.yml (finds or creates the database)
-database_id = "D1_DATABASE_ID"
+# also read by the reports Worker (admin account numbers)
+database_id = "d135e73b-e38a-4bb5-a0b4-ade987fc3004"
