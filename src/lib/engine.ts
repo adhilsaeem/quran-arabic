@@ -74,8 +74,8 @@ export function nextSteps(d: Data, s: State, n: number) {
 
 /**
  * The new steps of the next set. A prayer/dua, grammar or letters step is a big step: it comes on its own (with
- * reviews). Word steps are added up to the learner's pace (src/lib/game.ts), one word over at most so a family stays
- * whole; only one when reviews have piled up, and none every other set while the pile is twice that.
+ * reviews). Word steps are added up to the learner's pace (src/lib/game.ts), a little over where a family has to stay
+ * whole (and never a set of one word at Normal or faster); only one when reviews have piled up, and none every other set while the pile is twice that.
  */
 export function planSteps(d: Data, s: State, due = dueIds(s).filter(id => d.byId.has(id)).length): Step[] {
   const pace = paceOf(s), out: Step[] = []
@@ -83,7 +83,7 @@ export function planSteps(d: Data, s: State, due = dueIds(s).filter(id => d.byId
   if (due > 2 * pace.backlog && s.stats.sessions % 2) return out
   for (const st of stream(d, s)) {
     if (!out.length) out.push(st)
-    else if (st.kind === 'words' && n + st.ids.length <= pace.words + 1) out.push(st)
+    else if (st.kind === 'words' && (n + st.ids.length <= pace.words + 1 || n * 2 < pace.words)) out.push(st)
     else break
     if (st.kind !== 'words' || due > pace.backlog) break
     n += st.ids.length

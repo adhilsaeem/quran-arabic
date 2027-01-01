@@ -11,8 +11,8 @@ import { t } from '../../lib/i18n'
 type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' | 'compare' }>
 
 /** Nothing plays on its own: sound only from the speaker buttons. `active` is still passed by the feed. */
-export default function Teach({ item }: { item: TeachItem; active?: boolean }) {
-  if (item.t === 'word') return <WordCard word={item.word} />
+export default function Teach({ item, onKnow }: { item: TeachItem; active?: boolean; onKnow?: () => void }) {
+  if (item.t === 'word') return <WordCard word={item.word} onKnow={onKnow} />
   if (item.t === 'dua') return <DuaCard dua={item.dua} lines={item.lines} />
   if (item.t === 'compare') return (
     <article className="card rule-card compare-card">

@@ -376,6 +376,11 @@ describe('malayalam', () => {
     expect(gloss(d.byId.get(3)!)).toBe('Allah')
     expect(fresh().settings.lang).toBe('en')
   })
+  it('never offers an English answer in a Malayalam question', async () => {
+    await setLang('ml')
+    for (const w of d.words.slice(0, 150)) { const i = await exercise('meaning', w, [], d.pool); if (i.t === 'choice') for (const o of i.options) expect(o.text, w.form).not.toMatch(/[A-Za-z]{3}/) }
+    await setLang('en')
+  })
   it('shows the app text, grammar cards and notes in Malayalam, and English again after', async () => {
     await setLang('ml')
     expect(t('Continue')).toMatch(ML)
@@ -491,6 +496,15 @@ describe('pace in the feed', () => {
     // a very big pile: every other set is reviews only
     s.stats.sessions = 1; expect(planSteps(d, s, 2 * PACE[3].backlog + 1)).toHaveLength(0)
     s.stats.sessions = 2; expect(planSteps(d, s, 2 * PACE[3].backlog + 1)).toHaveLength(1)
+  })
+  it('Normal never makes a set of one new word when more words follow', () => {
+    const s = fresh(); s.settings.readsArabic = true
+    for (const u of d.units) for (const l of u.lessons.filter(l => l.kind === 'lesson')) {
+      const steps = planSteps(d, s, 0), n = steps.reduce((a, x) => a + (x.kind === 'words' ? x.ids.length : 0), 0)
+      if (n === 1) { const next = nextSteps(d, s, 2)[1]; expect(next?.kind, l.id).not.toBe('words') }
+      for (const id of [...l.words, ...Object.values(l.fam ?? {}).flat()]) s.cards[d.canon(id)] = card(1, Date.now() + DAY)
+      for (const x of u.lessons) if (x.kind === 'dua' || x.kind === 'grammar') s.lessons[x.id] = { crowns: 1, best: 100 }
+    }
   })
   it('a big set asks half its new words again and matches the others', async () => {
     const s = fresh(); s.settings.readsArabic = true

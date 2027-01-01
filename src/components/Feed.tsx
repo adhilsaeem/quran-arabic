@@ -206,7 +206,7 @@ function ItemCard({ item, active, result, retry, claim, onAnswer, next, canNext,
     <>
       {retry && result === null && <div className="retry-badge"><Icon name="refresh" /> {t('Once more')}</div>}
       <div className="feed-body">
-        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule' || item.t === 'compare') && <Teach item={item} active={active} />}
+        {(item.t === 'word' || item.t === 'letter' || item.t === 'note' || item.t === 'dua' || item.t === 'rule' || item.t === 'compare') && <Teach item={item} active={active} onKnow={onKnow} />}
         {item.t === 'ayah' && <Ayah item={item} />}
         {item.t === 'choice' && <Choice item={item} onAnswer={onAnswer} active={active} onSkip={onSkip} />}
         {item.t === 'match' && <Match item={item} onAnswer={onAnswer} />}
@@ -217,12 +217,11 @@ function ItemCard({ item, active, result, retry, claim, onAnswer, next, canNext,
       {graded && result !== null && <div className={'feed-verdict ' + (result ? 'right' : 'wrong')} role="status">
         <div className="verdict">
           <span className="v-ico" aria-hidden><Icon name={result ? 'check' : 'close'} /></span>
-          <div className="v-text"><strong>{result ? t(PRAISE[Math.floor(Math.random() * PRAISE.length)]) : claim ? t("Not quite. Let's learn it.") : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
+          <div className="v-text"><strong>{result ? t(PRAISE[Math.floor(Math.random() * PRAISE.length)]) : claim ? t("Let's learn it") : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
           {result && <div className="v-xp"><b>+{XP_RIGHT}</b><span>{t('XP')}</span></div>}
         </div>
         {canNext && <button className={'btn wide ' + (result ? 'ok-btn' : 'bad-btn')} onClick={next}>{result ? t('Continue') : t('Got it')}</button>}
       </div>}
-      {onKnow && <button type="button" className="know-btn" onClick={onKnow}><Icon name="check" size={16} /> {t('I know this')}</button>}
       {!graded && canNext && <button className="swipe-hint" onClick={next} aria-label={t('Next card')}><Icon name="up" /></button>}
     </>
   )

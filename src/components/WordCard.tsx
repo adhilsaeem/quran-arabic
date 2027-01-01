@@ -77,7 +77,7 @@ export function quranInfo(d: Pick<Data, 'byId' | 'linkOf' | 'quranOf'>, word: Wo
   return other ? { q: other, same: false } : null
 }
 
-export default function WordCard({ word, compact }: { word: Word; compact?: boolean }) {
+export default function WordCard({ word, compact, onKnow }: { word: Word; compact?: boolean; onKnow?: () => void }) {
   const [root, setRoot] = useState(false)
   const d = useData()
   const s = useStore()
@@ -98,7 +98,10 @@ export default function WordCard({ word, compact }: { word: Word; compact?: bool
           <div className="translit">{translit(word)}</div>
           <h2 className="meaning">{gloss(word)}</h2>
           {word.note && !compact && <p className="word-note">{noteOf(word)}</p>}
-          <Speak word={word} big label={t('Listen: {w}', { w: gloss(word) })} />
+          <div className="hero-btns">
+            <Speak word={word} big label={t('Listen: {w}', { w: gloss(word) })} />
+            {onKnow && <button type="button" className="know-btn" onClick={onKnow}><Icon name="check" size={16} /> {t('I know this')}</button>}
+          </div>
         </div>
       </div>
       {base && word.parts && word.parts.length > 1 ? <Parts word={word} base={base} /> : <div className="info-tiles">

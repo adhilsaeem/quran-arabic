@@ -138,6 +138,8 @@ export function gloss(w: Pick<Word, 'en' | 'pos'> & { id?: number }) {
   if (w.id != null && isMl()) { const m = ML!.w[w.id]; if (m) return m }
   return glossEn(w)
 }
+/** false for a word whose meaning is missing in the chosen language: it would show in English and stand out */
+export const hasGloss = (w: { id: number }) => !isMl() || !!ML!.w[w.id]
 /** the English meaning, whatever the language setting */
 export function glossEn(w: Pick<Word, 'en' | 'pos'>) {
   let s = w.en.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()

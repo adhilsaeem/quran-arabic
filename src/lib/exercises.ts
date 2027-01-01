@@ -1,5 +1,5 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, isMl, isToken, loadVerse, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
+import { bare, gloss, hasGloss, isMl, isToken, loadVerse, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Rule } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, knownIds, type State } from './game'
@@ -98,6 +98,7 @@ const gk = (w: Word) => gloss(w).toLowerCase()
 /** Up to n distractor words: same part of speech first, never the same spelling or the same meaning as the answer or each other. */
 export function distractors(word: Word, near: Word[], pool: Word[], n = 3) {
   const out: Word[] = []
+  pool = pool.filter(hasGloss)
   const forms = new Set([bare(word.form)]), meanings = new Set([gk(word)])
   const take = (cands: Word[]) => {
     for (const w of cands) {
