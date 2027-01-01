@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2027-01-01 · `HASH` Dua word cards show the Quran word
+### 2027-01-01 · `39ab127` Dua word cards show the Quran word
 - Reported with screenshots: new-word cards in dua lessons (ٱلرَّحْمَٰنِ, ٱلرَّحِيمِ, ٱلْعَٰلَمِينَ) showed "Type D · In Quran 0× · Root —" and no example verse, because dua words carry pos 'D', freq 0 and no root.
 - `quranInfo(d, word)` in `WordCard.tsx`: a dua word linked to a Quran word (310 of 375) shows that word's type, count, root (opens the family), dictionary line and example verses; e.g. ٱلرَّحْمَٰنِ → noun, 57×, ر ح م, Quran 55:1. The 65 unlinked words say "From: the duas · In Quran: Not in it". `posLabel` maps D to "dua word".
 - Tests: 66.
