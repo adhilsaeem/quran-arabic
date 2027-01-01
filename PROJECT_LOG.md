@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages, the main address:
 
 ## History
 
-### 2027-01-02 · `HASH` Report button in lessons and an admin page
+### 2027-01-02 · `d639c40` Report button in lessons and an admin page
 - Asked: which address to use (chose Cloudflare: clean name, no bandwidth cap on the free plan, same account as the Workers) and a report button in each lesson with an admin app to view and control reports.
 - Links: Share (`APP_URL`), `og:url`/`og:image`, `push/wrangler.toml` ORIGIN and VAPID subject and `old-site/` now point to https://quran-arabic.pages.dev/.
 - `reports/`: new Worker + D1 (`schema.sql`: `reports`, `settings`). `POST /report` and `GET /config` for the app (CORS: the Pages and Vercel sites, their preview deploys, localhost); `/api/admin/*` (Bearer `ADMIN_TOKEN`, compared in constant time) to list/filter, change status and note, delete, stats and the on/off switch; `public/admin/index.html` is the admin page (no-store, no framing). 7 tests (`reports/test/logic.test.ts`). Deployed; its first deploy also registered the account's workers.dev subdomain (`quran-arabic-reports`). `.github/workflows/reports.yml` tests it and deploys when `CLOUDFLARE_API_TOKEN` is set.
