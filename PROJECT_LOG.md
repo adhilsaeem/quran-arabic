@@ -30,7 +30,7 @@ Live site: https://saay-app.github.io/ (moving from https://adhilsaeem.github.io
 
 ## History
 
-### 2027-01-01 · `HASH` Pointing words taught one by one; ٱلَّذِى counts only itself
+### 2027-01-01 · `004b791` Pointing words taught one by one; ٱلَّذِى counts only itself
 - Reported with a screenshot: the card for ذَا “this, that” said 1,058× and highlighted أُولَٰئِكَ “those” in its verse; the type tile was cut off in Malayalam. The corpus files every pointing word under one lemma (ذا: ذَٰلِكَ ≈430, هَٰذَا ≈230, أُولَٰئِكَ ≈200, هَٰؤُلَاءِ, تِلْكَ, هَٰذِهِ; bare ذَا only 5×), and build-forms gave pointing words no forms. ٱلَّذِى had the same mix (1,468× with ٱلَّذِينَ and ٱلَّتِى).
 - `build-forms.mjs` FAMILIES: word 12 is now هَٰذَا “this” (224×: `own`) with forms ذَٰلِكَ that, هَٰذِهِ this (feminine), تِلْكَ that (feminine), هَٰؤُلَاءِ these, أُولَٰئِكَ those; word 8 ٱلَّذِى gets `own` 300 and the form ٱلَّتِى “she who, which”. New form ids are appended (202291–202296); every older id is unchanged (checked against the previous forms.json). Their verses contain that very word; spellings are matched on letters with the small alif kept (ٱلَّتِى ≠ ٱلَّـٰتِى).
 - New soft grammar step `g-dem` “This and that” (near/far, masculine/feminine/plural, “that Book” vs “this is a message”), shown right before هَٰذَا (lesson c2l3); Malayalam in `ml-grammar.json` (ഇത് / അത്, ഇവർ / അവർ).
