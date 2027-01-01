@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Admin password set
+### 2027-01-02 · `2b676b1` Admin password set
 - The owner set `ADMIN_TOKEN` on the reports Worker (`npx wrangler@4 secret put ADMIN_TOKEN --name quran-arabic-reports`, which works from any folder) and cloned the repo to `~/code/quran-arabic`.
 
 ### 2027-01-02 · `9cb9906` Docs brought up to date
