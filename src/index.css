@@ -804,3 +804,9 @@ input.switch:disabled { opacity:.45 }
 .acct-offer p { margin:0 }
 .acct-offer .group { width:100%; text-align:left }
 .acct-offer-icon { width:52px; height:52px; border-radius:16px; display:grid; place-items:center; background:var(--tint-soft); color:var(--tint); font-size:28px }
+/* Add to Home Screen guide */
+.install-sheet { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding-top:20px }
+.install-sheet h2 { margin:0; font-size:22px }
+.install-sheet > p { margin:0 }
+.ig-steps { text-align:left; margin:4px 0; padding-left:22px; display:grid; gap:8px; width:100%; max-width:420px }
+.ig-key { display:inline-grid; place-items:center; min-width:26px; height:26px; padding:0 4px; border-radius:7px; background:var(--fill); color:var(--tint); vertical-align:middle; font-weight:700 }

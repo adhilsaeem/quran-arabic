@@ -10,6 +10,7 @@ import { Khatam } from '../components/Ornament'
 import { levelInfo } from '../lib/engine'
 import RemindersSettings from '../components/RemindersSettings'
 import AccountSettings from '../components/AccountSettings'
+import { InstallRow } from '../components/InstallGuide'
 import { t } from '../lib/i18n'
 
 // iPhones (Safari) can't vibrate from a web page: the Vibration switch shows only where it works
@@ -87,6 +88,7 @@ export default function Profile() {
       <RemindersSettings />
 
       <div className="group">
+        <InstallRow sq={sq('download', '#0A84FF')} />
         <button className="g-row" onClick={shareApp}>{sq('heart', '#B4488A')}<span className="g-label">{t('Share Saʿy with friends')}<span className="small muted block">{t('Free. An account is optional.')}</span></span><Icon name="chev" className="chev" /></button>
       </div>
 
