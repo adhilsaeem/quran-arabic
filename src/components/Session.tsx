@@ -132,7 +132,7 @@ export function CorrectAnswer({ item }: { item: Item }) {
     const o = item.options.find(x => x.id === item.answer)
     // the word itself, how it's read and what it means (once), else just the right option
     if (item.word && item.kind !== 'grammar') return <div className="small"><Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · <b>{gloss(item.word)}</b></div>
-    return <div className="small">{t('Answer:')} {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text}</b>}</div>
+    return <div className="small">{t('Answer:')} {o?.ar ? <Ar className="med">{o.ar}</Ar> : <b>{o?.text?.()}</b>}</div>
   }
   if (item.t === 'order') return <div className="small">{t('Answer:')} <Ar className="med">{item.words.map(w => w.form).join(' ')}</Ar></div>
   if (item.t === 'build' || item.t === 'type') return <div className="small">{t('Answer:')} <Ar className="med">{item.word.form}</Ar> · {translit(item.word)} · {gloss(item.word)}</div>

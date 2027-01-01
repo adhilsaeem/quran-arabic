@@ -2,6 +2,7 @@
 // A report that can't be sent (offline) waits in localStorage and goes with the next one or the next app start.
 import { gloss, lang, type Word } from './data'
 import { itemWords, type Item } from './exercises'
+import { grammarText } from './grammar'
 import { useSyncExternalStore } from 'react'
 
 export const REPORT_URL = (import.meta.env.VITE_REPORT_URL ?? 'https://quran-arabic-reports.quran-arabic-reports.workers.dev').replace(/\/$/, '')
@@ -20,18 +21,18 @@ export function describe(item: Item): Record<string, unknown> {
   switch (item.t) {
     case 'word': return { ...base, wids: [item.word.id], ar: item.word.form, en: gloss(item.word), tr: item.word.tr, root: item.word.root, words: [w(item.word)] }
     case 'letter': return { ...base, ar: item.letter.ch, en: item.letter.name }
-    case 'note': return { ...base, prompt: item.title, en: item.body.slice(0, 300), ar: item.ar?.join(' ') }
-    case 'rule': return { ...base, kind: item.grammar, prompt: item.rule.title, en: item.rule.body.slice(0, 300) }
-    case 'compare': return { ...base, prompt: item.title, en: item.sub, words: item.rows.slice(0, 6).map(r => ({ id: r.wid ?? 0, ar: r.ar, en: r.en })) }
+    case 'note': return { ...base, prompt: item.title(), en: item.body().slice(0, 300), ar: item.ar?.join(' ') }
+    case 'rule': { const g = grammarText(item.grammar), r = g.rules[item.n]; return { ...base, kind: g.title, prompt: r.title, en: r.body.slice(0, 300) } }
+    case 'compare': return { ...base, prompt: item.title(), en: item.sub(), words: item.rows.slice(0, 6).map(r => ({ id: r.wid ?? 0, ar: r.ar, en: r.en() })) }
     case 'choice': {
       const ans = item.options.find(o => o.id === item.answer)
-      return { ...base, kind: item.kind, prompt: item.prompt, ar: item.ar ?? item.word?.form, en: item.word ? gloss(item.word) : item.text,
-        answer: ans ? (ans.ar ? `${ans.ar} ${ans.text ?? ''}`.trim() : ans.text) : item.answer,
-        options: item.options.map(o => o.ar ?? o.text ?? o.id), ref: item.verse?.ref, verse: item.verse?.words.join(' '), trans: item.verse?.t }
+      return { ...base, kind: item.kind, prompt: item.prompt(), ar: item.ar ?? item.word?.form, en: item.word ? gloss(item.word) : item.text?.(),
+        answer: ans ? (ans.ar ? `${ans.ar} ${ans.text?.() ?? ''}`.trim() : ans.text?.()) : item.answer,
+        options: item.options.map(o => o.ar ?? o.text?.() ?? o.id), ref: item.verse?.ref, verse: item.verse?.words.join(' '), trans: item.verse?.t }
     }
-    case 'match': return { ...base, prompt: item.prompt, words: item.pairs.map(p => ({ id: p.id, ar: p.left.ar ?? p.left.text, en: p.right.text ?? p.right.ar })) }
+    case 'match': return { ...base, prompt: item.prompt(), words: item.pairs.map(p => ({ id: p.id, ar: p.left.ar ?? p.left.text?.(), en: p.right.text?.() ?? p.right.ar })) }
     case 'build': case 'type': return { ...base, ar: item.word.form, en: gloss(item.word), answer: item.t === 'build' ? item.answer : item.word.form, words: [w(item.word)] }
-    case 'order': return { ...base, prompt: item.prompt, trans: item.en, words: item.words.map(w) }
+    case 'order': return { ...base, prompt: item.prompt(), trans: item.en(), words: item.words.map(w) }
     case 'dua': return { ...base, prompt: item.dua.title, ref: item.dua.id, trans: item.lines.map(i => item.dua.lines[i]?.en).filter(Boolean).join(' / ').slice(0, 400) }
     case 'ayah': return { ...base, ref: item.hadith ? `hadith ${item.hadith.n}` : item.ref, verse: item.words.map(x => x.ar).join(' '), trans: item.en }
   }

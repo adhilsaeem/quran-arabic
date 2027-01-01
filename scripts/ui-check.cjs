@@ -1,6 +1,7 @@
 // Layout check of the main screens on phones: node scripts/ui-check.cjs [folder for screenshots]
 // Needs the dev server (npx vite --port 5199, or UI_URL) and Playwright. Small, normal and large phone × English and
-// Malayalam × dark and light. Reports: sideways scroll, text or buttons cut off at the edge, buttons covering
+// Malayalam lessons × dark and light. Also walks a set switching EN / മല on every card: the card, place, progress and
+// answers must stay. Reports: sideways scroll, text or buttons cut off at the edge, buttons covering
 // each other or the card, tap targets under 40px, page errors. Look at the screenshots too: it can't judge looks.
 const { chromium } = require('playwright')
 const path = require('path')
@@ -21,15 +22,19 @@ function audit() {
   for (const e of btns) {
     const b = box(e)
     if (b.left < -1 || b.right > W + 1) { if (!e.closest('.ex-track')) r.push(`off the edge: ${name(e)}`) }
-    if (b.height < 40 && !e.closest('.verse, .verse-box, .vod, .examples, figcaption, p')) r.push(`small tap target ${Math.round(b.height)}px: ${name(e)}`)
+    if (b.height < 40 && !e.closest('.lang-chip, .verse, .verse-box, .vod, .examples, figcaption, p')) r.push(`small tap target ${Math.round(b.height)}px: ${name(e)}`)
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') r.push(`text cut off: ${name(e)}`)
   }
+  // the result sheet slides over the card on purpose, and practice scrolls under its bars
+  const sheet = e => e.closest('.feed-verdict, .session-foot, .session-top')
   const hit = (a, b) => { const x = box(a), y = box(b); return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1 }
   // nothing may sit on top of the card: what floats over it (the arrow) may only reach into its bottom padding
   const card = root.querySelector('.word-card, .card'), arrow = root.querySelector('.swipe-hint')
   if (card && arrow && box(card).bottom - box(arrow).top > 28) r.push(`the arrow covers the card by ${Math.round(box(card).bottom - box(arrow).top)}px`)
-  for (let i = 0; i < btns.length; i++) for (const e of btns.slice(i + 1)) if (!btns[i].contains(e) && !e.contains(btns[i]) && !e.closest('.verse, .vod, .ex-track, .play-dock') && !btns[i].closest('.verse, .vod, .ex-track, .play-dock') && hit(btns[i], e)) r.push(`${name(btns[i])} overlaps ${name(e)}`)
+  for (let i = 0; i < btns.length; i++) for (const e of btns.slice(i + 1)) if (!btns[i].contains(e) && !e.contains(btns[i]) && !sheet(e) && !sheet(btns[i]) && !e.closest('.verse, .vod, .ex-track, .play-dock') && !btns[i].closest('.verse, .vod, .ex-track, .play-dock') && hit(btns[i], e)) r.push(`${name(btns[i])} overlaps ${name(e)}`)
   if (document.documentElement.dataset.lang === 'ml') for (const o of root.querySelectorAll('.opt > span')) if (/[A-Za-z]{3}/.test(o.textContent)) r.push(`English answer in Malayalam: ${o.textContent}`)
+  // outside lessons the app is in English only
+  if (!/^#\/(play|practice|placement)/.test(location.hash) && /[\u0D00-\u0D7F]/.test(document.body.innerText)) r.push('Malayalam outside a lesson')
   const top = document.querySelector('.feed-top'), body = root.querySelector('.feed-body, .ex, .onboard')
   if (top && body && hit(top, body)) r.push('content under the top bar')
   for (const o of root.querySelectorAll('.opt')) for (const s of o.querySelectorAll('span, .ar')) if (box(s).right > box(o).right + 1) r.push(`answer wider than its tile: ${name(o)}`)
@@ -38,25 +43,77 @@ function audit() {
   return r
 }
 
-async function run(b, size, lang, theme) {
+const walked = []
+async function run(b, size, lang, theme, practice) {
   const [width, height] = SIZES[size]
   const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
-  const p = await c.newPage(), tag = `${size}-${lang}-${theme}`
+  const p = await c.newPage(), tag = `${size}-${lang}-${theme}${practice ? '-practice' : ''}`
   const say = (k, m) => { bad++; console.log(`${tag} ${k}: ${m}`) }
   let at = 'load'
   p.on('pageerror', e => say(at, 'page error ' + e.message))
   const look = async k => { at = k; await p.waitForTimeout(700); for (const m of new Set(await p.evaluate(audit))) say(k, m); if (out) await p.screenshot({ path: path.join(out, `${tag}-${k}.png`) }) }
   const active = s => p.locator(`.feed-card[aria-hidden=false] ${s}`)
+  // tap EN / മല and back: the card, place, progress and answers must stay; returns whether the text changed
+  const snap = () => p.evaluate(() => {
+    const c = document.querySelector('.feed-card[aria-hidden=false], .session, .placement'), f = document.querySelector('.feed')
+    return { at: f ? Math.round(f.scrollTop / f.clientHeight) : 0, cards: document.querySelectorAll('.feed-card').length, done: document.querySelector('.feed-progress, .session-meter').getAttribute('aria-valuenow'),
+      ar: [...c.querySelectorAll('.opt .ar, .headword .ar, .hero-ar, .order-w')].map(x => x.textContent).join('|'), marks: [...c.querySelectorAll('.opt, .match-opt, .order-w, .tiles button, .order-slot, .build-slot')].map(x => x.className.replace(' long', '') + x.disabled).join('|'), typed: c.querySelector('input')?.value ?? '', text: c.innerText }
+  })
+  const flip = async k => {
+    const a = await snap(), was = await p.evaluate(() => document.documentElement.dataset.lang)
+    const tap = async l => { await p.locator('.lang-toggle').click(); await p.waitForFunction(x => document.documentElement.dataset.lang === x, l); await p.waitForTimeout(60) }
+    await tap(was === 'ml' ? 'en' : 'ml')
+    const b = await snap()
+    const ms = new Set(await p.evaluate(audit)); for (const m of ms) say(`${k} switched`, m)
+    if (ms.size && out) await p.screenshot({ path: path.join(out, `${tag}-x-${k.replace(/ /g, '-')}.png`) })
+    await tap(was)
+    for (const [n, x] of [['switched', b], ['switched back', await snap()]]) for (const f of ['at', 'cards', 'done', 'ar', 'marks', 'typed']) if (x[f] !== a[f]) say(k, `${n}: ${f} changed (${String(a[f]).slice(0, 60)} → ${String(x[f]).slice(0, 60)})`)
+    return b.text !== a.text
+  }
   const go = async h => { await p.goto(URL_ + '#' + h); await p.waitForTimeout(300) }
+  const pairs = async q => { const ids = await q('.match-opt').count() / 2; for (let l = 0; l < ids; l++) for (let k = 0; k < ids; k++) { const L = q('.match-opt').nth(l * 2), R = q('.match-opt').nth(k * 2 + 1); if (await L.isDisabled() || await R.isDisabled()) continue; if (await L.getAttribute('aria-pressed') !== 'true') await L.click(); await R.click(); await p.waitForTimeout(450) } }
+  // practice: the same, with words known well enough to be typed and built
+  if (practice) {
+  await p.goto(URL_); await p.locator('.onboard').waitFor()
+  await p.evaluate(async ([k, settings]) => {
+    const ws = (await fetch('data/words.json').then(r => r.json())).filter(w => w.ex?.length && !w.of).slice(0, 10), cards = {}
+    ws.forEach((w, i) => { cards[w.id] = { box: 2 + i % 4, due: 1, seen: 5, right: 4 } })
+    localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: true, xp: 0, goal: 50, days: {}, lessons: {}, cards, achievements: {}, course: 2, settings }))
+  }, [KEY, { theme, sound: false, readsArabic: true, accountAsked: true, lessonLang: lang }])
+  await p.reload(); await p.evaluate(() => { location.hash = '/practice/due' }); await p.locator('.session').waitFor()
+  const pk = new Set(); let pn = 0, pc = 0
+  for (; pn < 8 && await p.locator('.session').count(); pn++) {
+    const S = s => p.locator(`.session ${s}`)
+    const kind = await S('.type-form').count() ? 'type' : await S('.tiles').count() ? 'tiles' : await S('.match').count() ? 'match' : await S('.opt').count() ? 'choice' : 'other'
+    pk.add(kind)
+    if (kind === 'type') await S('.type-form input').fill('abc')
+    if (kind === 'tiles') await S('.tiles button').first().click()
+    if (kind === 'match') await S('.match-opt').first().click() // one tile picked
+    if (await flip(`practice ${pn} ${kind}`)) pc++
+    if (kind === 'choice') await S('.opt').first().click()
+    if (kind === 'type') await S('.type-form button').click()
+    if (kind === 'tiles') { for (let g = 0; g < 9 && await S('.tiles button:enabled').count(); g++) await S('.tiles button:enabled').first().click(); await S('.ex .btn.primary').click() }
+    if (kind === 'match') await pairs(S)
+    await p.waitForTimeout(300); await flip(`practice ${pn} answered`)
+    if (pn === 1) await look('9c-practice')
+    await S('.session-foot .btn').click(); await p.waitForTimeout(250)
+  }
+  if (!pc) say('practice', 'no card changed language')
+  walked.push(`${size} ${lang}: practice ${pn} cards (${[...pk].join(', ')})`)
+  await c.close(); return
+  }
   // first start: language and theme set before the app reads them
   await p.goto(URL_); await p.locator('.onboard').waitFor()
-  await p.evaluate(([k, lang, theme]) => localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: false, xp: 0, goal: 50, days: {}, lessons: {}, cards: {}, achievements: {}, course: 2, settings: { lang, theme, sound: false } })) || localStorage.setItem('quran-arabic-install-asked', '1'), [KEY, lang, theme])
+  await p.evaluate(([k, theme]) => localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: false, xp: 0, goal: 50, days: {}, lessons: {}, cards: {}, achievements: {}, course: 2, settings: { theme, sound: false } })) || localStorage.setItem('quran-arabic-install-asked', '1'), [KEY, theme])
   await p.reload(); await p.locator('.onboard').waitFor(); await look('1-welcome')
   await p.locator('.onboard .primary').click(); await look('2-account')
   await p.locator('.onboard > .btn.plain').click(); await look('2-reads')
   await p.locator('.choice-card').first().click(); await look('3-knows')
   await p.locator('.choice-card').nth(1).click(); await look('4-goal')
-  await p.locator('.choice-card').nth(1).click(); await p.locator('.placement .opt').first().waitFor(); await look('5-placement')
+  await p.locator('.choice-card').nth(1).click(); await p.locator('.placement .opt').first().waitFor()
+  if (lang === 'ml') { await p.locator('.lang-toggle').click(); await p.waitForFunction(() => document.documentElement.dataset.lang === 'ml') }
+  await look('5-placement')
+  if (!await flip('placement')) say('placement', 'no text changed language')
   // answer until a round is not passed; the app's own data gives the first rounds' right answers
   for (let q = 0; q < 45 && await p.locator('.placement').count(); q++) {
     const i = q < 5 ? await p.evaluate(async () => {
@@ -72,17 +129,41 @@ async function run(b, size, lang, theme) {
   await p.locator('.onboard .primary').click(); await active('.word-card').waitFor(); await look('7-word')
   await active('.know-btn').click(); await active('.opt').first().waitFor(); await look('8-i-know')
   await active('.opt').first().click(); await look('9-answer')
+  await p.waitForTimeout(600)
+  // the rest of the set: every card read in the other language and back
+  let changed = 0, n = 0; const kinds = new Set()
+  for (; n < (size === 'se' ? 34 : 14) && !await active('.set-end').count(); n++) {
+    const kind = await p.evaluate(() => { const c = document.querySelector('.feed-card[aria-hidden=false]'); return c.querySelector('.match') ? 'match' : c.querySelector('.type-form') ? 'type' : c.querySelector('.order-slot, .build-slot') ? 'tiles' : c.querySelector('.feed-verdict') ? 'done' : c.querySelector('.opt') ? 'choice' : 'teach' })
+    if (kind === 'match') { await active('.match-opt').first().click() } // one tile picked
+    if (kind === 'type') await active('input').fill('abc')
+    if (kind === 'tiles') await active('.tiles button').first().click()
+    if (await flip(`card ${n} ${kind}`)) changed++
+    if (kind === 'choice') { await active('.opt').last().click(); await p.waitForTimeout(300); if (await active('.feed-verdict.wrong').count()) await flip(`card ${n} answered`) }
+    if (kind === 'match') await pairs(active)
+    if (kind === 'type') await active('.type-form button').click()
+    if (kind === 'tiles') { for (let g = 0; g < 9 && await active('.tiles button:enabled').count(); g++) await active('.tiles button:enabled').first().click(); await active('.ex .btn.primary').click() }
+    await p.waitForTimeout(350)
+    const at = (await snap()).at, nx = active(':is(.feed-verdict .btn, .swipe-hint)').first()
+    await nx.evaluate(e => e.click(), null, { timeout: 3000 }).catch(() => {}) // (the arrow never stands still)
+    await p.waitForFunction(a => { const f = document.querySelector('.feed'); return f.scrollTop / f.clientHeight >= a + 0.99 }, at, { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(60)
+    kinds.add(kind)
+    if ((await snap()).at === at) { say(`card ${n} ${kind}`, 'the walk could not go on to the next card'); break }
+  }
+  if (changed < 3) say('switch', `only ${changed} of ${n} cards changed language`)
+  walked.push(`${size} ${lang}: ${n} cards (${[...kinds].join(', ')})`)
+  await look('9b-later')
   await go('/'); await look('10-home')
   await go('/me'); await p.locator('a[href="#/placement"]').evaluate(e => e.scrollIntoView({ block: 'center' })); await look('11-profile')
   await c.close()
 }
 ;(async () => {
   const b = await chromium.launch()
-  const jobs = Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t]))
+  const jobs = Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t])).concat([['se', 'ml', 'light', true], ['iphone', 'en', 'dark', true]])
   const res = []
-  for (let i = 0; i < jobs.length; i += 6) res.push(...await Promise.allSettled(jobs.slice(i, i + 6).map(j => run(b, ...j))))
+  for (let i = 0; i < jobs.length; i += 8) res.push(...await Promise.allSettled(jobs.slice(i, i + 8).map(j => run(b, ...j))))
   res.forEach((r, i) => { if (r.status === 'rejected') { bad++; console.log(jobs[i].join('-'), 'stopped:', r.reason.message.split('\n')[0]) } })
   await b.close()
+  console.log(walked.join('\n'))
   console.log(bad ? `${bad} to look at` : 'No layout problems found')
   process.exit(bad ? 1 : 0)
 })()

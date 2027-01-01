@@ -1,4 +1,5 @@
 // i18n is only used inside functions (posLabel): it imports mlData from here, so nothing of it runs at module init
+import { useSyncExternalStore } from 'react'
 import { t } from './i18n'
 
 export interface Word {
@@ -50,7 +51,7 @@ export type VerseWord = [string, number, string, string?, VersePart[]?]
 /** [arabic, kind, english]; the app fills in "the" and the word's own gloss */
 export type VersePart = [string, string, string?]
 /** `ml`: the Malayalam translation (Abdul Hameed & Kunhi Mohammed), added when meanings are in Malayalam */
-export interface Verse { n: number; w: VerseWord[]; t: string; ml?: string }
+export interface Verse { n: number; w: VerseWord[]; t: string }
 
 const cache: Record<string, Promise<unknown>> = {}
 const load = <T,>(p: string) => (cache[p] ??= fetch(import.meta.env.BASE_URL + 'data/' + p).then(r => {
@@ -70,20 +71,24 @@ export interface DuaData { cats: { id: string; icon: string; title: string }[]; 
 
 export const loadAll = () => Promise.all([load<Word[]>('words.json'), load<Root[]>('roots.json'), load<Unit[]>('curriculum.json'), load<DuaData>('duas.json'), load<Form[]>('forms.json')])
 export async function loadChapter(c: number) {
-  const vs = await load<Verse[]>(`verses/${c}.json`)
-  if (LANG === 'ml') {
-    const ml = await load<{ n: number; t: string }[]>(`verses-ml/${c}.json`).catch(() => null)
-    if (ml) { const by = new Map(ml.map(x => [x.n, x.t])); for (const v of vs) v.ml ??= by.get(v.n) }
-  }
-  return vs
+  return load<Verse[]>(`verses/${c}.json`)
+}
+const mlVerses = new Map<string, string>()
+/** the Malayalam translation of a verse, if its chapter is loaded already */
+export const verseMl = (ref: string) => mlVerses.get(ref)
+/** …loading it when it isn't */
+export async function loadVerseMl(ref: string) {
+  const c = ref.split(':')[0]
+  if (!mlVerses.has(ref)) for (const x of await load<{ n: number; t: string }[]>(`verses-ml/${c}.json`)) mlVerses.set(`${c}:${x.n}`, x.t)
+  return mlVerses.get(ref)
 }
 
-// ---- the language of meanings: English, or Malayalam (verse translation + word meanings drafted for the app)
+// ---- the language of lessons: English, or Malayalam (verse translation + word meanings drafted for the app)
 export type Lang = 'en' | 'ml'
 /** public/data/ml.json (scripts/build-ml.mjs): word meanings by id, piece meanings by their English, senses by word id */
 export interface MlData {
   w: Record<string, string>; parts: Record<string, string>; senses: Record<string, string[]>
-  /** the app's own text (buttons, labels, prompts) by its English: scripts/ml-ui.json */
+  /** the lessons' own text (questions, hints) by its English: scripts/ml-ui.json */
   ui: Record<string, string>
   /** grammar steps by id, written for Malayalam readers: scripts/ml-grammar.json */
   grammar: Record<string, MlGrammar>
@@ -95,17 +100,28 @@ export interface MlGrammar { title: string; short: string; rules: { title: strin
 export const mlData = () => (isMl() ? ML : null)
 let LANG: Lang = 'en', ML: MlData | null = null
 export const lang = () => LANG
+const langSubs = new Set<() => void>()
+/** redraws when the language has changed */
+export const useLang = () => useSyncExternalStore(f => (langSubs.add(f), () => langSubs.delete(f)), lang)
 /** Malayalam meanings are on and loaded */
 export const isMl = () => LANG === 'ml' && !!ML
-/** lessons (/play, /practice) may use their own language; every other screen uses the app's */
-export const isLessonPath = (pathname: string) => /^\/(play|practice)\b/.test(pathname)
+/** lessons and the placement check can be in Malayalam; every other screen is in English */
+export const isLessonPath = (pathname: string) => /^\/(play|practice|placement)\b/.test(pathname)
 export const langFor = (pathname: string, s: { lang?: Lang; lessonLang?: Lang }): Lang =>
-  (isLessonPath(pathname) ? s.lessonLang ?? s.lang : s.lang) ?? 'en'
-/** switch the language of meanings; resolves once Malayalam is loaded (meanings stay English until then) */
+  (isLessonPath(pathname) ? s.lessonLang ?? s.lang : 'en') ?? 'en' // (`lang`: chosen for the whole app in older versions)
+const loadMl = async () => { ML ??= await load<MlData>('ml.json') }
+let asked: Lang = 'en'
+/** Switches the lesson language where it stands; rejects (and stays in English) when Malayalam can't be loaded. */
 export async function setLang(l: Lang) {
+  asked = l
+  if (l === 'ml' && !ML) await loadMl()
+  if (asked !== l || LANG === l) return // changed again meanwhile
   LANG = l
-  if (l === 'ml' && !ML) ML = await load<MlData>('ml.json')
+  langSubs.forEach(f => f())
 }
+/** Before a set is built: with the Malayalam meanings at hand, its answers are chosen to differ in both languages.
+ *  Offline or on a slow line the lesson starts without them. */
+export const lessonReady = () => Promise.race([loadMl().catch(() => {}), new Promise<void>(r => setTimeout(r, 4000))])
 /** a piece's meaning (وَ "and", ـهُم "their, them") in the current language */
 export const partGloss = (en: string) => (isMl() && ML!.parts[en]) || en
 /** the k-th sense of a word with several meanings, in the current language */
@@ -138,8 +154,10 @@ export function gloss(w: Pick<Word, 'en' | 'pos'> & { id?: number }) {
   if (w.id != null && isMl()) { const m = ML!.w[w.id]; if (m) return m }
   return glossEn(w)
 }
-/** false for a word whose meaning is missing in the chosen language: it would show in English and stand out */
-export const hasGloss = (w: { id: number }) => !isMl() || !!ML!.w[w.id]
+/** false for a word with no Malayalam meaning: as an answer it would show in English and stand out */
+export const hasGloss = (w: { id: number }) => !ML || !!ML.w[w.id]
+/** a word's meaning in each language, to compare words by: two answers must differ in both */
+export const glossKeys = (w: Word) => [glossEn(w), ...(ML?.w[w.id] ? [ML.w[w.id]] : [])].map(x => x.toLowerCase())
 /** the English meaning, whatever the language setting */
 export function glossEn(w: Pick<Word, 'en' | 'pos'>) {
   let s = w.en.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()

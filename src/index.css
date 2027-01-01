@@ -169,7 +169,7 @@ a.icon-btn { display:grid; place-items:center; text-decoration:none }
 .stimulus { display:flex; flex-direction:column; align-items:center; gap:10px; min-height:40px }
 .headword { display:flex; align-items:center; justify-content:center; gap:12px }
 .big-meaning { font:500 28px var(--serif) } .hint { color:var(--muted) }
-.options { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:8px }
+.options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; margin-top:8px }
 .opt { position:relative; min-height:64px; padding:12px 14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:16px; font:inherit; font-size:17px; cursor:pointer; box-shadow:var(--shadow-sm); transition:transform .15s var(--ease), border-color .2s, background .2s }
 @media (hover:hover) { .opt:hover:not(:disabled) { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)) } }
 .opt:active:not(:disabled) { transform:scale(.98) }
@@ -765,20 +765,28 @@ input.switch:disabled { opacity:.45 }
 .has-ml .ml { line-height:1.55 }
 [data-lang="ml"] .verse-en .ml { font-size:.94em }
 [data-lang="ml"] .ex-slide .verse-en .ml { font-size:.86em; line-height:1.45 }
-.lang-chip { display:inline-flex; align-items:center; justify-content:center; vertical-align:1px; margin-left:6px; min-width:30px; height:21px; padding:0 6px; border-radius:99px; border:1px solid var(--sep); background:var(--fill); color:var(--sec); font-family:inherit; font-size:10.5px; font-weight:600; line-height:1; letter-spacing:.04em; cursor:pointer }
+.lang-chip { position:relative; display:inline-flex; align-items:center; justify-content:center; vertical-align:1px; margin-left:6px; min-width:30px; height:21px; padding:0 6px; border-radius:99px; border:1px solid var(--sep); background:var(--fill); color:var(--sec); font-family:inherit; font-size:10.5px; font-weight:600; line-height:1; letter-spacing:.04em; cursor:pointer }
+.lang-chip::after { content:''; position:absolute; inset:-10px -8px } /* easier to tap than it looks */
 .lang-chip[aria-pressed="true"] { color:var(--gold-text); border-color:color-mix(in srgb,var(--gold) 45%,transparent) }
 .ml-hint { margin-top:4px; font-size:14px; color:var(--sec) } .ml-hint b { color:var(--gold-text); font-weight:600 }
 .ws-head .ws-here { display:block; font-size:12.5px; color:var(--sec); font-weight:400 }
-.lang-pick { display:flex; align-items:center; justify-content:center; gap:8px; margin:4px 0 14px }
-.chip { min-height:44px; padding:4px 14px; border-radius:99px; border:1px solid var(--sep); background:var(--card); color:var(--ink); font:inherit; font-size:15px; cursor:pointer }
-.chip.on { background:var(--tint); color:var(--on-tint); border-color:transparent }
 [data-lang="ml"] .opt:not(:has(.ar)) { font-size:15.5px; line-height:1.45 }
+.opt > span { overflow-wrap:anywhere } [data-lang="ml"] .opt.long:not(:has(.ar)) { font-size:13px; padding-left:8px; padding-right:8px } /* one very long word */
 [data-lang="ml"] .cr-en b { font-size:15px; line-height:1.45 }
-[data-lang="ml"] .cont-text > span { font-size:12.5px }
 /* in the feed a word card must fit one screen: a long example verse (often in Malayalam) scrolls inside its box */
 .feed-card .word-card .ex-track { max-height:max(120px, calc(100svh - 500px)) }
 .feed-card .word-card:has(.forms-line) .ex-track { max-height:max(96px, calc(100svh - 560px)) }
 @media (max-height:600px) { .word-card:has(.forms-line) .hero-ar { font-size:44px; line-height:1.3 } .word-card:has(.forms-line) .hero-in .meaning { font-size:28px; margin-bottom:4px } .word-card:has(.forms-line) .hero-in { padding-top:20px; gap:2px } }
+/* smallest phones: grammar, verse and question cards, which run longer in Malayalam */
+@media (max-height:600px) {
+  .feed-card .rule-card { gap:5px; padding:12px 14px 20px } .feed-card .rule-card h2 { font-size:20px; line-height:1.25 } .feed-card .rule-card p { font-size:14px; line-height:1.4 }
+  .feed-card .rule-ex { gap:6px } .feed-card .rule-ex li { padding:3px 10px } .feed-card .rule-ex .med { font-size:23px; line-height:1.5 } .feed-card .rule-ex small { font-size:12px; line-height:1.25 } .feed-card .rule-ex .med.phrase { font-size:20px }
+  .ayah-score { font-size:28px } .ayah-score b { font-size:36px } .ayah-card .verse { font-size:24px; line-height:1.8; margin:4px 0 } .ayah-card .verse-en { font-size:14px; line-height:1.45 }
+  .feed-card .example.gap { padding:0; margin-top:0 } .feed-card .ex:has(.example.gap) > .prompt { padding-top:12px } .feed-card .ex:has(.example.gap) > .stimulus { padding:0 14px 12px } .feed-card .example.gap .verse-en { font-size:14px; line-height:1.4 } .feed-card .example.gap .verse { line-height:1.75 } .feed-card .ex:has(.example.gap) .ar-options .opt { min-height:60px; padding:2px 8px }
+}
+@media (max-width:350px) { .opt { padding-left:8px; padding-right:8px } .ar-options .optar { font-size:26px } }
+/* smallest phones: a form's card also has its pieces, so the word and the verse take less room */
+@media (max-height:600px) { .word-card:has(.parts) { gap:6px } .word-card:has(.parts) .hero-in { padding:18px 14px 10px; gap:0 } .word-card:has(.parts) .hero-ar { font-size:40px; line-height:1.35 } .word-card:has(.parts) .hero-in .meaning { font-size:20px; margin-bottom:4px } .word-card:has(.parts) .parts { padding:6px 10px; gap:2px } .word-card:has(.parts) .part { padding-top:0; padding-bottom:3px } .word-card:has(.parts) .part .ar { font-size:20px; line-height:1.5 } .word-card:has(.parts) .verse-box { padding:4px 12px 6px } .feed-card .word-card:has(.parts) .ex-track { max-height:106px } }
 .feed-card .word-card .ex-slide { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none }
 
 /* report a problem (flag in the lesson top bar → sheet) */

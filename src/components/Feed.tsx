@@ -202,6 +202,7 @@ function ItemCard({ item, active, result, retry, claim, onAnswer, next, canNext,
   item: Item; active: boolean; result: boolean | null; retry: boolean; claim: boolean; onAnswer: (ok: boolean) => void; next: () => void; canNext: boolean; onSkip?: () => void; onKnow?: () => void
 }) {
   const graded = isGraded(item)
+  const [praise] = useState(() => PRAISE[Math.floor(Math.random() * PRAISE.length)]) // stays the same when the card is redrawn
   return (
     <>
       {retry && result === null && <div className="retry-badge"><Icon name="refresh" /> {t('Once more')}</div>}
@@ -217,7 +218,7 @@ function ItemCard({ item, active, result, retry, claim, onAnswer, next, canNext,
       {graded && result !== null && <div className={'feed-verdict ' + (result ? 'right' : 'wrong')} role="status">
         <div className="verdict">
           <span className="v-ico" aria-hidden><Icon name={result ? 'check' : 'close'} /></span>
-          <div className="v-text"><strong>{result ? t(PRAISE[Math.floor(Math.random() * PRAISE.length)]) : claim ? t("Let's learn it") : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
+          <div className="v-text"><strong>{result ? t(praise) : claim ? t("Let's learn it") : t('Not quite')}</strong><CorrectAnswer item={item} /></div>
           {result && <div className="v-xp"><b>+{XP_RIGHT}</b><span>{t('XP')}</span></div>}
         </div>
         {canNext && <button className={'btn wide ' + (result ? 'ok-btn' : 'bad-btn')} onClick={next}>{result ? t('Continue') : t('Got it')}</button>}
@@ -235,7 +236,7 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
       <p className="muted small">{item.hadith ? t('words of this hadith you know') : t('words of this ayah you know')}</p>
       {item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
         : <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>}
-      <Trans en={item.en} ml={item.ml} />
+      <Trans en={item.en} vref={item.hadith ? undefined : item.ref} />
       <p className="ref">{item.hadith ? t('Hadith · an-Nawawī {n} · {src}', { n: item.hadith.n, src: item.hadith.src }) : t('Quran {ref}', { ref: item.ref })}</p>
     </article>
   )

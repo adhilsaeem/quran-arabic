@@ -1,12 +1,17 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { canSpeak, speak, useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
-import { isMl, type Word } from '../lib/data'
+import { isMl, loadVerseMl, setLang, verseMl, type Word } from '../lib/data'
 import { commit } from '../lib/store'
 import { t } from '../lib/i18n'
+import { toast } from './game/Toast'
 
 /** A verse translation: Malayalam when there is one, with an EN button to see the English; `hl` marks a stretch of the English. */
-export function Trans({ en, ml, hl, className = 'verse-en' }: { en: string; ml?: string; hl?: [number, number]; className?: string }) {
+export function Trans({ en, vref, hl, className = 'verse-en' }: { en: string; vref?: string; hl?: [number, number]; className?: string }) {
   const [showEn, setShowEn] = useState(false)
+  const want = isMl() && vref ? vref : undefined
+  const [, loaded] = useState('')
+  useEffect(() => { if (want && !verseMl(want)) { let on = true; loadVerseMl(want).then(() => on && loaded(want), () => {}); return () => { on = false } } }, [want])
+  const ml = want && verseMl(want)
   const english = hl ? <>{en.slice(0, hl[0])}<mark className="gap-hl">{en.slice(...hl)}</mark>{en.slice(hl[1])}</> : en
   if (!ml) return <div className={className}>{english}</div>
   return (
@@ -65,11 +70,15 @@ export function Strength({ box }: { box?: number }) {
   return <span className="strength" title={t('Strength {n}/5', { n: box })} aria-label={t('Strength {n} of 5', { n: box })}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={i <= box ? 'on' : ''} />)}</span>
 }
 
-/** The lesson's own language (EN / മല), next to the headphones: lessons can be in Malayalam while the app is in English,
- *  or the other way round. Switching rebuilds the lesson's cards in the new language (answers so far are kept). */
+/** The lesson's language (EN / മല), next to the headphones: questions, meanings and explanations change where they
+ *  stand, on the same card with the answers so far. The app remembers it for the next lesson. */
 export function LessonLangToggle() {
   const ml = isMl()
-  const flip = () => commit(s => { const to = ml ? 'en' : 'ml'; s.settings.lessonLang = to === (s.settings.lang ?? 'en') ? undefined : to })
+  const flip = async () => {
+    const to = ml ? 'en' : 'ml'
+    try { await setLang(to); commit(s => { s.settings.lessonLang = to }) }
+    catch { toast({ icon: 'alert', title: t("Couldn't load Malayalam"), body: t('Check your connection and try again.') }) }
+  }
   const label = ml ? t('Lesson in Malayalam · switch to English') : t('Lesson in English · switch to Malayalam')
   return <button type="button" className="icon-btn tint lang-toggle" onClick={flip} aria-label={label} title={label}><span lang={ml ? 'ml' : 'en'}>{ml ? 'മല' : 'EN'}</span></button>
 }

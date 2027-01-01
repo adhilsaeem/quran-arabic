@@ -1,6 +1,6 @@
-// Finds every English key of the app's own text: t('…') and tk('…') calls, and `// t-keys: ['…', '…']` comments (for
-// constants that can't call tk). Used by build-ml.mjs (every key needs Malayalam) and by `node scripts/ui-keys.mjs`,
-// which prints the keys that scripts/ml-ui.json doesn't have yet.
+// Finds every English key of the lessons' own text: lt('…') and lk('…') calls (the app's text, t(), is English only).
+// Used by build-ml.mjs (every key needs Malayalam) and by `node scripts/ui-keys.mjs`, which prints the keys that
+// scripts/ml-ui.json doesn't have yet.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,12 +20,12 @@ export function uiKeys() {
   for (const f of files) {
     const src = fs.readFileSync(f, 'utf8')
     const rel = path.relative(root, f)
-    for (const m of src.matchAll(new RegExp(String.raw`\bt[k]?\(\s*(?:${LIT})`, 'g'))) {
+    for (const m of src.matchAll(new RegExp(String.raw`\bl[tk]\(\s*(?:${LIT})`, 'g'))) {
       const k = unescape(m[1] ?? m[2] ?? m[3])
       if (!keys.has(k)) keys.set(k, rel)
     }
     // t(someVariable): fine when the value is a tk()/t-keys key; listed so they can be checked by eye
-    for (const m of src.matchAll(/\bt\(\s*([A-Za-z_$][\w$.?!\[\]]*)\s*[,)]/g)) dynamic.push(`${rel}: t(${m[1]})`)
+    for (const m of src.matchAll(/\blt\(\s*([A-Za-z_$][\w$.?!\[\]]*)\s*[,)]/g)) dynamic.push(`${rel}: t(${m[1]})`)
     for (const m of src.matchAll(/\/\/\s*t-keys:\s*\[(.*)\]/g)) for (const x of m[1].matchAll(new RegExp(LIT, 'g'))) { const k = unescape(x[1] ?? x[2] ?? x[3]); if (!keys.has(k)) keys.set(k, rel) }
   }
   return { keys, dynamic }

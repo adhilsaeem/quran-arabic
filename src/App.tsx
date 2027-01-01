@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Spinner } from './components/bits'
 import Toasts from './components/game/Toast'
-import { lang as curLang, isLessonPath, langFor, loadAll, setLang } from './lib/data'
+import { isLessonPath, langFor, loadAll, setLang, useLang } from './lib/data'
 import { setLessonQuiet } from './lib/audio'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
 import { commit, commitWith, getState, useStore } from './lib/store'
@@ -42,13 +42,13 @@ export default function App() {
   const [err, setErr] = useState(false)
   const [tries, setTries] = useState(0)
   const theme = useTheme()
-  // meanings in English or Malayalam: the screens redraw once Malayalam has loaded
-  // (a lesson can have its own language: settings.lessonLang, the EN / മല button in the lesson)
+  // the app is in English; lessons can be in Malayalam (settings.lessonLang, the EN / മല button in the lesson).
+  // A change redraws the screen as it is: nothing is remounted, so the learner keeps their place and answers
   const { pathname } = useLocation()
   const want = langFor(pathname, useStore().settings)
-  const [langKey, setLangKey] = useState(curLang())
-  useEffect(() => { document.documentElement.lang = langKey === 'ml' ? 'ml' : 'en'; document.documentElement.dataset.lang = langKey }, [langKey])
-  useEffect(() => { let on = true; setLang(want).then(() => on && setLangKey(want), () => on && setLangKey(curLang())); return () => { on = false } }, [want])
+  const lang = useLang()
+  useLayoutEffect(() => { document.documentElement.dataset.lang = lang }, [lang])
+  useLayoutEffect(() => { setLang(want).catch(() => {}) }, [want])
   // audio switched off in a lesson comes back on once the lesson is left (not when its language is switched)
   const inLesson = isLessonPath(pathname)
   useEffect(() => { if (!inLesson) setLessonQuiet(false) }, [inLesson])
@@ -80,7 +80,7 @@ export default function App() {
       <main className={focus ? 'focus' : ''}>
         {err ? <div className="center-page"><h1>{t("Couldn't load the course")}</h1><p className="muted">{t('Check your connection and try again.')}</p><button className="btn primary" onClick={() => setTries(n => n + 1)}>{t('Retry')}</button></div>
           : !data ? <div className="center-page"><Spinner label={t('Loading the course…')} /></div> : (
-            <DataCtx.Provider value={data} key={langKey}>
+            <DataCtx.Provider value={data}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/welcome" element={<Onboarding />} />

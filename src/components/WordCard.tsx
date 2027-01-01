@@ -27,7 +27,7 @@ export function Example({ word, refKey, load = true }: { word: Word; refKey: str
     <figure className="example">
       <VerseText words={state.v.w} refKey={refKey} cls={w => (word.of ? isToken(word, w) : ofWord(word, w)) ? 'hl' : ''} />
       <figcaption>
-        <Trans en={state.v.t} ml={state.v.ml} />
+        <Trans en={state.v.t} vref={refKey} />
         <div className="ref">{t('Quran {ref}', { ref: refKey })}</div>
       </figcaption>
     </figure>

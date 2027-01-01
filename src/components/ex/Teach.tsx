@@ -6,7 +6,8 @@ import DuaText, { useDuaPlayer } from '../DuaText'
 import type { Dua } from '../../lib/data'
 import { Icon } from '../Icon'
 import { Ornament, StarIcon } from '../Ornament'
-import { t } from '../../lib/i18n'
+import { grammarText } from '../../lib/grammar'
+import { lt, t } from '../../lib/i18n'
 
 type TeachItem = Extract<Item, { t: 'word' | 'letter' | 'note' | 'dua' | 'rule' | 'compare' }>
 
@@ -17,30 +18,33 @@ export default function Teach({ item, onKnow }: { item: TeachItem; active?: bool
   if (item.t === 'compare') return (
     <article className="card rule-card compare-card">
       <span className="kicker"><StarIcon size={13} />{t('COMPARE')}<StarIcon size={13} /></span>
-      <h2>{item.title}</h2>
-      <p>{item.sub}</p>
+      <h2>{item.title()}</h2>
+      <p>{item.sub()}</p>
       <Ornament />
       <ul className="compare-rows">{item.rows.map((r, i) => <li key={i}>
         <Ar className="med">{r.ar}</Ar>
-        <span className="cr-en"><b>{r.en}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note}</small>}</span>
+        <span className="cr-en"><b>{r.en()}</b>{r.tr && <i>{r.tr}</i>}{r.note && <small>{r.note()}</small>}</span>
         {r.ctx ? <p className="cr-ctx"><span className="ar" dir="rtl" lang="ar">{r.ctx[0]} <mark>{r.ctx[1]}</mark> {r.ctx[2]}</span><small className="ref">{t('Quran {ref}', { ref: r.ref ?? r.at ?? '' })}</small></p>
           : r.ref && <small className="ref cr-ref">{t('Quran {ref}', { ref: r.ref })}</small>}
       </li>)}</ul>
     </article>
   )
-  if (item.t === 'rule') return (
+  if (item.t === 'rule') {
+    const g = grammarText(item.grammar), rule = g.rules[item.n]
+    return (
     <article className="card rule-card">
-      <span className="kicker"><StarIcon size={13} />{t('GRAMMAR · {name}', { name: item.grammar.toUpperCase() })}<StarIcon size={13} /></span>
-      <h2>{item.rule.title}</h2>
-      <p>{item.rule.body}</p>
+      <span className="kicker"><StarIcon size={13} />{t('GRAMMAR · {name}', { name: g.title.toUpperCase() })}<StarIcon size={13} /></span>
+      <h2>{rule.title}</h2>
+      <p>{rule.body}</p>
       <Ornament />
-      <ul className="rule-ex">{item.rule.ex.map(e => <li key={e.to}>
+      <ul className="rule-ex">{rule.ex.map(e => <li key={e.to}>
         <span className="from"><Ar className="med">{e.from}</Ar><small>{e.fromEn}</small></span>
         <Icon name="next" className="arrow" />
         <span className="to"><Ar className={e.to.includes(' ') ? 'med phrase' : 'med'}>{e.to}</Ar><small><i>{e.tr}</i> · {e.toEn}</small></span>
       </li>)}</ul>
     </article>
   )
+  }
   if (item.t === 'letter') {
     const l = item.letter, f = forms(l)
     return (
@@ -48,19 +52,19 @@ export default function Teach({ item, onKnow }: { item: TeachItem; active?: bool
         <div className="new-badge">{t('New letter')}</div>
         <div className="headword"><Ar className="huge">{l.ch}</Ar><SayIt text={l.ch} big /></div>
         <div className="meaning">{l.name}</div>
-        <div className="translit">{t('sounds like: {hint}', { hint: t(l.hint) })}</div>
+        <div className="translit">{lt('sounds like: {hint}', { hint: lt(l.hint)() })()}</div>
         <div className="forms-row" aria-label={t('Its shapes in a word')}>
           {(['final', 'medial', 'initial', 'isolated'] as const).map(k => <div key={k} className="form-cell"><Ar className="med">{f[k]}</Ar><span className="muted small">{k === 'initial' ? t('start') : k === 'medial' ? t('middle') : k === 'final' ? t('end') : t('alone')}</span></div>)}
         </div>
-        {!l.joins && <p className="muted small">{t('This letter never joins to the letter after it.')}</p>}
+        {!l.joins && <p className="muted small">{lt('This letter never joins to the letter after it.')()}</p>}
       </article>
     )
   }
   return (
     <article className="card note-card">
       <div className="new-badge">{t('Tip')}</div>
-      <h2>{item.title}</h2>
-      <p>{item.body}</p>
+      <h2>{item.title()}</h2>
+      <p>{item.body()}</p>
       {item.ar && <div className="note-ar">{item.ar.map(a => <Ar key={a} className="med">{a}</Ar>)}</div>}
     </article>
   )

@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon'
 import { Girih, StarIcon } from '../components/Ornament'
 import { VerseText } from '../components/WordSheet'
 import { Wordmark } from '../components/Wordmark'
-import { gloss, isMl } from '../lib/data'
+import { gloss } from '../lib/data'
 import { useData } from '../lib/DataContext'
 import { levelInfo, planSteps, verseOfDay } from '../lib/engine'
 import { grammarById, grammarText } from '../lib/grammar'
@@ -21,7 +21,7 @@ const pct = (x: number) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)
 /** the Hijri date (Umm al-Qurā), or '' where the browser has no Islamic calendar */
 function hijri(t: Date) {
   try {
-    const parts = new Intl.DateTimeFormat(`${isMl() ? 'ml-IN' : 'en-GB'}-u-ca-islamic-umalqura`, { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(t)
+    const parts = new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(t)
     const get = (k: string) => parts.find(p => p.type === k)?.value ?? ''
     const y = get('year').replace(/\D/g, '')
     return y.length === 4 ? `${get('day')} ${get('month')} ${y}` : ''
@@ -65,7 +65,7 @@ export default function Home() {
       <Girih height={220} />
       <div className="home-title">
         <Wordmark height={44} />
-        <div className="caption">{now.toLocaleDateString(isMl() ? 'ml-IN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{hj && <> · {hj}</>}</div>
+        <div className="caption">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{hj && <> · {hj}</>}</div>
       </div>
 
       <section className="card hero-q" aria-label={t('Your Quran understanding')}>
@@ -82,7 +82,7 @@ export default function Home() {
         {vod && <div className="vod">
           <div className="vod-head"><StarIcon size={14} /> {t('Verse of the day')}</div>
           <VerseText words={vod.words} refKey={vod.ref} cls={w => vod.isKnown(w[1]) ? 'vk' : 'vu'} />
-          <Trans className="vod-en" en={vod.en.replace(/\s*[-–—]\s*$/, "")} ml={vod.ml} />
+          <Trans className="vod-en" en={vod.en.replace(/\s*[-–—]\s*$/, "")} />
           <div className="vod-ref">{t('Quran {ref} · {known} of {total} words known · tap a word', { ref: vod.ref, known: vod.known, total: vod.words.length })}</div>
         </div>}
       </section>

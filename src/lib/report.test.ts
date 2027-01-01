@@ -13,7 +13,7 @@ afterEach(() => { store.clear() })
 describe('problem reports', () => {
   it('describes the card the learner saw', () => {
     expect(describeCard({ t: 'word', word })).toMatchObject({ t: 'word', ar: 'يَوْم', en: 'day', wids: [7], words: [{ id: 7, ar: 'يَوْم', en: 'day' }] })
-    const c = describeCard({ t: 'choice', kind: 'meaning', wid: 7, word, prompt: 'What does this mean?', options: [{ id: 'a', text: 'day' }, { id: 'b', text: 'night' }], answer: 'a' })
+    const c = describeCard({ t: 'choice', kind: 'meaning', wid: 7, word, prompt: () => 'What does this mean?', options: [{ id: 'a', text: () => 'day' }, { id: 'b', text: () => 'night' }], answer: 'a' })
     expect(c).toMatchObject({ t: 'choice', kind: 'meaning', ar: 'يَوْم', answer: 'day', options: ['day', 'night'] })
   })
   it('keeps a report that could not be sent and sends it later', async () => {

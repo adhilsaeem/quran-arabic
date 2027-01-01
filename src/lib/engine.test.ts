@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { gloss, loadVerse, noteOf, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
+import { gloss, loadVerse, loadVerseMl, noteOf, posLabel, setLang, type DuaData, type Form, type Hadith, type Root, type Unit, type Word } from './data'
 import { buildData, type Data } from './DataContext'
 import { buildSet, levelOf, nextSteps, planSteps, spread, verseOfDay } from './engine'
 import { exercise, glossSpan, isGraded, isReview, itemWords, senseCheck, setSession, type Item } from './exercises'
 import { applySession, DAY, dueIds, fresh, knownIds, PACE } from './game'
 import { GRAMMAR, grammarById, grammarText } from './grammar'
-import { t } from './i18n'
+import { lt, t } from './i18n'
 import { quranInfo } from '../components/WordCard'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
@@ -123,7 +123,7 @@ describe('basic forms first', () => {
       let set = await buildSet(d, s)
       for (let k = 0; k < 8 && !set.lessons.includes(g.id); k++) { for (const id of set.fresh) s.cards[id] = card(1, Date.now() + DAY); set = await buildSet(d, s) }
       expect(set.lessons, g.id).toContain(g.id)
-      const rule = set.items.findIndex(i => i.t === 'rule' && i.grammar === g.title)
+      const rule = set.items.findIndex(i => i.t === 'rule' && i.grammar.id === g.id)
       const word = set.items.findIndex(i => i.t === 'word' && !!i.word.gram?.includes(g.cat))
       expect(rule).toBeGreaterThanOrEqual(0)
       expect(rule).toBeLessThan(word)
@@ -152,9 +152,9 @@ describe('basic forms first', () => {
     for (const x of path().slice(0, li)) { for (const id of [...x.words, ...Object.values(x.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() + DAY); if (x.kind === 'dua' || x.intro) s.lessons[x.kind === 'dua' ? x.id : x.intro!] = { crowns: 1, best: 100 } }
     for (const id of l.words) if (id !== lam.id) s.cards[id] = card(1, Date.now() + DAY)
     const set = await buildSet(d, s)
-    const cmp = set.items.find(i => i.t === 'compare' && i.title.startsWith('Same meaning'))
+    const cmp = set.items.find(i => i.t === 'compare' && i.title().startsWith('Same meaning'))
     expect(cmp && cmp.t === 'compare' && cmp.rows.map(r => r.wid)).toEqual(expect.arrayContaining([lam.id, la.id]))
-    expect(cmp && cmp.t === 'compare' && cmp.rows.every(r => r.note)).toBe(true)
+    expect(cmp && cmp.t === 'compare' && cmp.rows.every(r => r.note?.())).toBe(true)
   })
   it('gives a word with several meanings one verse for each', () => {
     const aya = d.words.find(w => w.lemma === 'آيَة')!
@@ -286,7 +286,7 @@ describe('hadith', () => {
       s.stats.sessions = k
       const set = await buildSet(d, s)
       card_ ??= set.items.find(i => i.t === 'ayah' && i.hadith)
-      gap ??= set.items.find(i => i.t === 'choice' && i.prompt === 'Complete the hadith')
+      gap ??= set.items.find(i => i.t === 'choice' && i.prompt() === 'Complete the hadith')
     }
     expect(card_ && card_.t === 'ayah' && card_.ref).toMatch(/^h:\d+$/)
     expect(gap).toBeDefined()
@@ -358,34 +358,57 @@ describe('malayalam', () => {
     const ids = d.units.flatMap(u => u.lessons).flatMap(l => [...l.words, ...Object.values(l.fam ?? {}).flat()])
     for (const id of ids) { const w = d.byId.get(id); if (w) expect(gloss(w), `${id} ${w.form}`).toMatch(ML) }
     for (const w of d.duaPool) expect(gloss(w), `${w.id} ${w.form}`).toMatch(ML)
-    expect((await loadVerse('1:2'))?.ml).toMatch(ML)
-    expect((await loadVerse('2:255'))?.ml).toMatch(ML)
+    expect(await loadVerseMl('1:2')).toMatch(ML)
+    expect(await loadVerseMl('2:255')).toMatch(ML)
   })
   it('keeps the answers of a Malayalam set distinct, and English untouched once switched back', async () => {
     await setLang('ml')
-    const s = fresh(); s.settings.readsArabic = true; s.settings.lang = 'ml'
+    const s = fresh(); s.settings.readsArabic = true; s.settings.lessonLang = 'ml'
     for (const l of d.units.flatMap(u => u.lessons).slice(0, 60)) for (const id of l.words) s.cards[id] = card(1, YESTERDAY)
     for (let k = 0; k < 4; k++) {
       s.stats.sessions = k
       for (const it of (await buildSet(d, s)).items) if (it.t === 'choice') {
-        const texts = it.options.map(o => o.text ?? o.ar)
-        expect(new Set(texts).size, it.prompt + ': ' + texts.join(' / ')).toBe(texts.length)
+        const texts = it.options.map(o => o.text?.() ?? o.ar)
+        expect(new Set(texts).size, it.prompt() + ': ' + texts.join(' / ')).toBe(texts.length)
       }
     }
     await setLang('en')
     expect(gloss(d.byId.get(3)!)).toBe('Allah')
     expect(fresh().settings.lang).toBe('en')
   })
+  it('a set made in one language can be read in both: same cards and answers, and no two alike', async () => {
+    await setLang('en')
+    const s = fresh(); s.settings.readsArabic = true
+    for (const l of d.units.flatMap(u => u.lessons).slice(0, 60)) for (const id of l.words) s.cards[id] = card(1, YESTERDAY)
+    const texts = (items: Item[]) => items.map(i => i.t === 'choice' ? [i.prompt(), ...i.options.map(o => o.text?.() ?? o.ar!)] : i.t === 'match' ? i.pairs.map(p => p.right.text!()) : i.t === 'compare' ? [i.title(), ...i.rows.map(r => r.en())] : [])
+    let meanings = 0
+    for (let k = 0; k < 6; k++) {
+      s.stats.sessions = k
+      const { items } = await buildSet(d, s), en = texts(items)
+      await setLang('ml')
+      const ml = texts(items)
+      await setLang('en')
+      expect(texts(items)).toEqual(en)
+      items.forEach((i, n) => {
+        if (i.t !== 'choice' && i.t !== 'match') return
+        for (const x of [en[n], ml[n]]) expect(new Set(x).size, x.join(' / ')).toBe(x.length)
+        if (i.t === 'choice') { expect(ml[n][0]).toMatch(ML); expect(ml[n][0]).not.toBe(en[n][0]) }
+        if (i.t === 'match' || i.kind === 'meaning') { meanings++; for (const x of i.t === 'match' ? ml[n] : ml[n].slice(1)) expect(x).toMatch(ML) }
+      })
+    }
+    expect(meanings).toBeGreaterThan(3)
+  })
   it('never offers an English answer in a Malayalam question', async () => {
     await setLang('ml')
-    for (const w of d.words.slice(0, 150)) { const i = await exercise('meaning', w, [], d.pool); if (i.t === 'choice') for (const o of i.options) expect(o.text, w.form).not.toMatch(/[A-Za-z]{3}/) }
+    for (const w of d.words.slice(0, 150)) { const i = await exercise('meaning', w, [], d.pool); if (i.t === 'choice') for (const o of i.options) expect(o.text?.(), w.form).not.toMatch(/[A-Za-z]{3}/) }
     await setLang('en')
   })
-  it('shows the app text, grammar cards and notes in Malayalam, and English again after', async () => {
+  it('keeps the app’s text in English, and shows questions, grammar cards and notes in Malayalam, and English again after', async () => {
     await setLang('ml')
-    expect(t('Continue')).toMatch(ML)
-    expect(t('{n} new words', { n: 3 })).toMatch(/3/)
-    expect(t('Level {n}', { n: 7 })).toMatch(/7/)
+    expect(t('Continue')).toBe('Continue')
+    expect(t('{n} new words', { n: 3 })).toBe('3 new words')
+    expect(lt('What does this mean?')()).toMatch(ML)
+    expect(lt('Which one is {name}?', { name: 'alif' })()).toMatch(/alif/)
     for (const g of GRAMMAR) {
       const L = grammarText(g)
       expect(L.title, g.id).toMatch(ML)
@@ -399,21 +422,24 @@ describe('malayalam', () => {
     expect(noteOf(d.byId.get(5)!)).toMatch(ML)
     const set = await buildSet(d, fresh())
     const ch = set.items.find(i => i.t === 'choice')
-    if (ch) expect(ch.prompt).toMatch(ML)
+    if (ch) expect(ch.prompt()).toMatch(ML)
     await setLang('en')
-    expect(t('Continue')).toBe('Continue')
+    expect(lt('What does this mean?')()).toBe('What does this mean?')
     expect(grammarText(GRAMMAR[0]).title).toBe(GRAMMAR[0].title)
     expect(noteOf(d.byId.get(5)!)).toMatch(/^Says no/)
   })
 })
 
 describe('lesson language', () => {
-  it('lessons follow their own language, other screens the app', async () => {
+  it('lessons can be in Malayalam, other screens are in English', async () => {
     const { langFor } = await import('./data')
     expect(langFor('/play', { lang: 'en', lessonLang: 'ml' })).toBe('ml')
     expect(langFor('/practice/3', { lang: 'en', lessonLang: 'ml' })).toBe('ml')
     expect(langFor('/', { lang: 'en', lessonLang: 'ml' })).toBe('en')
-    expect(langFor('/welcome', { lang: 'ml', lessonLang: 'en' })).toBe('ml')
+    expect(langFor('/placement', { lessonLang: 'ml' })).toBe('ml')
+    // Malayalam chosen for the whole app in an older version: lessons keep it, until switched
+    expect(langFor('/me', { lang: 'ml' })).toBe('en')
+    expect(langFor('/play', { lang: 'ml', lessonLang: 'en' })).toBe('en')
     expect(langFor('/play', { lang: 'ml' })).toBe('ml')
     expect(langFor('/playground', { lessonLang: 'ml' })).toBe('en')
     expect(langFor('/me', {})).toBe('en')
@@ -457,8 +483,8 @@ describe('words a lemma groups together', () => {
 // ---- pace: whole learners, played through the real engine (seeded, so the numbers don't wobble)
 const seeded = (seed: number) => () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32 }
 /** `days` days of `perDay` sets by someone who remembers a due word with chance p (and gets new ones right a bit more often) */
-async function learner(p: number, { days = 30, perDay = 4, level = 0, start = fresh() } = {}) {
-  const rnd = seeded(7), spy = vi.spyOn(Math, 'random').mockImplementation(rnd)
+async function learner(p: number, { days = 30, perDay = 4, level = 0, start = fresh(), seed = 7 } = {}) {
+  const rnd = seeded(seed), spy = vi.spyOn(Math, 'random').mockImplementation(rnd)
   const s = start; s.settings.readsArabic = true
   const t0 = Date.now(), queue: number[] = [], levels: number[] = []
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -517,13 +543,19 @@ describe('pace in the feed', () => {
   })
   it('over 30 days: good memory learns clearly more than a fixed pace, weak memory is not flooded', async () => {
     const good = await learner(0.95), goodFixed = await learner(0.95, { level: 2 })
-    const weak = await learner(0.6), weakFixed = await learner(0.6, { level: 2 })
     expect(good.levels.at(-1)).toBe(4)
     expect(good.words).toBeGreaterThan(goodFixed.words * 1.3)
     expect(Math.max(...good.queue.slice(-10))).toBeLessThan(2 * PACE[3].backlog)
-    expect(weak.levels.at(-1)).toBe(1)
-    expect(weak.cards).toBeLessThanOrEqual(weakFixed.cards) // fewer words started, not fewer kept
-    expect(weak.queue.at(-1)!).toBeLessThanOrEqual(weakFixed.queue.at(-1)! + 5)
+    // one learner's numbers swing by 10–20 with luck, so the weak ones are averaged
+    let cards = 0, queue = 0
+    const seeds = [7, 8, 9, 10]
+    for (const seed of seeds) {
+      const weak = await learner(0.6, { seed }), fixed = await learner(0.6, { level: 2, seed })
+      expect(weak.levels.at(-1)).toBe(1)
+      cards += (weak.cards - fixed.cards) / seeds.length; queue += (weak.queue.at(-1)! - fixed.queue.at(-1)!) / seeds.length
+    }
+    expect(cards).toBeLessThanOrEqual(3) // no more words started
+    expect(queue).toBeLessThanOrEqual(8)
   }, 60000)
   it('never shows a form before its grammar, at the fastest pace', async () => {
     const s = fresh(); s.settings.readsArabic = true

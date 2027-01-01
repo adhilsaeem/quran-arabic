@@ -28,14 +28,15 @@ export default function Match({ item, onAnswer }: { item: MatchItem; onAnswer: (
     }
   }
   const cls = (side: 'l' | 'r', o: Opt) => 'opt match-opt'
+    + (o.text && /\S{16}/.test(o.text()) ? ' long' : '')
     + (done.has(o.id) ? ' matched' : '')
     + (sel?.side === side && sel.id === o.id ? ' selected' : '')
     + (bad?.split('|').includes(side + o.id) ? ' shake wrong' : '')
-  const cell = (o: Opt) => o.ar ? <Ar className="optar">{o.ar}</Ar> : <span>{o.text}</span>
+  const cell = (o: Opt) => o.ar ? <Ar className="optar">{o.ar}</Ar> : <span>{o.text?.()}</span>
 
   return (
     <div className="ex">
-      <h2 className="prompt">{item.prompt}</h2>
+      <h2 className="prompt">{item.prompt()}</h2>
       {/* one grid, filled row by row, so every row of tiles lines up and all tiles are the same height */}
       <div className="match" role="group" aria-label={t('Pairs')}>
         {left.map((o, k) => [

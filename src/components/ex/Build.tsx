@@ -4,7 +4,7 @@ import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar, Speak } from '../bits'
 import { Icon } from '../Icon'
-import { t } from '../../lib/i18n'
+import { lt, t } from '../../lib/i18n'
 
 type BuildItem = Extract<Item, { t: 'build' }>
 
@@ -19,7 +19,7 @@ export default function Build({ item, onAnswer }: { item: BuildItem; onAnswer: (
   }
   return (
     <div className="ex">
-      <h2 className="prompt">{t('Spell the word for “{w}”', { w: gloss(item.word) })}</h2>
+      <h2 className="prompt">{lt('Spell the word for “{w}”', { w: gloss(item.word) })()}</h2>
       <div className="stimulus"><Speak word={item.word} big label={t('Hear the word')} /></div>
       <div className={'build-slot' + (checked ? (built === item.answer ? ' right' : ' wrong') : '')} aria-live="polite">
         <Ar className="big">{built || ' '}</Ar>

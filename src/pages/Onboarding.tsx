@@ -31,10 +31,6 @@ export default function Onboarding() {
         <Ar className="huge onboard-ar">قُرْآن</Ar>
         <h1>{t('Understand what you recite')}</h1>
         <p className="muted">{t('The words of your salah, duas and the Quran, a few minutes a day.')}</p>
-        <div className="lang-pick" role="group" aria-label={t('Meanings in')}>
-          <span className="small muted">{t('Meanings in')}</span>
-          {([['en', 'English'], ['ml', 'മലയാളം']] as const).map(([k, l]) => <button key={k} type="button" className={'chip' + ((s.settings.lang ?? 'en') === k ? ' on' : '')} aria-pressed={(s.settings.lang ?? 'en') === k} onClick={() => commit(x => { x.settings.lang = k })}>{l}</button>)}
-        </div>
         <button className="btn primary wide big-btn" onClick={() => setStep(account ? 2 : 1)}>{t('Get started')}</button>
       </>}
       {step === 1 && !form && <>

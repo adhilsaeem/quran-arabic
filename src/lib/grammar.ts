@@ -5,7 +5,7 @@ import { bare, gloss, mlData, type Lesson, type Word } from './data'
 import type { Data } from './DataContext'
 import type { Item, Opt } from './exercises'
 import type { State } from './game'
-import { t } from './i18n'
+import { lt } from './i18n'
 
 /** one worked example: basic form → changed form */
 export interface RuleEx { from: string; fromEn: string; to: string; toEn: string; tr: string }
@@ -136,10 +136,9 @@ const shuffle = <T,>(a: readonly T[]) => { const r = [...a]; for (let i = r.leng
  * don't count as learning those forms (they come later in a forms lesson, with their own card).
  */
 export function buildGrammar(d: Data, s: State, lesson: Lesson): Item[] {
-  const g0 = grammarById.get(lesson.id)
-  if (!g0) return []
-  const g = grammarText(g0)
-  const items: Item[] = g.rules.map(r => ({ t: 'rule', grammar: g.title, rule: r }))
+  const g = grammarById.get(lesson.id)
+  if (!g) return []
+  const items: Item[] = g.rules.map((_, n) => ({ t: 'rule', grammar: g, n }))
   const known = (id: number) => !!s.cards[id]
   const cands = [...d.formsOf.values()].flat().filter(f => f.cats!.length === 1 && f.cats![0] === g.cat && bare(f.form) !== bare(d.byId.get(f.of!)!.form))
   const pickd = [...shuffle(cands.filter(f => known(f.of!))), ...cands.filter(f => !known(f.of!))].slice(0, 3)
@@ -148,7 +147,7 @@ export function buildGrammar(d: Data, s: State, lesson: Lesson): Item[] {
     const others = shuffle(cands.filter(x => x.of !== f.of && gloss(x) !== gloss(f))).slice(0, 2)
     const opts: Word[] = [f, base, ...others]
     const options: Opt[] = shuffle(opts).map(w => ({ id: String(w.id), ar: w.form }))
-    items.push({ t: 'choice', kind: 'grammar', prompt: t('Which one means…'), text: gloss(f), options, answer: String(f.id) })
+    items.push({ t: 'choice', kind: 'grammar', prompt: lt('Which one means…'), text: () => gloss(f), options, answer: String(f.id) })
   }
   return items
 }

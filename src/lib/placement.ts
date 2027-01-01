@@ -1,5 +1,5 @@
 // The placement check: finds where in the course someone who already knows Quran words should start.
-import type { Word } from './data'
+import { lessonReady, type Word } from './data'
 import type { Data } from './DataContext'
 import { exercise, setSession, shuffle, type Item } from './exercises'
 import { placeCard, type State } from './game'
@@ -14,6 +14,7 @@ const unitWords = (d: Data, u: number) => d.units[u].lessons.filter(l => l.kind 
 
 /** One round: five words of the rung's unit, "What does this mean?". */
 export async function buildRound(d: Data, s: State, rung: number): Promise<Item[]> {
+  await lessonReady()
   setSession(s)
   const ws = unitWords(d, RUNGS[rung])
   return Promise.all(shuffle(ws).slice(0, ROUND).map(w => exercise('meaning', w, ws, d.pool)))

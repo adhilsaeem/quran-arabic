@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Choice from '../components/ex/Choice'
 import { Icon } from '../components/Icon'
 import { Khatam } from '../components/Ornament'
-import { Spinner } from '../components/bits'
+import { LessonLangToggle, Spinner } from '../components/bits'
 import { useData } from '../lib/DataContext'
 import type { Item } from '../lib/exercises'
 import { applyPlacement, buildRound, newlyKnown, ROUND, ROUND_PASS, RUNGS, startAfter } from '../lib/placement'
@@ -71,6 +71,7 @@ export default function Placement() {
         <button className="close-btn" aria-label={t('Close')} onClick={leave}><span><Icon name="close" size={16} /></span></button>
         <div className="feed-progress" role="progressbar" aria-label={t('Round {n}', { n: rung + 1 })} aria-valuemin={0} aria-valuemax={ROUND} aria-valuenow={i}><div style={{ width: `${(i / ROUND) * 100}%` }} /></div>
         <span className="small muted">{t('Round {n}', { n: rung + 1 })}</span>
+        <LessonLangToggle />
       </div>
       {item?.t === 'choice' ? <>
         <Choice key={`${rung}:${i}`} item={item} onAnswer={answer} />

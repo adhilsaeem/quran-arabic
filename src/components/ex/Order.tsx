@@ -3,7 +3,7 @@ import type { Item } from '../../lib/exercises'
 import { feedback } from '../../lib/sound'
 import { Ar } from '../bits'
 import { Icon } from '../Icon'
-import { t } from '../../lib/i18n'
+import { lt, t } from '../../lib/i18n'
 
 type OrderItem = Extract<Item, { t: 'order' }>
 
@@ -17,11 +17,11 @@ export default function Order({ item, onAnswer }: { item: OrderItem; onAnswer: (
   const check = () => { if (checked !== null || used.length !== item.words.length) return; const r = ok(); setChecked(r); onAnswer(r) }
   return (
     <div className="ex">
-      <h2 className="prompt">{item.prompt}</h2>
-      <p className="hint">“{item.en}”</p>
+      <h2 className="prompt">{item.prompt()}</h2>
+      <p className="hint">“{item.en()}”</p>
       <div className={'order-slot' + (checked === null ? '' : checked ? ' right' : ' wrong')} dir="rtl" aria-live="polite">
         {built.length ? built.map((t, k) => <button key={k} className="order-w" disabled={checked !== null} onClick={() => setUsed(u => u.filter((_, j) => j !== k))}><Ar>{item.words[t].form}</Ar></button>)
-          : <span className="muted small" dir="ltr">{t('Tap the words below, starting from the right')}</span>}
+          : <span className="muted small" dir="ltr">{lt('Tap the words below, starting from the right')()}</span>}
       </div>
       {checked === false && <div className="small">{t('Correct order:')} <Ar className="med">{item.words.map(w => w.form).join(' ')}</Ar></div>}
       <div className="tiles order-tiles" dir="rtl">

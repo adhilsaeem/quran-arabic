@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { latin, translit } from '../../lib/data'
 import type { Item } from '../../lib/exercises'
 import { Ar, Speak } from '../bits'
-import { t } from '../../lib/i18n'
+import { lt, t } from '../../lib/i18n'
 
 type TypeItem = Extract<Item, { t: 'type' }>
 
@@ -22,14 +22,14 @@ export default function TypeIt({ item, onAnswer }: { item: TypeItem; onAnswer: (
   }
   return (
     <div className="ex">
-      <h2 className="prompt">{t('Type how this word is read')}</h2>
+      <h2 className="prompt">{lt('Type how this word is read')()}</h2>
       <div className="stimulus"><div className="headword"><Ar className="big">{item.word.form}</Ar><Speak word={item.word} big /></div></div>
       <form className="type-form" onSubmit={e => { e.preventDefault(); check() }}>
         <input className={'search type-input' + (checked === null ? '' : checked ? ' right' : ' wrong')} value={v} onChange={e => setV(e.target.value)}
           placeholder={t('e.g. kitāb or kitab')} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} disabled={checked !== null} aria-label={t('Transliteration')} />
         {checked === null && <button className="btn primary" disabled={!v.trim()}>{t('Check')}</button>}
       </form>
-      <p className="muted small">{t('Accents are optional: “qala” counts for “qāla”.')}</p>
+      <p className="muted small">{lt('Accents are optional: “qala” counts for “qāla”.')()}</p>
     </div>
   )
 }
