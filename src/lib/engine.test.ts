@@ -16,6 +16,9 @@ beforeAll(() => {
   d = buildData(json<Word[]>('words.json'), json<Root[]>('roots.json'), json<Unit[]>('curriculum.json'), json<DuaData>('duas.json'), json<Form[]>('forms.json'))
 })
 const card = (box: number, due: number) => ({ box, due, seen: 1, wrong: 0, last: 0 })
+// one fixed "due yesterday" time: calling Date.now() per card spreads a big loop over several milliseconds, which
+// changes the order reviews come in (most overdue first) and so which words a set holds (a flaky hadith test)
+const YESTERDAY = Date.now() - DAY
 
 describe('learning stream', () => {
   it('starts with the first course words, in course order, with a prayer lesson soon', () => {
@@ -184,7 +187,7 @@ describe('sets', () => {
     expect(newStepsFor(BACKLOG + 1)).toBe(1)
     expect(newStepsFor(3)).toBe(2)
     const s = fresh(); s.settings.readsArabic = true
-    for (const w of d.words.slice(0, BACKLOG + 10)) s.cards[w.id] = card(1, Date.now() - DAY)
+    for (const w of d.words.slice(0, BACKLOG + 10)) s.cards[w.id] = card(1, YESTERDAY)
     const set = await buildSet(d, s)
     expect(set.mode).toBe('catch-up')
     expect(set.items.filter(isReview).length).toBeGreaterThanOrEqual(8)
@@ -276,7 +279,7 @@ describe('hadith', () => {
   it('shows a hadith once most of its words are known, and never to a beginner', async () => {
     const s = fresh(); s.settings.readsArabic = true; s.stats.sessions = 1
     expect((await buildSet(d, s)).items.some(i => i.t === 'ayah' && i.hadith)).toBe(false)
-    for (const l of path().slice(0, 160)) { for (const id of [...l.words, ...Object.values(l.fam ?? {}).flat()]) s.cards[id] = card(1, Date.now() - DAY); if (l.kind === 'dua' || l.intro || l.soft) s.lessons[l.kind === 'dua' ? l.id : (l.intro ?? l.soft)!] = { crowns: 1, best: 100 } }
+    for (const l of path().slice(0, 160)) { for (const id of [...l.words, ...Object.values(l.fam ?? {}).flat()]) s.cards[id] = card(1, YESTERDAY); if (l.kind === 'dua' || l.intro || l.soft) s.lessons[l.kind === 'dua' ? l.id : (l.intro ?? l.soft)!] = { crowns: 1, best: 100 } }
     let card_: Item | undefined, gap: Item | undefined
     for (let k = 0; k < 12 && !(card_ && gap); k++) {
       s.stats.sessions = k
@@ -303,7 +306,7 @@ describe('home', () => {
     const s = fresh()
     const first = await verseOfDay(d, s, '2026-12-23')
     expect(first?.ref).toBe('1:2')
-    for (const l of path().slice(0, 120)) for (const id of l.words) s.cards[id] = card(1, Date.now() - DAY)
+    for (const l of path().slice(0, 120)) for (const id of l.words) s.cards[id] = card(1, YESTERDAY)
     const a = await verseOfDay(d, s, '2026-12-23'), b = await verseOfDay(d, s, '2026-12-23')
     expect(a?.ref).toBe(b?.ref)
     expect(a!.words.length).toBeGreaterThanOrEqual(3)
@@ -360,7 +363,7 @@ describe('malayalam', () => {
   it('keeps the answers of a Malayalam set distinct, and English untouched once switched back', async () => {
     await setLang('ml')
     const s = fresh(); s.settings.readsArabic = true; s.settings.lang = 'ml'
-    for (const l of d.units.flatMap(u => u.lessons).slice(0, 60)) for (const id of l.words) s.cards[id] = card(1, Date.now() - DAY)
+    for (const l of d.units.flatMap(u => u.lessons).slice(0, 60)) for (const id of l.words) s.cards[id] = card(1, YESTERDAY)
     for (let k = 0; k < 4; k++) {
       s.stats.sessions = k
       for (const it of (await buildSet(d, s)).items) if (it.t === 'choice') {

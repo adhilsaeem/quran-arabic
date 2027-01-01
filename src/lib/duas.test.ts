@@ -84,7 +84,8 @@ describe('duas course', () => {
   })
   it('mixes due review words into a lesson', async () => {
     const s = fresh(), old = d.units[0].lessons[0].words.slice(0, 3)
-    for (const id of old) s.cards[id] = { box: 2, due: Date.now() - DAY, seen: 2, wrong: 0, last: 0 }
+    const yesterday = Date.now() - DAY // one time for all, so review order doesn't depend on timing
+    for (const id of old) s.cards[id] = { box: 2, due: yesterday, seen: 2, wrong: 0, last: 0 }
     const lesson = d.lessons.find(l => l.id === 'c3l1')!
     const items = await buildLesson(d, s, lesson)
     const rev = items.filter(isReview)
