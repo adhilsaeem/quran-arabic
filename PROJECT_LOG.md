@@ -30,7 +30,7 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 
 ## History
 
-### 2027-01-01 · `HASH` Complete word details: every dua word's Quran word, plain types for little words
+### 2027-01-01 · `0fae354` Complete word details: every dua word's Quran word, plain types for little words
 - Asked to check all word details after the "0× / D" report. Audit of every course word, form and dua word (script in the session scratchpad): course words and forms all have a count, a root where they should and example verses; the gaps were dua words and little words.
 - 62 of the 65 dua words not recited in this exact form now point to the Quran word they come from (`q` in duas.json, hand-checked list `QURAN_WORD` in `scripts/build-duas.mjs`): وَبِحَمْدِكَ → حَمْد 43×, اسْمُكَ → اسْم, وَأَشْهَدُ → شَهِدَ, مُحَمَّدًا → مُحَمَّد 4×… The card shows "Quran word · In Quran · Root" and that word's verses. Display only: progress stays on the dua word (unlike `wid`). Only آمِين, يَا and الْفَلَاحِ (root فلح) are "not in the Quran as a word".
 - Little words tagged as nouns with no root now read "time word" (إِذَا, إِذْ, لَمَّا), "place word" (مَعَ, لَدَى), "question word" (كَمْ, أَيْنَ, مَاذَا); their Root tile says "none" instead of "—".
