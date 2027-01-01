@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Reminders turned on
+### 2027-01-02 · `79913c5` Reminders turned on
 - VAPID key pair made (P-256, base64url, the format `@block65/webcrypto-web-push` reads); public key saved as repo variable `VAPID_PUBLIC_KEY`, private key kept in a mode-600 file and saved by the owner as repo secret `VAPID_PRIVATE_KEY`.
 - `push.yml` run by hand: created D1 `quran-arabic-push`, applied the schema, deployed the Worker (cron every 15 min) and its secret. The first run failed with Cloudflare's [10007] race on a new Worker; the second passed.
 - Checked: the Worker answers the site's origin (preflight 204), refuses others (403), reads its database (`/test` → “not subscribed”). Repo variable `VITE_PUSH_URL` set and the site redeployed: the live app carries the Worker URL and public key, and Profile → Reminders no longer says “coming soon”.
