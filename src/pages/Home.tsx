@@ -13,6 +13,8 @@ import { grammarById, grammarText } from '../lib/grammar'
 import { dayKey, dueIds, liveStreak, todayXp } from '../lib/game'
 import { useStore } from '../lib/store'
 import { t } from '../lib/i18n'
+import { AccountOffer } from '../components/AccountSettings'
+import { InstallOffer } from '../components/InstallGuide'
 
 const pct = (x: number) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)
 
@@ -90,6 +92,9 @@ export default function Home() {
         <Link to="/me" className="card hs" aria-label={t('{xp} of {goal} XP today', { xp, goal: s.goal })}><Rings size={22} width={3.5} rings={[[xp / s.goal, '--r2', '--fill']]} /><b>{xp}/{s.goal}</b><span>{t('XP today')}</span></Link>
         <Link to="/me" className="card hs" aria-label={t('Level {n}, {name}', { n: lv.level, name: t(lv.name) })}><StarIcon size={20} /><b>{t('Level {n}', { n: lv.level })}</b><span>{t(lv.name)}</span></Link>
       </div>
+
+      <AccountOffer />
+      <InstallOffer />
 
       <div className="play-dock">
         <Link to="/play" className="play-btn-big continue">

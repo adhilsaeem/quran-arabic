@@ -50,9 +50,10 @@ async function run(b, size, lang, theme) {
   const go = async h => { await p.goto(URL_ + '#' + h); await p.waitForTimeout(300) }
   // first start: language and theme set before the app reads them
   await p.goto(URL_); await p.locator('.onboard').waitFor()
-  await p.evaluate(([k, lang, theme]) => localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: false, xp: 0, goal: 50, days: {}, lessons: {}, cards: {}, achievements: {}, course: 2, settings: { lang, theme, sound: false } })), [KEY, lang, theme])
+  await p.evaluate(([k, lang, theme]) => localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: false, xp: 0, goal: 50, days: {}, lessons: {}, cards: {}, achievements: {}, course: 2, settings: { lang, theme, sound: false } })) || localStorage.setItem('quran-arabic-install-asked', '1'), [KEY, lang, theme])
   await p.reload(); await p.locator('.onboard').waitFor(); await look('1-welcome')
-  await p.locator('.onboard .primary').click(); await look('2-reads')
+  await p.locator('.onboard .primary').click(); await look('2-account')
+  await p.locator('.onboard > .btn.plain').click(); await look('2-reads')
   await p.locator('.choice-card').first().click(); await look('3-knows')
   await p.locator('.choice-card').nth(1).click(); await look('4-goal')
   await p.locator('.choice-card').nth(1).click(); await p.locator('.placement .opt').first().waitFor(); await look('5-placement')

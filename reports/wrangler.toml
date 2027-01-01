@@ -10,9 +10,18 @@ directory = "./public"
 [vars]
 # Sites allowed to send reports (comma separated); preview deploys of these Pages projects are allowed too.
 ORIGINS = "https://quran-arabic.pages.dev"
-# ADMIN_TOKEN is a Worker secret: npx wrangler secret put ADMIN_TOKEN
+# Report alerts (Web Push to the admin's devices): the same key pair as push/ (public key: repo variable VAPID_PUBLIC_KEY).
+VAPID_PUBLIC_KEY = "BBfn76k1mwVNglF2Eug6HtQtsvqQTRkM_ZWzxtJuZ9VmCnpogJuHN8JdCvQihGaWNjrn5Rs9ef79JiqGLAysxwY"
+VAPID_SUBJECT = "https://quran-arabic.pages.dev/"
+# Secrets: ADMIN_TOKEN (npx wrangler secret put ADMIN_TOKEN) and VAPID_PRIVATE_KEY (set by .github/workflows/reports.yml)
 
 [[d1_databases]]
 binding = "DB"
 database_name = "quran-arabic-reports"
 database_id = "d01476db-dc9e-4fc0-a159-b8b65dddae46"
+
+# Account numbers for the admin page (read only): the sync Worker's database (sync/)
+[[d1_databases]]
+binding = "SYNC_DB"
+database_name = "quran-arabic-sync"
+database_id = "d135e73b-e38a-4bb5-a0b4-ade987fc3004"

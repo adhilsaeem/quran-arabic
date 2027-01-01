@@ -2,9 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Saʿy admin · Reports</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<meta name="theme-color" content="#0E1530" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <style>
   :root { --bg:#0E1530; --card:#18203F; --line:#2A3460; --ink:#F4EEDD; --muted:#A9AFC8; --gold:#D9A441; --gold-text:#E2BE6A; --bad:#E06C6C; --good:#6CC49A; --doing:#7DA7E8; color-scheme: dark }
   * { box-sizing:border-box }
@@ -24,6 +29,10 @@
   .err { color:var(--bad); min-height:1.5em; margin:0 }
   .muted { color:var(--muted) } .small { font-size:13px }
   .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px }
+  h2.sec { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted, #888); margin:4px 0 8px; font-weight:600 }
+  .spark { display:flex; align-items:flex-end; gap:3px; height:34px; margin-top:4px }
+  .stat > span { display:block }
+  .spark i { width:8px; background:var(--gold); opacity:.55; border-radius:2px }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:110px }
   .stat b { display:block; font-size:22px }
   .tabs { display:flex; gap:6px; flex-wrap:wrap }
@@ -44,6 +53,40 @@
   details summary { cursor:pointer; color:var(--muted); font-size:13px }
   .pager { display:flex; gap:10px; align-items:center; justify-content:center; margin:20px 0 }
   .empty { text-align:center; color:var(--muted); padding:40px 0 }
+  .alerts { position:relative }
+  .alerts-panel { position:absolute; right:0; top:calc(100% + 8px); width:300px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:10px; box-shadow:0 12px 30px rgb(0 0 0 / .4); z-index:5 }
+  .alerts-panel[hidden] { display:none }
+  .alerts-panel p { margin:0 }
+  .alerts-panel .row { display:flex; gap:8px; flex-wrap:wrap }
+  .hdr-tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+  .on-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px } .on-dot.on { background:var(--good) }
+  /* phones */
+  @media (max-width: 640px) {
+    body { font-size:16px }
+    header { padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); gap:8px }
+    header h1 { flex-basis:100%; font-size:17px }
+    .hdr-tools { width:100%; justify-content:space-between; gap:8px }
+    .hdr-tools .switch { flex:1; font-size:13px }
+    button { min-height:40px; padding:8px 12px }
+    input, select, textarea { font-size:16px; min-height:40px } /* 16px: iPhone does not zoom into the field */
+    main { padding:12px 12px calc(24px + env(safe-area-inset-bottom)) }
+    .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px }
+    #stats { grid-template-columns:repeat(4, 1fr) }
+    .stat { min-width:0; padding:8px 10px }
+    .stat.wide { grid-column:1 / -1 }
+    .stat b { font-size:20px }
+    .stat > span.small { font-size:12px; line-height:1.35 }
+    .tabs { flex-wrap:nowrap; overflow-x:auto; width:100%; padding-bottom:2px; scrollbar-width:none }
+    .tabs button { flex:none }
+    .filters select, .filters input { flex:1 1 100%; min-width:0 }
+    .report { padding:12px; border-radius:12px }
+    .r-actions select { flex:1 1 100% }
+    .r-actions button { flex:1 }
+    .ar { font-size:24px }
+    .alerts { position:static }
+    .alerts-panel { position:fixed; left:12px; right:12px; top:auto; width:auto; margin-top:8px }
+    .login { margin:8vh 16px }
+  }
 </style>
 </head>
 <body>
@@ -80,14 +123,17 @@ function login(msg = '') {
 
 function shell() {
   app.innerHTML = `<header><h1>Saʿy admin · <span>Reports</span></h1>
-      <label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
-      <button id="out">Sign out</button></header>
-    <main><div class="stats" id="stats"></div>
+      <div class="hdr-tools"><label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
+      <div class="alerts"><button id="alerts-btn" aria-expanded="false"><span class="on-dot" id="alerts-dot"></span>Alerts</button><div class="alerts-panel" id="alerts-panel" hidden></div></div>
+      <button id="out">Sign out</button></div></header>
+    <main><h2 class="sec">Accounts</h2><div class="stats" id="accounts"><div class="stat"><span class="muted small">Loading…</span></div></div>
+      <h2 class="sec">Reports</h2><div class="stats" id="stats"></div>
       <div class="filters"><div class="tabs" id="tabs"></div>
         <select id="reason"><option value="">All reasons</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
         <input id="q" type="search" placeholder="Search message, word, note, lesson…" /></div>
       <div id="list"></div><div class="pager" id="pager"></div></main>`
   app.querySelector('#out').onclick = () => signOut()
+  setupAlerts()
   const tabs = app.querySelector('#tabs')
   tabs.innerHTML = [['open', 'Open'], ['doing', 'In progress'], ['fixed', 'Fixed'], ['dismissed', 'Dismissed'], ['', 'All']].map(([k, v]) => `<button data-s="${k}" aria-pressed="${view.status === k}">${v}</button>`).join('')
   tabs.onclick = e => { const b = e.target.closest('button'); if (!b) return; view.status = b.dataset.s; view.offset = 0; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); load() }
@@ -102,13 +148,27 @@ function shell() {
     sw.disabled = false
   }
   load()
+  loadAccounts()
+}
+
+async function loadAccounts() {
+  const el = app.querySelector('#accounts')
+  try {
+    const a = await api('accounts')
+    const max = Math.max(1, ...a.signups.map(x => x.n))
+    const stat = (label, n, sub = '') => `<div class="stat"><span class="muted small">${label}</span><b>${n}</b>${sub ? `<span class="muted small">${sub}</span>` : ''}</div>`
+    el.innerHTML = stat('Accounts', a.total, `${a.learning} with progress`)
+      + stat('New', a.new7, `this week · ${a.new30} in 30 days`)
+      + stat('Active', a.active7, `saved this week · ${a.active1} today · ${a.active30} in 30 days`)
+      + `<div class="stat wide"><span class="muted small">Sign-ups, last 14 days</span><div class="spark" role="img" aria-label="${a.signups.map(x => `${x.d}: ${x.n}`).join(', ')}">${a.signups.map(x => `<i title="${x.d}: ${x.n}" style="height:${Math.max(2, Math.round(x.n / max * 32))}px"></i>`).join('')}</div></div>`
+  } catch (e) { el.innerHTML = `<div class="stat"><span class="muted small">Accounts</span><span class="small">${esc(e.message)}</span></div>` }
 }
 
 async function loadStats() {
   const s = await api('stats')
   const st = s.byStatus || {}, open = s.openByReason || {}
   app.querySelector('#stats').innerHTML = Object.entries(STATUSES).map(([k, v]) => `<div class="stat"><span class="muted small">${v}</span><b>${st[k] || 0}</b></div>`).join('')
-    + `<div class="stat"><span class="muted small">Open by reason</span><div class="small">${Object.entries(open).map(([k, n]) => `${esc(REASONS[k] || k)}: <b style="display:inline;font-size:inherit">${n}</b>`).join(' · ') || '—'}</div></div>`
+    + `<div class="stat wide"><span class="muted small">Open by reason</span><div class="small">${Object.entries(open).map(([k, n]) => `${esc(REASONS[k] || k)}: <b style="display:inline;font-size:inherit">${n}</b>`).join(' · ') || '—'}</div></div>`
 }
 
 function snap(c) {
@@ -178,6 +238,71 @@ app.addEventListener('click', async e => {
     try { await api('reports/' + id, { method: 'DELETE' }); load() } catch (err) { saved.textContent = err.message }
   }
 })
+
+// ---- alerts: a notification on this device for every new report
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0))
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+async function currentSub() {
+  if (!canPush()) return null
+  const reg = await navigator.serviceWorker.getRegistration('/admin/')
+  return reg ? reg.pushManager.getSubscription() : null
+}
+function deviceLabel() {
+  const ua = navigator.userAgent
+  const b = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser'
+  const o = /Android/.test(ua) ? 'Android' : isIOS() ? 'iPhone/iPad' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
+  return o ? `${b} on ${o}` : b
+}
+async function setupAlerts() {
+  const btn = app.querySelector('#alerts-btn'), panel = app.querySelector('#alerts-panel'), dot = app.querySelector('#alerts-dot')
+  let info = null
+  const render = async (msg = '') => {
+    info = await api('alerts').catch(() => null)
+    const sub = await currentSub().catch(() => null)
+    dot.classList.toggle('on', !!sub)
+    let body
+    if (!info?.ready) body = '<p class="small muted">Alerts aren\'t set up on the server yet (its signing key is missing).</p>'
+    else if (!canPush()) body = '<p class="small muted">This browser can\'t show notifications.</p>'
+    else if (isIOS() && !standalone()) body = '<p class="small">On iPhone/iPad, add this page to the Home Screen first (Share → Add to Home Screen), open it from there, then turn alerts on.</p>'
+    else if (Notification.permission === 'denied') body = '<p class="small">Notifications are blocked for this page. Allow them in the browser\'s site settings, then come back.</p>'
+    else if (sub) body = `<p class="small"><b>On for this device.</b> You'll get a notification for every new report.</p><div class="row"><button id="al-test">Send a test</button><button class="danger" id="al-off">Turn off here</button></div>`
+    else body = `<p class="small">Get a notification on this device whenever someone sends a report.</p><div class="row"><button class="primary" id="al-on">Turn on for this device</button></div>`
+    panel.innerHTML = `${body}<p class="small muted">${info ? `Devices with alerts: ${info.devices}` : ''}</p><p class="small err" id="al-msg">${esc(msg)}</p>`
+    panel.querySelector('#al-on')?.addEventListener('click', on)
+    panel.querySelector('#al-off')?.addEventListener('click', off)
+    panel.querySelector('#al-test')?.addEventListener('click', test)
+  }
+  const say = m => { const el = panel.querySelector('#al-msg'); if (el) el.textContent = m }
+  async function on() {
+    try {
+      say('Asking for permission…')
+      if (await Notification.requestPermission() !== 'granted') return render('Permission was not given.')
+      const reg = await navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' })
+      await navigator.serviceWorker.ready
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(info.publicKey) })
+      await api('alerts', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), label: deviceLabel() }) })
+      await render()
+      await test()
+    } catch (e) { render(e.message || String(e)) }
+  }
+  async function off() {
+    try {
+      const sub = await currentSub()
+      if (sub) { await api('alerts', { method: 'DELETE', body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe() }
+      render()
+    } catch (e) { render(e.message || String(e)) }
+  }
+  async function test() {
+    try { const r = await api('alerts/test', { method: 'POST' }); say(r.sent ? `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}.` : 'No device got it.') }
+    catch (e) { say(e.message || String(e)) }
+  }
+  btn.onclick = () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) render() }
+  document.addEventListener('click', e => { if (!panel.hidden && !e.target.closest('.alerts')) { panel.hidden = true; btn.setAttribute('aria-expanded', false) } })
+  render()
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open' && token) load() })
 
 token ? api('settings').then(shell, err => { if (err.message !== 'unauthorized') login(err.message) }) : login()
 </script>
