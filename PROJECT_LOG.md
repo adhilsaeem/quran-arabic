@@ -34,7 +34,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH4` UI check after every feature, and what it found
+### 2027-01-02 · `02b4b4a` UI check after every feature, and what it found
 - Asked: check alignment and UI/UX every time a feature is added. Now a rule in `CLAUDE.md`, with `scripts/ui-check.cjs` (about 25 s).
 - "I know this" covered the word card's bottom edge: it now sits beside the speaker button. The ✓/✕ badge on answers could cover the text: it sits on the tile's corner. On phones, the next screen's choice looked pre-selected after a tap (stuck hover): hover styles only with a mouse. Language buttons and the small-phone speaker button are bigger; onboarding headings and text are spaced evenly.
 - Malayalam questions could offer an English wrong answer (300 of the 1,500 words wrong answers come from have no Malayalam), which gave the answer away: those words are left out.
