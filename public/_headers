@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers (ignored by GitHub Pages and Vercel; Vercel's are in vercel.json).
+# Cloudflare Pages response headers.
 /sw.js
   Cache-Control: no-cache
 /index.html

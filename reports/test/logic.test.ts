@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { cleanReport, listQuery, originAllowed } from '../src/logic'
 
-const LIST = 'https://quran-arabic.pages.dev,https://quran-arabic-lake.vercel.app'
+const LIST = 'https://quran-arabic.pages.dev'
 
 describe('originAllowed', () => {
-  it('allows the sites, their previews and localhost', () => {
+  it('allows the site, its preview deploys and localhost', () => {
     expect(originAllowed('https://quran-arabic.pages.dev', LIST)).toBe(true)
-    expect(originAllowed('https://quran-arabic-lake.vercel.app', LIST)).toBe(true)
     expect(originAllowed('https://ab12cd34.quran-arabic.pages.dev', LIST)).toBe(true)
-    expect(originAllowed('https://quran-arabic-7lrge3r9w-mashque.vercel.app', LIST)).toBe(true)
     expect(originAllowed('http://localhost:5173', LIST)).toBe(true)
   })
   it('refuses others', () => {
@@ -16,7 +14,7 @@ describe('originAllowed', () => {
     expect(originAllowed('https://evil.example', LIST)).toBe(false)
     expect(originAllowed('https://quran-arabic.pages.dev.evil.example', LIST)).toBe(false)
     expect(originAllowed('https://other.pages.dev', LIST)).toBe(false)
-    expect(originAllowed('https://quran-arabic-x-someoneelse.vercel.app', LIST)).toBe(false)
+    expect(originAllowed('https://quran-arabic-lake.vercel.app', LIST)).toBe(false)
   })
 })
 

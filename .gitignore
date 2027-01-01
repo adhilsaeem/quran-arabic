@@ -27,7 +27,6 @@ dist
 scripts/raw
 
 # hosting CLIs
-.vercel
 .wrangler
 .env*
 

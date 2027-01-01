@@ -1,6 +1,6 @@
 name: Deploy to Cloudflare Pages
 # Tests and builds every push to main, then deploys dist to Cloudflare Pages (project quran-arabic).
-# Vercel deploys by itself on every push (the Vercel project is connected to this repo). GitHub Pages is off.
+# GitHub Pages is off; Cloudflare Pages is the only host.
 on:
   push:
     branches: [main]

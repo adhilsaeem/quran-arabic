@@ -8,8 +8,8 @@ workers_dev = true
 directory = "./public"
 
 [vars]
-# Sites allowed to send reports (comma separated); preview deploys of these Pages/Vercel projects are allowed too.
-ORIGINS = "https://quran-arabic.pages.dev,https://quran-arabic-lake.vercel.app"
+# Sites allowed to send reports (comma separated); preview deploys of these Pages projects are allowed too.
+ORIGINS = "https://quran-arabic.pages.dev"
 # ADMIN_TOKEN is a Worker secret: npx wrangler secret put ADMIN_TOKEN
 
 [[d1_databases]]

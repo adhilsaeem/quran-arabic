@@ -43,7 +43,7 @@ export function cleanReport(b: unknown): CleanReport | string {
   return { reason: r.reason as Reason, message: str(r.message, MAX_MESSAGE), card, place, lesson: str(r.lesson, 200), lang, app: str(r.app, 40) }
 }
 
-/** Sites that may send reports: the listed ones, plus preview deploys of the same Pages / Vercel projects, plus localhost. */
+/** Sites that may send reports: the listed ones, plus preview deploys of the same Pages projects, plus localhost. */
 export function originAllowed(origin: string, list: string): boolean {
   if (!origin) return false
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true
@@ -53,7 +53,7 @@ export function originAllowed(origin: string, list: string): boolean {
     const m = a.match(/^https:\/\/([a-z0-9-]+)\.pages\.dev$/)
     if (m && new RegExp(`^https://[a-z0-9-]+\\.${m[1]}\\.pages\\.dev$`).test(origin)) return true
   }
-  return /^https:\/\/quran-arabic-[a-z0-9-]+-mashque\.vercel\.app$/.test(origin)
+  return false
 }
 
 /** Admin list filters from a query string. */
