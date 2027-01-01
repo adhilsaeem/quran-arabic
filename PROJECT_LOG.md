@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Report alerts
+### 2027-01-02 · `245a354` Report alerts
 - Asked: a notification when a report comes in. Email would need an owned sending domain, so alerts use Web Push with the same key pair as reminders.
 - `reports/`: table `admin_subs`; `GET/POST/DELETE /api/admin/alerts` (status, add or remove this device) and `POST /api/admin/alerts/test`, all behind the admin password; every new report sends “New report: <reason>” with the card's Arabic and meaning, the start of the message and the open count (urgency high, 24 h TTL); 404/410 devices are removed; push errors are logged (`wrangler tail`). `alertMessage`/`cleanSub` in `logic.ts`. Public key in `wrangler.toml`; `reports.yml` puts the GitHub secret `VAPID_PRIVATE_KEY` on the Worker.
 - Admin page: Alerts button (green dot when on here) with turn on / send a test / turn off; `public/admin/sw.js` shows alerts and opens the page on tap; `manifest.webmanifest` + `icon.svg` so it installs on iPhone; CSP allows the worker and manifest.
