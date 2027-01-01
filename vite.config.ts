@@ -17,8 +17,9 @@ const swVersion = (): Plugin => ({
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  // sent with problem reports so a report can be matched to the code it came from
-  define: { __APP_BUILD__: JSON.stringify((process.env.GITHUB_SHA || '').slice(0, 7) || 'local') },
+  // sent with problem reports so a report can be matched to the code it came from (APP_BUILD from scripts/deploy.sh,
+  // GITHUB_SHA in CI)
+  define: { __APP_BUILD__: JSON.stringify(process.env.APP_BUILD || (process.env.GITHUB_SHA || '').slice(0, 7) || 'local') },
   plugins: [react(), swVersion()],
   // the reminders (push/) and reports (reports/) Workers have their own packages and tests
   test: { exclude: [...configDefaults.exclude, 'push/**', 'reports/**'] },

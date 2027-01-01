@@ -32,6 +32,9 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
+### 2027-01-02 · `HASH` Build id for hand deploys
+- `scripts/deploy.sh` sets `APP_BUILD` to the short commit id (plus `-dirty` with uncommitted changes) and prints it; `vite.config.ts` uses `APP_BUILD`, then `GITHUB_SHA` (CI), then `local`. Reports in the admin page now show which code they came from. Checked: the id is in the built app.
+
 ### 2027-01-02 · `2b676b1` Admin password set
 - The owner set `ADMIN_TOKEN` on the reports Worker (`npx wrangler@4 secret put ADMIN_TOKEN --name quran-arabic-reports`, which works from any folder) and cloned the repo to `~/code/quran-arabic`.
 
