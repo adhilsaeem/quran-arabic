@@ -47,7 +47,7 @@ Learn to understand what you recite: the words of salah, daily duas and dhikr, a
 - `src/pages/Home.tsx`: the Summary (rings, streak, up next, this week) and the Continue button. `src/components/Ornament.tsx`: the girih, arch, khatam and divider. The header (search, profile, back) is in `src/App.tsx`. `Play.tsx` hosts the feed; `Run.tsx` runs practice (weak/due words).
 
 ## Hosting and deploy
-- **Site:** Cloudflare Pages project `quran-arabic` → https://quran-arabic.pages.dev/. Every push to `main` runs the tests and the build and deploys it (`.github/workflows/deploy.yml`) once the repo secret `CLOUDFLARE_API_TOKEN` is set (`CLOUDFLARE_ACCOUNT_ID` is). By hand: `scripts/deploy.sh` (after `npx wrangler@4 login` once).
+- **Site:** Cloudflare Pages project `quran-arabic` → https://quran-arabic.pages.dev/. Every push to `main` runs the tests and the build and deploys it (`.github/workflows/deploy.yml`, with the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). By hand: `scripts/deploy.sh` (after `npx wrangler@4 login` once).
 - **Reports server:** `reports/` → https://quran-arabic-reports.quran-arabic-reports.workers.dev (admin at `/admin/`). Deployed by `.github/workflows/reports.yml` with the same secret, or by hand: `cd reports && npx wrangler deploy`. Admin password: `cd reports && npx wrangler secret put ADMIN_TOKEN`.
 - **Reminders server:** `push/`, not deployed yet (see PROJECT_LOG.md).
 - GitHub Pages and Vercel are no longer used.
