@@ -36,6 +36,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - VAPID key pair made (P-256, base64url, the format `@block65/webcrypto-web-push` reads); public key saved as repo variable `VAPID_PUBLIC_KEY`, private key kept in a mode-600 file and saved by the owner as repo secret `VAPID_PRIVATE_KEY`.
 - `push.yml` run by hand: created D1 `quran-arabic-push`, applied the schema, deployed the Worker (cron every 15 min) and its secret. The first run failed with Cloudflare's [10007] race on a new Worker; the second passed.
 - Checked: the Worker answers the site's origin (preflight 204), refuses others (403), reads its database (`/test` → “not subscribed”). Repo variable `VITE_PUSH_URL` set and the site redeployed: the live app carries the Worker URL and public key, and Profile → Reminders no longer says “coming soon”.
+- Confirmed by the owner: the test notification arrived on their phone.
 
 ### 2027-01-02 · `350e4c5` Auto-deploy on
 - The owner added repo secret `CLOUDFLARE_API_TOKEN` (custom account token: Cloudflare Pages, Workers Scripts, D1, all Edit). Checked by running both workflows by hand: `deploy.yml` deployed the site to Cloudflare Pages, `reports.yml` applied the schema and deployed the reports Worker; the admin password survived the deploy. Pushes to `main` now deploy the site (and `reports/`/`push/` changes deploy their Workers) with no hand step.
@@ -334,7 +335,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - The “NEW FORM” label touches the hamza of tall words like ٱلْأَرْض (in both languages); more space pushes one card over on iPhone 13.
 - The Hijri date on Home is the Umm al-Qurā calendar from the browser; it can differ by a day from local moon sighting, and is left out where the browser has no Islamic calendar.
 - Saʿy is the app's name, but the repo and the URL are still `quran-arabic`.
-- Reminders: not yet seen arriving on a real phone (the built-in browser used for checks blocks notifications). On iPhone/iPad they only work once the app is added to the Home Screen (iOS 16.4+). They can arrive up to 15 minutes after the chosen time. If the time zone of the phone changes, it is picked up the next time reminders are saved.
+- Reminders: on iPhone/iPad they only work once the app is added to the Home Screen (iOS 16.4+). They can arrive up to 15 minutes after the chosen time. If the time zone of the phone changes, it is picked up the next time reminders are saved.
 - The adhkar page has only the adhkar the app already had; the morning-only/evening-only texts (aṣbaḥnā…, amsaynā…, ḥasbiya Allāh ×7 …) still need adding with sources.
 - The engine uses simple Leitner boxes, not Inkwell's IRT/Elo model; difficulty is picked by box (stronger word → harder exercise).
 - Leaving the feed mid-set keeps the answers given, but a dua set left halfway is not marked done and comes up again in full.
