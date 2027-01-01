@@ -33,6 +33,9 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
+### 2027-01-02 · `HASH` GitHub Actions on Node 24
+- Asked: clear the Node 20 deprecation warnings. All four workflows now use `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7` and `actions/download-artifact@v8` (all run on Node 24). Release notes checked: nothing that affects these workflows (GitHub-hosted runners, npm cache, artifacts by name). The app itself still builds with Node 22.
+
 ### 2027-01-02 · `8b63e55` Add to Home Screen guide
 - Asked: show how to add the app to the Home Screen if it isn't there yet.
 - A sheet “Add Saʿy to your Home Screen” (opens full screen, works offline, needed for reminders on iPhone) with the steps for this browser: iPhone/iPad (Share button → Add to Home Screen → Add), Android (browser menu ⋮ → Add to Home screen / Install app), desktop (install icon in the address bar); where the browser offers its own install prompt (Chrome/Edge), an Install button opens it. The phone's own menu labels stay in English in the Malayalam text, as phones show them.
@@ -395,7 +398,6 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - Accounts have no password on purpose: anyone who knows (or guesses) a username and its name can open and change that progress. Wrong names are limited (10 an hour per device, 20 per username), but names are not secret. Good enough for learning progress; an optional PIN is in Ideas. Joining two copies takes the higher XP rather than adding, so XP earned on two devices while both were offline can come out lower than the sum (lessons, cards and days are all kept).
 - Reports: the admin password is one shared secret (no accounts, no 2FA); anyone with it can change or delete reports. A report the server refuses as malformed (400) is dropped with a “thanks” toast. The rate limit is per IP per day, so people behind one network share it.
 - Progress saved on the old GitHub Pages address can't be reached any more (the site is off); the `old-site/` forwarding page was never published.
-- GitHub Actions warns that `actions/checkout@v4`, `setup-node@v4` and `upload-artifact@v4` target Node 20 (deprecated, still work).
 
 ## Ideas / next
 - [x] Dictionary-style meanings for course words and forms
