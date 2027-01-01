@@ -84,6 +84,10 @@ export default function Profile() {
       <h2 className="g-head">{t('Reminders')}</h2>
       <RemindersSettings />
 
+      <div className="group">
+        <button className="g-row" onClick={shareApp}>{sq('heart', '#B4488A')}<span className="g-label">{t('Share Saʿy with friends')}<span className="small muted block">{t('Free, no sign-up. Progress stays on each phone.')}</span></span><Icon name="chev" className="chev" /></button>
+      </div>
+
       <h2 className="g-head">{t('Your data')}</h2>
       <div className="group">
         <button className="g-row" onClick={exportState}>{sq('share', '#2F6FE0')}<span className="g-label">{t('Export progress')}</span><Icon name="chev" className="chev" /></button>
@@ -103,4 +107,16 @@ export default function Profile() {
       </div>
     </div>
   )
+}
+
+const APP_URL = 'https://adhilsaeem.github.io/quran-arabic/'
+/** The phone's share sheet (WhatsApp, Telegram…) with the app's link; where there is none, the link is copied. */
+async function shareApp() {
+  const text = t('Learn the Arabic of the Quran, word by word, with Saʿy.')
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Saʿy', text, url: APP_URL }) } catch { /* closed the share sheet */ }
+    return
+  }
+  try { await navigator.clipboard.writeText(`${text} ${APP_URL}`); toast({ icon: 'check', title: t('Link copied'), body: APP_URL }) }
+  catch { toast({ icon: 'share', title: t('Share this link'), body: APP_URL }, 8000) }
 }

@@ -2,7 +2,7 @@
 
 A running record of what has been built, how to work on the project, and what is left. Update it with every change.
 
-Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public)
+Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.com/adhilsaeem/quran-arabic (public). Share: the link shows a preview card in chat apps (Open Graph tags in `index.html`, `public/og.jpg`); Profile has a Share row
 
 ## Status (2027-01-01)
 
@@ -29,6 +29,12 @@ Live site: https://adhilsaeem.github.io/quran-arabic/ · Repo: https://github.co
 | Tests | 69 vitest tests (lesson language follows the route, Malayalam interface, grammar cards and notes, dua cards show their Quran word or the one they come from, little-word types, every word makes a sound: clip or phone voice, Malayalam meanings and answers, verse of the day and the Night default, hadith lines and when they show, iḍāfa / negation / verb-pattern steps, same-meaning little words, verse words in pieces, "Complete the verse" hint, verb glosses, dictionary coverage, game rules, exercises, course order, basic forms first, grammar before words and forms, word families, look-alikes together, several meanings, inline rules, feminine forms, forms not counted as words, engine sets/levels, progress migration) |
 
 ## History
+
+### 2027-01-01 · `HASH` Share with friends: link preview and Share button
+- Asked: how to deploy so friends can use it. It already was (GitHub Pages, every push to `main`); what was missing for sharing was a link preview and a share button.
+- `index.html`: description, Open Graph and Twitter card tags; `public/og.jpg` (1200×630, 50 KB: the icon, name, tagline, the basmala and “English · മലയാളം · Free, no sign-up”), rendered with Playwright from an HTML page.
+- Profile: “Share Saʿy with friends” opens the phone's share sheet (`navigator.share`) with the link and a line of text in the current language; without one it copies the link and shows a toast. 5 new texts in `ml-ui.json`.
+- Checked on iPhone SE in both languages: the share sheet gets the right URL, the fallback copies it, no overflow. 69 tests.
 
 ### 2027-01-01 · `1fac2f4` Lesson language button
 - Asked: a language toggle next to mute in lessons, so lessons can be in Malayalam while the app is in English. `LessonLangToggle` (bits.tsx) in the feed and practice top bars shows EN or മല; a tap sets `settings.lessonLang` (cleared when it matches the app language, so lessons follow the app again). `App.tsx` uses `langFor(pathname, settings)`: /play and /practice use the lesson language, every other screen the app's. The usual language remount rebuilds the feed with a fresh set in the new language; answers so far are kept (the feed's leave-halfway save).
