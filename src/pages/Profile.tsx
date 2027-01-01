@@ -12,6 +12,9 @@ import RemindersSettings from '../components/RemindersSettings'
 import AccountSettings from '../components/AccountSettings'
 import { t } from '../lib/i18n'
 
+// iPhones (Safari) can't vibrate from a web page: the Vibration switch shows only where it works
+const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator
+
 export default function Profile() {
   const d = useData()
   const s = useStore()
@@ -76,10 +79,8 @@ export default function Profile() {
             <option value="en">English</option><option value="ml">മലയാളം</option>
           </select></label>
         {toggle(t('Sound effects'), 'soundOn', '#1F7A4D', s.settings.sound, v => commit(x => { x.settings.sound = v }))}
-        {toggle(t('Vibration'), 'bolt', '#5856D6', s.settings.haptics, v => commit(x => { x.settings.haptics = v }))}
+        {canVibrate && toggle(t('Vibration'), 'bolt', '#5856D6', s.settings.haptics, v => commit(x => { x.settings.haptics = v }))}
         {toggle(t('Mute all sound'), 'soundOff', '#8E8E93', s.settings.muted, v => commit(x => { x.settings.muted = v }), t('Recitation, effects and listening. For one lesson only, use the headphones button.'))}
-        {toggle(t('Dark mode'), 'moon', '#3A3A3C', s.settings.theme === 'dark', v => commit(x => { x.settings.theme = v ? 'dark' : 'light' }))}
-        {toggle(t('Letters course first'), 'pen', '#2F6FE0', s.settings.readsArabic === false, v => commit(x => { x.settings.readsArabic = !v }))}
       </div>
 
       <h2 className="g-head">{t('Reminders')}</h2>

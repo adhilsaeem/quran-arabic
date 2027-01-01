@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Saʿy admin · Reports</title>
 <link rel="manifest" href="manifest.webmanifest" />
@@ -58,7 +58,35 @@
   .alerts-panel[hidden] { display:none }
   .alerts-panel p { margin:0 }
   .alerts-panel .row { display:flex; gap:8px; flex-wrap:wrap }
+  .hdr-tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
   .on-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px } .on-dot.on { background:var(--good) }
+  /* phones */
+  @media (max-width: 640px) {
+    body { font-size:16px }
+    header { padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); gap:8px }
+    header h1 { flex-basis:100%; font-size:17px }
+    .hdr-tools { width:100%; justify-content:space-between; gap:8px }
+    .hdr-tools .switch { flex:1; font-size:13px }
+    button { min-height:40px; padding:8px 12px }
+    input, select, textarea { font-size:16px; min-height:40px } /* 16px: iPhone does not zoom into the field */
+    main { padding:12px 12px calc(24px + env(safe-area-inset-bottom)) }
+    .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px }
+    #stats { grid-template-columns:repeat(4, 1fr) }
+    .stat { min-width:0; padding:8px 10px }
+    .stat.wide { grid-column:1 / -1 }
+    .stat b { font-size:20px }
+    .stat > span.small { font-size:12px; line-height:1.35 }
+    .tabs { flex-wrap:nowrap; overflow-x:auto; width:100%; padding-bottom:2px; scrollbar-width:none }
+    .tabs button { flex:none }
+    .filters select, .filters input { flex:1 1 100%; min-width:0 }
+    .report { padding:12px; border-radius:12px }
+    .r-actions select { flex:1 1 100% }
+    .r-actions button { flex:1 }
+    .ar { font-size:24px }
+    .alerts { position:static }
+    .alerts-panel { position:fixed; left:12px; right:12px; top:auto; width:auto; margin-top:8px }
+    .login { margin:8vh 16px }
+  }
 </style>
 </head>
 <body>
@@ -95,9 +123,9 @@ function login(msg = '') {
 
 function shell() {
   app.innerHTML = `<header><h1>Saʿy admin · <span>Reports</span></h1>
-      <label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
+      <div class="hdr-tools"><label class="switch small"><input type="checkbox" id="enabled" /> Report button in the app</label>
       <div class="alerts"><button id="alerts-btn" aria-expanded="false"><span class="on-dot" id="alerts-dot"></span>Alerts</button><div class="alerts-panel" id="alerts-panel" hidden></div></div>
-      <button id="out">Sign out</button></header>
+      <button id="out">Sign out</button></div></header>
     <main><h2 class="sec">Accounts</h2><div class="stats" id="accounts"><div class="stat"><span class="muted small">Loading…</span></div></div>
       <h2 class="sec">Reports</h2><div class="stats" id="stats"></div>
       <div class="filters"><div class="tabs" id="tabs"></div>
@@ -132,7 +160,7 @@ async function loadAccounts() {
     el.innerHTML = stat('Accounts', a.total, `${a.learning} with progress`)
       + stat('New', a.new7, `this week · ${a.new30} in 30 days`)
       + stat('Active', a.active7, `saved this week · ${a.active1} today · ${a.active30} in 30 days`)
-      + `<div class="stat"><span class="muted small">Sign-ups, last 14 days</span><div class="spark" role="img" aria-label="${a.signups.map(x => `${x.d}: ${x.n}`).join(', ')}">${a.signups.map(x => `<i title="${x.d}: ${x.n}" style="height:${Math.max(2, Math.round(x.n / max * 32))}px"></i>`).join('')}</div></div>`
+      + `<div class="stat wide"><span class="muted small">Sign-ups, last 14 days</span><div class="spark" role="img" aria-label="${a.signups.map(x => `${x.d}: ${x.n}`).join(', ')}">${a.signups.map(x => `<i title="${x.d}: ${x.n}" style="height:${Math.max(2, Math.round(x.n / max * 32))}px"></i>`).join('')}</div></div>`
   } catch (e) { el.innerHTML = `<div class="stat"><span class="muted small">Accounts</span><span class="small">${esc(e.message)}</span></div>` }
 }
 
@@ -140,7 +168,7 @@ async function loadStats() {
   const s = await api('stats')
   const st = s.byStatus || {}, open = s.openByReason || {}
   app.querySelector('#stats').innerHTML = Object.entries(STATUSES).map(([k, v]) => `<div class="stat"><span class="muted small">${v}</span><b>${st[k] || 0}</b></div>`).join('')
-    + `<div class="stat"><span class="muted small">Open by reason</span><div class="small">${Object.entries(open).map(([k, n]) => `${esc(REASONS[k] || k)}: <b style="display:inline;font-size:inherit">${n}</b>`).join(' · ') || '—'}</div></div>`
+    + `<div class="stat wide"><span class="muted small">Open by reason</span><div class="small">${Object.entries(open).map(([k, n]) => `${esc(REASONS[k] || k)}: <b style="display:inline;font-size:inherit">${n}</b>`).join(' · ') || '—'}</div></div>`
 }
 
 function snap(c) {

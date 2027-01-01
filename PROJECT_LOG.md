@@ -32,6 +32,12 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
+### 2027-01-02 · `HASH` Dictionary meanings for every word; tidier Profile; admin page on phones
+- Asked: dictionary-style meanings for the words outside the course, remove settings that don't belong in Profile, and make the admin page work on phones.
+- Meanings: the 741 words outside the course that still had verse-shaped meanings with bracketed helper words (“(is) lawful”, “(of) swine”, “(will) taste”) now have their own meaning in the shape of the Arabic shown (“lawful, free”, “swine, pig”, “tasting”), written word by word against the form, part of speech and Wiktionary sense, in `scripts/glosses-en.json` (now 2,408 entries), no brackets. Rebuilt with `npm run forms`, `illustrate`, `curriculum` (course order unchanged) and `build-ml` (21 Malayalam piece meanings for forms built on these words). Only course words with deliberate brackets (أَهْل “people (of a place or a book)”) and 12 names keep brackets. `scripts/raw/morphology.txt` was downloaded again for the build (gitignored).
+- Profile: removed Dark mode (the header's theme switch does the same) and Letters course first (chosen during setup; the Alphabet page still offers the letters course). Vibration shows only where the browser can vibrate (not on iPhone).
+- Admin page on phones (≤ 640px): title on its own line with the switch, Alerts and Sign out under it; number cards in rows of 3 (accounts) and 4 (reports) with the chart and “open by reason” full width; status tabs scroll sideways; filters and report actions full width with 40px+ touch targets; 16px inputs so iPhone doesn't zoom; the Alerts panel opens full width; safe-area padding. No sideways scrolling at 375px.
+
 ### 2027-01-02 · `08d715d` One-time account offer for existing users
 - Asked: show the account offer to people who set up the app before accounts existed.
 - Home shows a bottom sheet once (“Keep your progress safe”: you have N XP on this phone…) to anyone with progress (XP > 0) who is not signed in and hasn't answered: Make an account / I have an account: sign in / Not now. Any answer, or tapping outside, sets `settings.accountAsked` so it never comes back; “Skip for now” on the first-use screen sets it too. The sheet reuses `AccountForm` and is drawn on `<body>` (Home's fixed Continue bar would cover it otherwise). `shouldOfferAccount()` + `AccountOffer` in `AccountSettings.tsx`, test `src/components/AccountOffer.test.ts`. 3 Malayalam texts.
@@ -353,7 +359,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - oxlint crashes on the dev machine ("Illegal instruction"), so lint isn't run locally.
 
 ## Known issues
-- About 700 words outside the course still have verse-shaped meanings with bracketed words ("(is) lawful"); the bracketed part is hidden on screen, but a dictionary pass for them is still to do.
+- Meanings of the 741 words outside the course were written in one pass (not reviewed one by one against several verses like the course words); a few may read narrower than the word. Words outside the course without brackets were not reviewed.
 - Anyone who added the app to their Home Screen from the old GitHub Pages address must add it again from https://quran-arabic.pages.dev/ (the old address is gone, and there is no forwarding page). Their recitation cache downloads again.
 
 - Malayalam word meanings are a first draft written for the app, not from a published word-by-word; a native speaker's check is wanted (start with the words in the first lessons and the little words). Where the English gloss was wrong for the word, the draft went by the Arabic and its verse. Malayalam has no word for “the”, so 106 forms read like their word (رِزْق / ٱلرِّزْق both ഉപജീവനം); answer choices never offer two with the same meaning.
@@ -385,7 +391,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## Ideas / next
 - [x] Dictionary-style meanings for course words and forms
-- [ ] Dictionary-style meanings for the ~700 words outside the course
+- [x] Dictionary-style meanings for the ~700 words outside the course
 - [ ] Real recordings for the dua words outside the Quran and for hadith words (a reciter, or a licensed set)
 - [x] Login and cloud sync (username + name, `sync/` Worker)
 - [x] Accounts: numbers in the admin page
