@@ -32,7 +32,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Auto-deploy on
+### 2027-01-02 · `350e4c5` Auto-deploy on
 - The owner added repo secret `CLOUDFLARE_API_TOKEN` (custom account token: Cloudflare Pages, Workers Scripts, D1, all Edit). Checked by running both workflows by hand: `deploy.yml` deployed the site to Cloudflare Pages, `reports.yml` applied the schema and deployed the reports Worker; the admin password survived the deploy. Pushes to `main` now deploy the site (and `reports/`/`push/` changes deploy their Workers) with no hand step.
 
 ### 2027-01-02 · `bac3b50` Flaky hadith test fixed
