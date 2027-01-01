@@ -32,6 +32,9 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
+### 2027-01-02 · `HASH` Admin password set
+- The owner set `ADMIN_TOKEN` on the reports Worker (`npx wrangler@4 secret put ADMIN_TOKEN --name quran-arabic-reports`, which works from any folder) and cloned the repo to `~/code/quran-arabic`.
+
 ### 2027-01-02 · `9cb9906` Docs brought up to date
 - README: the report feature, a "Hosting and deploy" section (Cloudflare Pages, reports Worker, admin password, reminders not deployed), and the old light "Look" paragraph removed (Night is the default).
 - Log: status date, how to work on the project (clone from GitHub; the HDD copy is stale), Home Screen note for the old address, and the Ideas checklist (reports done; hosting is Cloudflare only).
@@ -281,7 +284,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## Working on it
 
-- **Where to work:** in a fresh clone of https://github.com/adhilsaeem/quran-arabic on a Linux filesystem (`git clone … && npm ci`). The old copy on the HDD (`/run/media/adhil/HDD/Quran/quran-arabic-source`) is far behind. The HDD is FAT32, so npm can't create symlinks or executables there; if you must start from it, build in a copy:
+- **Where to work:** the owner's clone is `~/code/quran-arabic` (from https://github.com/adhilsaeem/quran-arabic; `git pull` first, `npm ci` once). The old copy on the HDD (`/run/media/adhil/HDD/Quran/quran-arabic-source`) is far behind. The HDD is FAT32, so npm can't create symlinks or executables there; if you must start from it, build in a copy:
   ```bash
   rsync -a --delete --exclude node_modules --exclude .git --exclude dist ./ /tmp/qa/ && cd /tmp/qa && npm ci && npm test && npm run build
   ```
@@ -360,7 +363,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 - [x] Move hosting to Cloudflare Pages (GitHub Pages and Vercel removed)
 - [x] Pick one main address (quran-arabic.pages.dev) and point Share/preview links and the push ORIGIN at it
 - [x] Report button in lessons + admin page for reports
-- [ ] Set the admin password (`wrangler secret put ADMIN_TOKEN`)
+- [x] Set the admin password (`wrangler secret put ADMIN_TOKEN`)
 - [ ] Reports: email or push alert to the admin on a new report; a custom domain for the admin page; reports from the Words/root pages too
 - [x] Auto-deploy to Cloudflare on push (workflow ready)
 - [ ] Add repo secret `CLOUDFLARE_API_TOKEN` (turns on the Cloudflare job)
