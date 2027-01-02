@@ -1,9 +1,10 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Item } from '../../lib/exercises'
 import { forms } from '../../lib/letters'
 import { Ar, SayIt } from '../bits'
 import WordCard from '../WordCard'
 import DuaText, { useDuaPlayer } from '../DuaText'
-import type { Dua } from '../../lib/data'
+import { duaTitle, duaWhen, type Dua } from '../../lib/data'
 import { Icon } from '../Icon'
 import { Ornament, StarIcon } from '../Ornament'
 import { grammarText } from '../../lib/grammar'
@@ -71,16 +72,29 @@ export default function Teach({ item, onKnow }: { item: TeachItem; active?: bool
 }
 
 function DuaCard({ dua, lines }: { dua: Dua; lines: number[] }) {
-  const p = useDuaPlayer(dua, lines)
+  const p = useDuaPlayer(dua, lines), line = p.step?.line
+  // in the feed a long prayer's lines scroll between the title and the source: a fade shows where there is more,
+  // and the line being read is kept in view
+  const box = useRef<HTMLDivElement>(null), [more, setMore] = useState('')
+  const look = () => { const e = box.current; if (e) setMore((e.scrollTop > 4 ? ' up' : '') + (e.scrollHeight - e.clientHeight - e.scrollTop > 4 ? ' down' : '')) }
+  useEffect(() => {
+    const e = box.current; if (!e || typeof ResizeObserver === 'undefined') return
+    const o = new ResizeObserver(look); o.observe(e); if (e.firstElementChild) o.observe(e.firstElementChild)
+    return () => o.disconnect()
+  }, [])
+  useEffect(() => {
+    const e = box.current, on = line === undefined ? null : e?.querySelectorAll<HTMLElement>('.dua-line')[lines.indexOf(line)]
+    if (e && on && e.scrollHeight > e.clientHeight) { const a = e.getBoundingClientRect(), b = on.getBoundingClientRect(); e.scrollBy({ top: b.top - a.top - Math.max(0, (a.height - b.height) / 2), behavior: 'smooth' }) }
+  }, [line, lines])
   return (
     <article className="card dua-card">
       <div className="dua-head">
-        <div><h2>{dua.title}</h2><p className="muted small">{dua.when}</p></div>
+        <div><h2>{duaTitle(dua)}</h2><p className="muted small">{duaWhen(dua)}</p></div>
         {p.canPlay && <button className="speak big" onClick={p.play} aria-label={p.active ? t('Stop') : t('Play')}><Icon name={p.active ? 'stop' : 'play'} /></button>}
       </div>
-      <DuaText dua={dua} lines={lines} step={p.step} />
+      <div className={'dua-scroll' + more + (lines.length > 3 ? ' long' : '')} ref={box} onScroll={look}><DuaText dua={dua} lines={lines} step={p.step} /></div>
       {p.missing > 0 && <p className="muted small">{p.missing === 1 ? t('1 word has no recording, and this device has no Arabic voice to read it.') : t('{n} words have no recording, and this device has no Arabic voice to read them.', { n: p.missing })}</p>}
-      {dua.src && <p className="muted small">{dua.src}</p>}
+      {dua.src && <p className="muted small dua-src">{dua.src}</p>}
     </article>
   )
 }

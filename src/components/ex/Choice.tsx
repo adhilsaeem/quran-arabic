@@ -54,7 +54,7 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
             : i === item.verse!.blank
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
             : <span key={i}>{x} </span>)}</div>}
-          <figcaption><Trans en={item.verse.t} vref={/^Quran /.test(item.verse.ref) ? item.verse.ref.slice(6) : undefined} hl={item.verse.hl} />{isMl() && item.verse.mlHint && picked === null && <div className="ml-hint" lang="ml">ഈ വാക്ക്: <b>{item.verse.mlHint()}</b></div>}<div className="ref">{item.verse.ref}</div></figcaption>
+          <figcaption><Trans en={item.verse.dua?.t() ?? item.verse.t} vref={/^Quran /.test(item.verse.ref) ? item.verse.ref.slice(6) : undefined} hl={item.verse.hl} />{isMl() && item.verse.mlHint && picked === null && <div className="ml-hint" lang="ml">ഈ വാക്ക്: <b>{item.verse.mlHint()}</b></div>}<div className="ref">{item.verse.dua?.ref() ?? item.verse.ref}</div></figcaption>
         </figure>}
       </div>
       <div className={'options' + (item.options.some(o => o.ar) ? ' ar-options' : '')} role="group" aria-label={t('Answers')}>

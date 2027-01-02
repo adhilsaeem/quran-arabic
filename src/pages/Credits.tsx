@@ -26,6 +26,7 @@ export default function Credits() {
           site: <a href="https://quran.com">Quran.com</a>,
         })}</li>
         <li><strong>{t('Recitation')}</strong>: {t('Mishary Rashid Alafasy, word-by-word clips and full verses, via the Quran.com audio CDN.')}</li>
+        <li><strong>{t('Prayers read aloud')}</strong>: {fill(t('the recordings of Ḥiṣn al-Muslim from {site}, for prayers with words that are not in the Quran.'), { site: <a href="https://www.hisnmuslim.com">hisnmuslim.com</a> })}</li>
         <li><strong>{t('Prayers, dhikr and duas')}</strong>: {t('the commonly used wordings as reported in the hadith collections named on each dua (Bukhari, Muslim, Abu Dawud, Tirmidhi and others).')} {t("The translations are this project's own short renderings.")}</li>
         <li><strong>{t('Hadith')}</strong>: {t('one line from each of the 40 Hadith of an-Nawawī.')} {fill(t("Arabic text from {repo} (public domain); the English and the word meanings of these lines are this project's own short renderings."), {
           repo: <a href="https://github.com/fawazahmed0/hadith-api">fawazahmed0/hadith-api</a>,

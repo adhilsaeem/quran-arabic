@@ -39,6 +39,14 @@ const QURAN_WORD = {
 // not in the Quran as a word at all: their root, where they have one
 const ROOT_ONLY = { 'الْفَلَاحِ': 'فلح' }
 
+// the same word recited in the Quran, in a spelling the index doesn't match (مَّجِيدٌ, ءَالِ, ٱلصَّلَوٰةِ): its clip only
+const CLIP = {
+  'مَجِيدٌ': '11:73:14', 'آلِ': '3:11:2', 'وَالْإِكْرَامِ': '55:27:6', 'فَاغْفِرْ': '3:16:6', 'وَالطَّيِّبَاتُ': '24:26:5', 'الصَّلَاةِ': '24:37:11', 'الصَّلَاةُ': '62:10:3',
+}
+// whole lines read by one reciter, for duas with words the Quran doesn't have: the recording's number on
+// hisnmuslim.com and where each line starts and ends in it (seconds). Without this file the words are played one by one.
+const REC = fs.existsSync('scripts/dua-audio.json') ? JSON.parse(fs.readFileSync('scripts/dua-audio.json', 'utf8')) : {}
+
 // ---- study words
 const words = [], wordKey = new Map()
 let linked = 0
@@ -54,6 +62,7 @@ function word(ar, tr, en, first, occ) {
   if (o) { w.au = clipOf(o); w.wid = o.id; linked++ }
   else if (QURAN_WORD[ar]) w.q = QURAN_WORD[ar]
   else if (ROOT_ONLY[ar]) w.root = ROOT_ONLY[ar]
+  if (!w.au && CLIP[ar]) { const [c, v, p] = CLIP[ar].split(':').map(Number); w.au = clipOf({ c, v, p }) }
   words.push(w); wordKey.set(key, w.id)
   return w.id
 }
@@ -81,6 +90,11 @@ for (const d of DUAS) {
   }
   const { counts, notes, ...rest } = meta
   lines.forEach((l, i) => { if (counts?.[i]) l.count = counts[i]; if (notes?.[i]) l.note = notes[i] })
+  const rec = REC[d.id]
+  if (rec) rec.at.forEach(([a, b], i) => {
+    if (!lines[i] || !(a < b) || b > rec.dur + 0.1 || a < (rec.at[i - 1]?.[1] ?? 0) - 0.1) throw new Error(`${d.id} line ${i}: bad recording times ${a}-${b}`)
+    lines[i].rec = [rec.rec, a, b]
+  })
   out.push({ ...rest, lines })
 }
 

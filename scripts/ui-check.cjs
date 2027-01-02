@@ -4,7 +4,7 @@
 // answers must stay. Reports: sideways scroll, text or buttons cut off at the edge, buttons covering
 // each other or the card, tap targets under 40px, page errors. Look at the screenshots too: it can't judge looks.
 const { chromium } = require('playwright')
-const path = require('path')
+const path = require('path'), fs = require('fs')
 const URL_ = process.env.UI_URL || 'http://localhost:5199/', out = process.argv[2]
 const SIZES = { se: [320, 568], iphone: [390, 844], max: [430, 932] }
 const KEY = 'quran-arabic-state-v2'
@@ -156,11 +156,57 @@ async function run(b, size, lang, theme, practice) {
   await go('/me'); await p.locator('a[href="#/placement"]').evaluate(e => e.scrollIntoView({ block: 'center' })); await look('11-profile')
   await c.close()
 }
+/** every prayer card of the course, one at a time as the first card of a set: it must fit between the top bar and the
+ *  arrow in both languages, be centred, and its last line must be reachable */
+async function prayers(b, size) {
+  const [width, height] = SIZES[size], dir = path.join(__dirname, '../public/data/')
+  const read = f => JSON.parse(fs.readFileSync(dir + f, 'utf8'))
+  const cur = read('curriculum.json'), lesson = cur.flatMap(u => u.lessons).find(l => l.kind === 'dua')
+  const todo = cur.flatMap(u => u.lessons).filter(l => l.kind === 'dua').flatMap(l => l.items)
+  const work = async () => {
+    const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), p = await c.newPage()
+    let item = ''
+    await p.route('**/data/curriculum.json', r => r.fulfill({ json: [{ ...cur[0], lessons: [{ ...lesson, items: [item] }] }] }))
+    await p.addInitScript(([k]) => localStorage.setItem(k, JSON.stringify({ v: 2, onboarded: true, xp: 0, goal: 50, days: {}, lessons: {}, cards: {}, achievements: {}, course: 2, settings: { theme: 'dark', sound: false, readsArabic: true, accountAsked: true, lessonLang: 'en' } })), [KEY])
+    for (; (item = todo.shift());) {
+      const say = m => { bad++; console.log(`${size} prayer ${item}: ${m}`) }
+      await p.goto('about:blank'); await p.goto(URL_ + '#/play')
+      const card = p.locator('.feed-card[aria-hidden=false] .dua-card'); await card.waitFor()
+      for (const l of ['en', 'ml']) {
+        if (l === 'ml') { await p.locator('.lang-toggle').click(); await p.waitForFunction(() => document.documentElement.dataset.lang === 'ml') }
+        for (const m of await p.evaluate(async ([l]) => {
+          // until the text has stopped changing size (fonts)
+          for (let last = 0, same = 0; same < 4;) { await new Promise(f => setTimeout(f, 50)); const h = document.querySelector('.feed-card[aria-hidden=false] .dua-scroll').scrollHeight; same = h === last ? same + 1 : 0; last = h }
+          const r = [], q = s => document.querySelector('.feed-card[aria-hidden=false] ' + s), B = e => e.getBoundingClientRect()
+          const card = B(q('.dua-card')), top = B(document.querySelector('.feed-top')).bottom, arrow = q('.swipe-hint'), sc = q('.dua-scroll')
+          if (card.top < top - 1) r.push('under the top bar')
+          if (arrow && card.bottom > B(arrow).top + 2) r.push(`the arrow covers the card by ${Math.round(card.bottom - B(arrow).top)}px`)
+          for (const e of [q('h2'), q('.dua-head .speak')]) if (!e || B(e).top < top || B(e).height < 20) r.push('title or play button not in view')
+          const mid = innerWidth / 2
+          for (const e of [...document.querySelectorAll('.feed-card[aria-hidden=false] .dua-ar')]) { const ws = [...e.children].map(B), y = ws[0].top, row = ws.filter(w => w.top < y + 30), c = (Math.min(...row.map(w => w.left)) + Math.max(...row.map(w => w.right))) / 2; if (Math.abs(c - mid) > 3) r.push('a line is off centre') }
+          for (const e of document.querySelectorAll('.feed-card[aria-hidden=false] .dua-w')) if (B(e).height < 40) { r.push(`small tap target ${Math.round(B(e).height)}px`); break }
+          if (sc.scrollWidth > sc.clientWidth + 1) r.push('wider than the card')
+          if (sc.scrollHeight > sc.clientHeight + 1) { if (sc.scrollHeight - sc.clientHeight > 4 && !/down/.test(sc.className)) r.push('no fade to show there is more'); if (sc.clientHeight < 150) r.push('hardly any room for the lines'); sc.scrollTop = 1e5; await new Promise(f => setTimeout(f, 60)); sc.scrollTop = 1e5; const L = [...sc.querySelectorAll('.dua-line')].pop(); if (B(L).bottom > B(sc).bottom + 1) r.push(`last line out of reach by ${Math.round(B(L).bottom - B(sc).bottom)}px (${sc.scrollTop} of ${sc.scrollHeight - sc.clientHeight})`); sc.scrollTop = 0 }
+          if (l === 'ml') for (const e of document.querySelectorAll('.feed-card[aria-hidden=false] :is(h2, .dua-head p, .dua-en, .dua-note)')) if (/[A-Za-z]{2}/.test(e.textContent)) r.push(`English in Malayalam: ${e.textContent.slice(0, 40)}`)
+          return [...new Set(r)]
+        }, [l])) say(`${l}: ${m}`)
+        if (out && /^(salawat:0|istiftah|kursi|sneeze)/.test(item)) await p.screenshot({ path: path.join(out, `prayer-${size}-${item.replace(/:.*/, '')}-${l}.png`) })
+      }
+      prayed++
+    }
+    await c.close()
+  }
+  await Promise.all([work(), work()])
+}
+let prayed = 0
 ;(async () => {
   const b = await chromium.launch()
-  const jobs = Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t])).concat([['se', 'ml', 'light', true], ['iphone', 'en', 'dark', true]])
+  const jobs = process.env.UI_ONLY === 'prayers' ? [] : Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t])).concat([['se', 'ml', 'light', true], ['iphone', 'en', 'dark', true]])
   const res = []
   for (let i = 0; i < jobs.length; i += 8) res.push(...await Promise.allSettled(jobs.slice(i, i + 8).map(j => run(b, ...j))))
+  const pr = process.env.UI_ONLY === 'walks' ? [] : await Promise.allSettled(Object.keys(SIZES).map(x => prayers(b, x)))
+  pr.forEach(r => { if (r.status === 'rejected') { bad++; console.log('prayers stopped:', r.reason.message.split('\n')[0]) } })
+  if (pr.length) walked.push(`${prayed} prayer cards in both languages`)
   res.forEach((r, i) => { if (r.status === 'rejected') { bad++; console.log(jobs[i].join('-'), 'stopped:', r.reason.message.split('\n')[0]) } })
   await b.close()
   console.log(walked.join('\n'))

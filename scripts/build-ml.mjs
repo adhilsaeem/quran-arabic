@@ -10,7 +10,7 @@ const by = new Map([...words, ...forms].map(x => [x.id, x]))
 const ML = /^[\u0D00-\u0D7F\u200C\u200D\s,.;:!?'’“”()\-–/]+$/
 const errs = []
 const tidy = s => String(s).replace(/\s+/g, ' ').trim()
-const out = { w: {}, parts: {}, senses: {}, ui: {}, grammar: {}, notes: {}, senseNotes: {} }
+const out = { w: {}, parts: {}, senses: {}, ui: {}, grammar: {}, notes: {}, senseNotes: {}, duas: {} }
 for (const [k, v] of Object.entries(src.w)) out.w[k] = tidy(v)
 for (const [k, v] of Object.entries(src.parts)) out.parts[k] = tidy(v)
 for (const [k, v] of Object.entries(src.senses)) out.senses[k] = v.map(tidy)
@@ -63,6 +63,24 @@ for (const w of words) if (w.senses?.some(x => x.note)) {
   const v = nt.senseNotes[w.id]
   if (!v || v.length !== w.senses.length || w.senses.some((x, k) => !!x.note !== !!v[k])) errs.push(`sense notes of ${w.id} ${w.form} don't match`)
   else out.senseNotes[w.id] = v.map(x => (x ? tidy(x) : null))
+}
+
+// ---- prayers (scripts/ml-duas.json): a line that is a whole Quran verse (null there) takes the published translation
+const md = J('scripts/ml-duas.json'), asks = new Map()
+for (const x of du.duas) {
+  const m = md[x.id]
+  if (!m) { errs.push(`no Malayalam for the prayer ${x.id}`); continue }
+  if (m.lines.length !== x.lines.length) errs.push(`prayer ${x.id}: ${m.lines.length} lines in Malayalam, ${x.lines.length} in the prayer`)
+  const lines = x.lines.map((l, i) => {
+    if (m.lines[i]) return tidy(m.lines[i])
+    if (!l.verse) { errs.push(`prayer ${x.id} line ${i}: no Malayalam`); return '' }
+    const [c, n] = l.verse.split(':').map(Number)
+    return tidy(J(`public/data/verses-ml/${c}.json`).find(v => v.n === n).t)
+  })
+  for (const s of [m.title, m.when, m.ask, ...lines]) if (!s || !HAS_ML.test(s) || /[A-Za-z]/.test(s)) errs.push(`prayer ${x.id}: “${s}” is not Malayalam`)
+  x.lines.forEach((l, i) => { if (!!l.note !== !!m.notes?.[i]) errs.push(`prayer ${x.id} line ${i}: note missing or extra`) })
+  if (x.ask) { if (asks.has(m.ask)) errs.push(`prayers ${asks.get(m.ask)} and ${x.id} have the same answer “${m.ask}”`); asks.set(m.ask, x.id) }
+  out.duas[x.id] = { title: tidy(m.title), when: tidy(m.when), ask: tidy(m.ask), lines, ...(m.notes ? { notes: m.notes } : {}) }
 }
 
 const uniq = [...new Set(errs)]

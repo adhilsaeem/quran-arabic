@@ -65,7 +65,9 @@ export interface DuaWord { id: number; form: string; tr: string; en: string; au?
   q?: number
   /** root of a word that isn't in the Quran at all */
   root?: string }
-export interface DuaLine { w: number[]; en: string; ref?: string; verse?: string; count?: number; note?: string }
+export interface DuaLine { w: number[]; en: string; ref?: string; verse?: string; count?: number; note?: string
+  /** the line read whole: recording number on hisnmuslim.com, start and end in seconds (scripts/dua-audio.json) */
+  rec?: [number, number, number] }
 export interface Dua { id: string; cat: string; title: string; when: string; ask?: string; src?: string; count?: number; lines: DuaLine[] }
 export interface DuaData { cats: { id: string; icon: string; title: string }[]; duas: Dua[]; words: DuaWord[]; units: Unit[] }
 
@@ -94,6 +96,7 @@ export interface MlData {
   grammar: Record<string, MlGrammar>
   /** little-word notes by word id, and the notes of a word's senses */
   notes: Record<string, string>; senseNotes: Record<string, (string | null)[]>
+  duas: Record<string, { title: string; when: string; ask?: string; lines: string[]; notes?: (string | null)[] }>
 }
 export interface MlGrammar { title: string; short: string; rules: { title: string; body: string; ex: { fromMl: string; toMl: string }[] }[] }
 /** the loaded Malayalam data, when Malayalam is on */
@@ -130,6 +133,13 @@ export const senseGloss = (w: Pick<Word, 'id' | 'senses'>, k: number) => (isMl()
 export const noteOf = (w: Pick<Word, 'id' | 'note'>) => (isMl() && ML!.notes?.[w.id]) || w.note
 /** the note of a word's k-th sense in the current language */
 export const senseNote = (w: Pick<Word, 'id' | 'senses'>, k: number) => (isMl() && ML!.senseNotes?.[w.id]?.[k]) || w.senses![k].note
+/** a prayer's texts in the current language: title, when it is said, that as an answer, a line's meaning and its note */
+const mlDua = (x: Pick<Dua, 'id'>) => (isMl() ? ML!.duas?.[x.id] : undefined)
+export const duaTitle = (x: Dua) => mlDua(x)?.title ?? x.title
+export const duaWhen = (x: Dua) => mlDua(x)?.when ?? x.when
+export const duaAsk = (x: Dua) => mlDua(x)?.ask ?? x.ask!
+export const lineText = (x: Dua, i: number) => mlDua(x)?.lines[i] ?? x.lines[i].en
+export const lineNote = (x: Dua, i: number) => mlDua(x)?.notes?.[i] ?? x.lines[i].note
 /** a key line of one of the 40 Hadith of an-Nawawī, its words linked to course words (scripts/build-hadith.mjs) */
 export interface Hadith { n: number; src: string; ar: string; en: string; w: VerseWord[] }
 export const loadHadith = () => load<Hadith[]>('hadith.json')

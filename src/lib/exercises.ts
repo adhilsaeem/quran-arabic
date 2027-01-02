@@ -1,5 +1,5 @@
 // Builds the sequence of teaching cards and exercises for a session.
-import { bare, gloss, glossKeys, hasGloss, isMl, isToken, lessonReady, loadVerse, loadVerseMl, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
+import { bare, duaAsk, duaTitle, gloss, glossKeys, hasGloss, isMl, isToken, lessonReady, lineText, loadVerse, loadVerseMl, translit, type Dua, type Hadith, type Lesson, type VerseWord, type Word } from './data'
 import { buildGrammar, type Grammar } from './grammar'
 import type { Data } from './DataContext'
 import { canListen, dueIds, knownIds, type State } from './game'
@@ -15,7 +15,9 @@ export interface VerseGap { words: string[]; blank: number; t: string; ref: stri
   /** where the missing word's meaning is in the translation `t` (start, end), shown highlighted as a hint */
   hl?: [number, number]
   /** in Malayalam, the hint is the missing word's meaning on its own line (it can't be found inside the translation) */
-  mlHint?: Tx }
+  mlHint?: Tx
+  /** a line of a dua: its meaning and the dua's title, in the current language */
+  dua?: { t: Tx; ref: Tx } }
 
 const LITTLE = new Set('the a an and of is are was were be been in to for it its that this these those who which with by on at as or so then has have had will not o surely indeed verily i me my we us our you your he him his she her they them their one'.split(' '))
 const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f\u02BB-\u02BF’']/g, '').toLowerCase()
@@ -398,18 +400,18 @@ function order(ws: Word[], en: Tx): Item {
   if (tiles.every((t, i) => t === i)) tiles = [...tiles].reverse()
   return { t: 'order', prompt: lt('Put the words in order'), words: ws, tiles, en, wids: [...new Set(ws.map(w => w.id))] }
 }
-function lineGap(dua: Dua, ws: Word[], en: string, d: Data): Item | null {
+function lineGap(dua: Dua, ws: Word[], i: number, d: Data): Item | null {
   const cand = ws.map((w, i) => [w, i] as const).filter(([w]) => bare(w.form).length >= 2)
   if (ws.length < 3 || !cand.length) return null
   const [w, blank] = pick(cand)
   const others = distractors(w, ws, d.duaPool)
-  return { t: 'choice', kind: 'gap', wid: w.id, word: w, prompt: lt('Complete the phrase'), verse: { words: ws.map(x => x.form), blank, t: en, ref: dua.title }, options: shuffle([w, ...others]).map(x => opt(x, 'ar')), answer: String(w.id) }
+  return { t: 'choice', kind: 'gap', wid: w.id, word: w, prompt: lt('Complete the phrase'), verse: { words: ws.map(x => x.form), blank, t: dua.lines[i].en, ref: dua.title, dua: { t: () => lineText(dua, i), ref: () => duaTitle(dua) } }, options: shuffle([w, ...others]).map(x => opt(x, 'ar')), answer: String(w.id) }
 }
 function context(dua: Dua, ws: Word[], d: Data): Item | null {
   if (!dua.ask) return null
   const others = shuffle(d.duas.filter(x => x.ask && x.id !== dua.id && x.cat !== 'surahs' && x.ask !== dua.ask)).slice(0, 3)
   return { t: 'choice', kind: 'context', prompt: lt('When do you say this?'), ar: ws.slice(0, 6).map(w => w.form).join(' ') + (ws.length > 6 ? ' …' : ''),
-    options: shuffle([dua, ...others]).map(x => ({ id: x.id, text: () => x.ask! })), answer: dua.id }
+    options: shuffle([dua, ...others]).map(x => ({ id: x.id, text: () => duaAsk(x) })), answer: dua.id }
 }
 
 /** A prayer/dua lesson. `lite` (in the feed): fewer new words and exercises, no review mixed in (the feed adds its own). */
@@ -435,8 +437,8 @@ export async function buildDua(d: Data, s: State, lesson: Lesson, lite = false):
     if (c) later.push(c)
     for (const i of lines) {
       const lw = dua.lines[i].w.map(id => d.byId.get(id)!).filter(Boolean)
-      for (const ch of chunksOf(lw)) if (ch.length >= 2) later.push(order(ch, ch.length === lw.length ? () => dua.lines[i].en : lt('Part of: {line}', { line: dua.lines[i].en })))
-      const g = lineGap(dua, lw, dua.lines[i].en, d); if (g && Math.random() < (crowns ? 0.7 : 0.4)) later.push(g)
+      for (const ch of chunksOf(lw)) if (ch.length >= 2) later.push(order(ch, ch.length === lw.length ? () => lineText(dua, i) : () => lt('Part of: {line}', { line: lineText(dua, i) })()))
+      const g = lineGap(dua, lw, i, d); if (g && Math.random() < (crowns ? 0.7 : 0.4)) later.push(g)
     }
   }
   if (all.length >= 3) items.push(match(all))

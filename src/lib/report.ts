@@ -1,6 +1,6 @@
 // Problem reports from a lesson card, sent to the reports Worker (reports/); reviewed in its admin page.
 // A report that can't be sent (offline) waits in localStorage and goes with the next one or the next app start.
-import { gloss, lang, type Word } from './data'
+import { duaTitle, lineText, gloss, lang, type Word } from './data'
 import { itemWords, type Item } from './exercises'
 import { grammarText } from './grammar'
 import { useSyncExternalStore } from 'react'
@@ -28,12 +28,12 @@ export function describe(item: Item): Record<string, unknown> {
       const ans = item.options.find(o => o.id === item.answer)
       return { ...base, kind: item.kind, prompt: item.prompt(), ar: item.ar ?? item.word?.form, en: item.word ? gloss(item.word) : item.text?.(),
         answer: ans ? (ans.ar ? `${ans.ar} ${ans.text?.() ?? ''}`.trim() : ans.text?.()) : item.answer,
-        options: item.options.map(o => o.ar ?? o.text?.() ?? o.id), ref: item.verse?.ref, verse: item.verse?.words.join(' '), trans: item.verse?.t }
+        options: item.options.map(o => o.ar ?? o.text?.() ?? o.id), ref: item.verse?.ref, verse: item.verse?.words.join(' '), trans: item.verse?.dua?.t() ?? item.verse?.t }
     }
     case 'match': return { ...base, prompt: item.prompt(), words: item.pairs.map(p => ({ id: p.id, ar: p.left.ar ?? p.left.text?.(), en: p.right.text?.() ?? p.right.ar })) }
     case 'build': case 'type': return { ...base, ar: item.word.form, en: gloss(item.word), answer: item.t === 'build' ? item.answer : item.word.form, words: [w(item.word)] }
     case 'order': return { ...base, prompt: item.prompt(), trans: item.en(), words: item.words.map(w) }
-    case 'dua': return { ...base, prompt: item.dua.title, ref: item.dua.id, trans: item.lines.map(i => item.dua.lines[i]?.en).filter(Boolean).join(' / ').slice(0, 400) }
+    case 'dua': return { ...base, prompt: duaTitle(item.dua), ref: item.dua.id, trans: item.lines.map(i => lineText(item.dua, i)).join(' / ').slice(0, 400) }
     case 'ayah': return { ...base, ref: item.hadith ? `hadith ${item.hadith.n}` : item.ref, verse: item.words.map(x => x.ar).join(' '), trans: item.en }
   }
 }

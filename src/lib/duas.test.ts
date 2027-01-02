@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { skel } from '../../scripts/skel.mjs'
-import type { DuaData, Form, Root, Unit, Word } from './data'
+import { duaAsk, duaTitle, duaWhen, lineNote, lineText, setLang, type DuaData, type Form, type Root, type Unit, type Word } from './data'
 import { buildData, syncCourse, type Data } from './DataContext'
-import { buildLesson, isGraded, isReview, itemWords } from './exercises'
+import { buildLesson, isGraded, isReview, itemWords, type Item } from './exercises'
 import { awardDhikr, canListen, DAY, dayKey, fresh, migrate } from './game'
 
 const json = <T,>(p: string): T => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
@@ -131,5 +131,37 @@ describe('word data', () => {
     expect(words.slice(0, 1200).filter(w => w.dict?.length).length).toBeGreaterThan(800)
     const big = words.find(w => w.lemma === 'كَبِير')!
     expect(words.find(w => w.lemma === 'كَبِيرَة')?.femOf).toBe(big.id)
+  })
+  it('reads whole lines from a recording, each with its own part of it', () => {
+    const withRec = d.duas.filter(x => x.lines.some(l => l.rec))
+    expect(withRec.length).toBeGreaterThanOrEqual(20)
+    for (const x of withRec) {
+      let end = 0
+      for (const l of x.lines) if (l.rec) { const [n, a, b] = l.rec; expect(n, x.id).toBeGreaterThan(0); expect(a, x.id).toBeGreaterThanOrEqual(end - 0.1); expect(b - a, x.id).toBeGreaterThan(0.8); expect(b - a, x.id).toBeLessThan(8); end = b }
+    }
+    for (const id of ['istiftah', 'salawat', 'tashahhud', 'sayyid']) expect(d.duaById.get(id)!.lines.every(l => l.rec), id).toBe(true)
+    // the only duas where the phone's voice still reads a word
+    const spoken = d.duas.filter(x => !x.lines.every(l => l.verse) && x.lines.some(l => !l.rec && l.w.some(id => !d.byId.get(id)!.au))).map(x => x.id)
+    expect(spoken.sort()).toEqual(['adhan', 'amin', 'baraka', 'salam', 'salamreply', 'taslim'])
+  })
+  it('has a clip for words the Quran spells differently', () => {
+    for (const f of ['مَجِيدٌ', 'آلِ', 'وَالْإِكْرَامِ', 'فَاغْفِرْ', 'وَالطَّيِّبَاتُ', 'الصَّلَاةِ', 'الصَّلَاةُ']) expect(d.duaPool.find(w => w.form === f)?.au, f).toMatch(/^wbw\//)
+  })
+  it('has every prayer in Malayalam, and a card made in one language reads in both', async () => {
+    const ML = /[\u0D00-\u0D7F]/
+    const s = fresh(), all: Item[] = []
+    for (const l of d.lessons.filter(x => x.kind === 'dua')) all.push(...await buildLesson(d, s, l))
+    const ctx = all.filter(i => i.t === 'choice' && i.kind === 'context'), gaps = all.filter(i => i.t === 'choice' && i.verse?.dua), orders = all.filter(i => i.t === 'order')
+    expect(ctx.length).toBeGreaterThan(20); expect(gaps.length).toBeGreaterThan(3); expect(orders.length).toBeGreaterThan(20)
+    const texts = () => [
+      ...d.duas.flatMap(x => [duaTitle(x), duaWhen(x), ...(x.ask ? [duaAsk(x)] : []), ...x.lines.map((_, i) => lineText(x, i)), ...x.lines.flatMap((l, i) => l.note ? [lineNote(x, i)!] : [])]),
+      ...ctx.flatMap(i => i.t === 'choice' ? i.options.map(o => o.text!()) : []), ...gaps.map(i => i.t === 'choice' ? i.verse!.dua!.t() : ''), ...orders.map(i => i.t === 'order' ? i.en() : '')]
+    const en = texts(); for (const x of en) expect(x).not.toMatch(ML)
+    await setLang('ml')
+    try {
+      for (const x of texts()) expect(x).toMatch(ML)
+      for (const i of ctx) if (i.t === 'choice') expect(new Set(i.options.map(o => o.text!())).size).toBe(i.options.length)
+    } finally { await setLang('en') }
+    expect(texts()).toEqual(en)
   })
 })

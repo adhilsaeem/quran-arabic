@@ -302,13 +302,12 @@ main.focus ~ .toasts { top:calc(64px + env(safe-area-inset-top)); bottom:auto } 
 
 /* ---------- prayers & dhikr */
 .block { display:block }
-.dua-card h2 { margin:.2em 0 0 }
 .play-btn { margin:8px 0 4px }
-.dua-text { display:flex; flex-direction:column; gap:18px; margin:12px 0 }
-.dua-line { padding:10px 12px; border-radius:14px; transition:background .2s }
+.dua-text { display:flex; flex-direction:column; gap:6px; margin:8px 0; text-align:center }
+.dua-line { padding:4px 10px 8px; border-radius:14px; transition:background .2s }
 .dua-line.on { background:color-mix(in srgb,var(--brand-soft) 80%,transparent) }
 .dua-note { font-size:.8rem; color:var(--muted); margin-bottom:4px }
-.dua-ar { display:flex; flex-wrap:wrap; align-items:center; gap:2px 4px; line-height:2.1 }
+.dua-ar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 2px; line-height:1.5 } .dua-ar .ar { line-height:1.6 }
 .dua-w { border:0; background:none; color:inherit; font:inherit; font-size:1.75rem; padding:0 4px; border-radius:8px; cursor:pointer; border-bottom:2px solid transparent }
 .dua-text.compact .dua-w { font-size:1.4rem }
 .dua-w:hover { background:var(--surface-2) }
@@ -317,8 +316,8 @@ main.focus ~ .toasts { top:calc(64px + env(safe-area-inset-top)); bottom:auto } 
 .dua-w.sel { background:var(--surface-2); outline:2px solid var(--brand) }
 .count-badge { font-size:.8rem; font-weight:700; color:var(--brand); background:var(--brand-soft); border-radius:99px; padding:2px 8px; margin-inline-start:6px }
 .word-pop { margin:4px 0; padding:6px 10px; border-radius:10px; background:var(--surface-2); font-size:.95rem; animation:pop .15s ease-out }
-.dua-tr { font-style:italic; color:var(--muted); margin-top:4px }
-.dua-en { margin-top:2px }
+.dua-tr { font-style:italic; color:var(--muted); margin-top:0; font-size:15px; line-height:1.35 }
+.dua-en { margin-top:1px; line-height:1.4 }
 @keyframes pop { from { transform:scale(.96); opacity:0 } }
 
 /* order exercise */
@@ -385,7 +384,7 @@ button.tag { border:0; font:inherit; cursor:pointer }
 .sheet-list li.cur { background:var(--brand-soft); border-radius:12px; border-color:transparent }
 .sheet-list .sl-en { display:flex; flex-direction:column; min-width:0 }
 @keyframes fadein { from { opacity:0 } }
-.dua-head { display:flex; align-items:center; gap:12px; width:100%; text-align:left } .dua-head > div { flex:1 } .dua-head h2 { margin:0 } .dua-head p { margin:2px 0 0 }
+.dua-head { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center } .dua-head h2 { margin:0; font-size:22px; line-height:1.25 } .dua-head p { margin:2px 0 0 } .dua-head .speak.big { width:48px; height:48px; font-size:24px }
 
 /* ---------- the feed (Play): full-screen cards, swipe up for the next ---------- */
 .feed-wrap { position:fixed; inset:0; background:var(--bg); z-index:20 }
@@ -840,3 +839,16 @@ input.switch:disabled { opacity:.45 }
   .onboard .choice-card:not(.row-card) b { align-self:end } .onboard .choice-card:not(.row-card) .small { align-self:start }
   .onboard { gap:10px; padding:16px 0 } .onboard .dots { margin-top:8px }
 }
+
+/* a prayer card in the feed never outgrows the screen: title, play button and source stay, the lines scroll if they must */
+.feed-card:has(.dua-card) { padding-bottom:calc(60px + env(safe-area-inset-bottom)) }
+.feed-body:has(> .dua-card) { min-height:0; display:flex; flex-direction:column }
+.feed-body > .dua-card { min-height:0; display:flex; flex-direction:column; padding:16px 12px 12px; text-align:center }
+.feed-body > .dua-card > * { flex:none } .feed-body > .dua-card > .dua-scroll { flex:0 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none }
+.dua-scroll::-webkit-scrollbar { display:none }
+.dua-scroll { --up:0px; --down:0px; -webkit-mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent); mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent) }
+.dua-scroll.up { --up:28px } .dua-scroll.down { --down:28px }
+.feed-body .dua-scroll.long .dua-w { font-size:1.55rem } .feed-body .dua-scroll.long .dua-text { gap:2px } .dua-src { margin:4px 0 0 }
+.dua-card { text-align:center }
+@media (max-height:700px) { .feed-body > .dua-card { padding:10px 10px 8px } .feed-body .dua-head { gap:4px } .feed-body .dua-head h2 { font-size:19px } .feed-body .dua-head .speak.big { width:40px; height:40px; font-size:20px } .feed-body .dua-text { margin:4px 0 } .feed-body .dua-w { font-size:1.5rem } .feed-body .dua-line { padding:2px 6px 6px } .feed-body .dua-tr { font-size:14px } .feed-body .dua-en { font-size:15px } .feed-body .dua-src { margin-top:2px; font-size:12px } }
+.dua-w { min-height:40px }
