@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Item } from '../../lib/exercises'
 import { isMl } from '../../lib/data'
 import { hasClip } from '../../lib/audio'
-import { Ar, Illustration, SayIt, Speak, Trans } from '../bits'
+import { Ar, Illustration, Speak, Trans } from '../bits'
+import Fit from '../Fit'
 import { Icon } from '../Icon'
 import { VerseText } from '../WordSheet'
 import { t } from '../../lib/i18n'
@@ -37,15 +38,13 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
       <div className="stimulus">
         {item.img && <Illustration word={item.img} size={120} />}
         {item.kind === 'listen' && w && <Speak word={w} big label={t('Play the word')} />}
-        {item.kind === 'hear-letter' && item.tts && <SayIt text={item.tts} big />}
-        {onSkip && picked === null && (item.kind === 'listen' || item.kind === 'hear-letter') && <button type="button" className="skip-listen" onClick={onSkip}>
+        {onSkip && picked === null && item.kind === 'listen' && <button type="button" className="skip-listen" onClick={onSkip}>
           <Icon name="headphones" size={16} />{t("Can't listen now?")} <b>{t('Skip')}</b></button>}
         {item.ar && <div className="headword"><Ar className="big">{item.ar}</Ar>
-          {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar ?? '', hasAudio: hasClip(item.audio), form: item.ar }} big />}
-          {!item.audio && item.tts && item.kind !== 'hear-letter' && <SayIt text={item.tts} big />}
+          {item.audio && item.kind !== 'listen' && <Speak word={{ id: item.audio, en: item.ar ?? '', hasAudio: hasClip(item.audio) }} big />}
         </div>}
         {item.text && <div className={item.kind === 'reverse' || item.kind === 'grammar' ? 'meaning big-meaning' : 'hint'}>{item.kind === 'reverse' || item.kind === 'grammar' ? `“${item.text()}”` : item.text()}</div>}
-        {item.verse && <figure className="example gap">
+        {item.verse && <Fit className="gap-fit"><figure className="example gap">
           {picked !== null && item.verse.toks
             // answered: every word can be tapped for its meaning and pieces
             ? <VerseText words={item.verse.toks} refKey={item.verse.ref.replace(/^Quran /, '')} cls={(_, i) => i === item.verse!.blank ? (item.kind === 'sense' ? 'hl' : 'blank filled') : ''} />
@@ -55,7 +54,7 @@ export default function Choice({ item, onAnswer, active = true, onSkip }: { item
             ? <span key={i} className={'blank' + (picked !== null ? ' filled' : '')}>{picked !== null ? x : ' '.repeat(6)} </span>
             : <span key={i}>{x} </span>)}</div>}
           <figcaption><Trans en={item.verse.dua?.t() ?? item.verse.t} vref={/^Quran /.test(item.verse.ref) ? item.verse.ref.slice(6) : undefined} hl={item.verse.hl} />{isMl() && item.verse.mlHint && picked === null && <div className="ml-hint" lang="ml">ഈ വാക്ക്: <b>{item.verse.mlHint()}</b></div>}<div className="ref">{item.verse.dua?.ref() ?? item.verse.ref}</div></figcaption>
-        </figure>}
+        </figure></Fit>}
       </div>
       <div className={'options' + (item.options.some(o => o.ar) ? ' ar-options' : '')} role="group" aria-label={t('Answers')}>
         {item.options.map((o, i) => {

@@ -1,4 +1,5 @@
 // Layout check of the main screens on phones: node scripts/ui-check.cjs [folder for screenshots]
+// In three parts of about a minute, all of them unless UI_ONLY=walks, prayers or course.
 // Needs the dev server (npx vite --port 5199, or UI_URL) and Playwright. Small, normal and large phone × English and
 // Malayalam lessons × dark and light. Also walks a set switching EN / മല on every card: the card, place, progress and
 // answers must stay. Reports: sideways scroll, text or buttons cut off at the edge, buttons covering
@@ -163,6 +164,8 @@ async function prayers(b, size) {
   const read = f => JSON.parse(fs.readFileSync(dir + f, 'utf8'))
   const cur = read('curriculum.json'), lesson = cur.flatMap(u => u.lessons).find(l => l.kind === 'dua')
   const todo = cur.flatMap(u => u.lessons).filter(l => l.kind === 'dua').flatMap(l => l.items)
+  // Play only on prayers read whole by one reciter
+  const whole = new Set(read('duas.json').duas.filter(d => d.lines.every(l => l.verse) || d.lines.every(l => l.rec)).map(d => d.id))
   const work = async () => {
     const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), p = await c.newPage()
     let item = ''
@@ -174,14 +177,15 @@ async function prayers(b, size) {
       const card = p.locator('.feed-card[aria-hidden=false] .dua-card'); await card.waitFor()
       for (const l of ['en', 'ml']) {
         if (l === 'ml') { await p.locator('.lang-toggle').click(); await p.waitForFunction(() => document.documentElement.dataset.lang === 'ml') }
-        for (const m of await p.evaluate(async ([l]) => {
+        for (const m of await p.evaluate(async ([l, play]) => {
           // until the text has stopped changing size (fonts)
           for (let last = 0, same = 0; same < 4;) { await new Promise(f => setTimeout(f, 50)); const h = document.querySelector('.feed-card[aria-hidden=false] .dua-scroll').scrollHeight; same = h === last ? same + 1 : 0; last = h }
           const r = [], q = s => document.querySelector('.feed-card[aria-hidden=false] ' + s), B = e => e.getBoundingClientRect()
           const card = B(q('.dua-card')), top = B(document.querySelector('.feed-top')).bottom, arrow = q('.swipe-hint'), sc = q('.dua-scroll')
           if (card.top < top - 1) r.push('under the top bar')
           if (arrow && card.bottom > B(arrow).top + 2) r.push(`the arrow covers the card by ${Math.round(card.bottom - B(arrow).top)}px`)
-          for (const e of [q('h2'), q('.dua-head .speak')]) if (!e || B(e).top < top || B(e).height < 20) r.push('title or play button not in view')
+          for (const e of play ? [q('h2'), q('.dua-head .speak')] : [q('h2')]) if (!e || B(e).top < top || B(e).height < 20) r.push('title or play button not in view')
+          if (!play && q('.dua-head .speak')) r.push('a play button, but not read whole')
           const mid = innerWidth / 2
           for (const e of [...document.querySelectorAll('.feed-card[aria-hidden=false] .dua-ar')]) { const ws = [...e.children].map(B), y = ws[0].top, row = ws.filter(w => w.top < y + 30), c = (Math.min(...row.map(w => w.left)) + Math.max(...row.map(w => w.right))) / 2; if (Math.abs(c - mid) > 3) r.push('a line is off centre') }
           for (const e of document.querySelectorAll('.feed-card[aria-hidden=false] .dua-w')) if (B(e).height < 40) { r.push(`small tap target ${Math.round(B(e).height)}px`); break }
@@ -189,7 +193,7 @@ async function prayers(b, size) {
           if (sc.scrollHeight > sc.clientHeight + 1) { if (sc.scrollHeight - sc.clientHeight > 4 && !/down/.test(sc.className)) r.push('no fade to show there is more'); if (sc.clientHeight < 150) r.push('hardly any room for the lines'); sc.scrollTop = 1e5; await new Promise(f => setTimeout(f, 60)); sc.scrollTop = 1e5; const L = [...sc.querySelectorAll('.dua-line')].pop(); if (B(L).bottom > B(sc).bottom + 1) r.push(`last line out of reach by ${Math.round(B(L).bottom - B(sc).bottom)}px (${sc.scrollTop} of ${sc.scrollHeight - sc.clientHeight})`); sc.scrollTop = 0 }
           if (l === 'ml') for (const e of document.querySelectorAll('.feed-card[aria-hidden=false] :is(h2, .dua-head p, .dua-en, .dua-note)')) if (/[A-Za-z]{2}/.test(e.textContent)) r.push(`English in Malayalam: ${e.textContent.slice(0, 40)}`)
           return [...new Set(r)]
-        }, [l])) say(`${l}: ${m}`)
+        }, [l, whole.has(item.split(':')[0])])) say(`${l}: ${m}`)
         if (out && /^(salawat:0|istiftah|kursi|sneeze)/.test(item)) await p.screenshot({ path: path.join(out, `prayer-${size}-${item.replace(/:.*/, '')}-${l}.png`) })
       }
       prayed++
@@ -198,16 +202,77 @@ async function prayers(b, size) {
   }
   await Promise.all([work(), work()])
 }
+/** cards from all over the course (the first lessons are short), on the small phone and a normal one with Safari's bars
+ *  showing: nothing may reach under the top bar or the arrow, and only the part meant to scroll may scroll */
+const met = {}
+async function course(b, todo, end) {
+  const dir = path.join(__dirname, '../public/data/'), cur = JSON.parse(fs.readFileSync(dir + 'curriculum.json', 'utf8')), all = cur.flatMap(u => u.lessons)
+  const c = await b.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+  for (let j; (j = todo.shift());) {
+    if (Date.now() > end) { todo.unshift(j); break }
+    const [i, size, lang] = j, [width, height] = { se: [320, 568], safari: [390, 664] }[size], p = await c.newPage(), cards = {}, lessons = {}
+    await p.setViewportSize({ width, height })
+    all.slice(0, i).forEach(l => { lessons[l.id] = { crowns: 1, best: 100 }; l.words.forEach((id, n) => { cards[id] = { box: 2 + n % 4, due: n % 9 ? Date.now() + 9e9 : 1, seen: 6, right: 5 } }) })
+    await p.route('**/data/curriculum.json', r => r.fulfill({ json: [{ ...cur[0], lessons: all.slice(i) }] }))
+    await p.addInitScript(([k, s]) => localStorage.setItem(k, s), [KEY, JSON.stringify({ v: 2, onboarded: true, xp: 500, goal: 50, days: {}, lessons, cards, achievements: {}, course: 2, stats: { answered: 9, correct: 9, sessions: i % 2, perfect: 0, ms: 0, bestCombo: 0 }, settings: { theme: i % 3 ? 'dark' : 'light', sound: false, muted: true, readsArabic: true, accountAsked: true, lessonLang: lang } })])
+    await p.goto(URL_ + '#/play'); await p.locator('.feed-card[aria-hidden=false] .feed-body').waitFor()
+    for (let n = 0; n < 17; n++) {
+      await p.waitForTimeout(250)
+      const r = await p.evaluate(() => {
+        const f = document.querySelector('.feed-card[aria-hidden=false]'), b = f && f.querySelector('.feed-body'); if (!b) return null
+        const B = e => e.getBoundingClientRect(), x = b.firstElementChild, top = B(document.querySelector('.feed-top')).bottom, a = f.querySelector('.swipe-hint'), m = []
+        if (B(b).top < top - 1) m.push(`${Math.round(top - B(b).top)}px under the top bar`)
+        if (a && B(b).bottom > B(a).top + 8) m.push(`${Math.round(B(b).bottom - B(a).top)}px under the arrow`)
+        if (B(b).bottom > innerHeight) m.push('below the screen')
+        if (x.scrollHeight > x.clientHeight + 2) m.push(`the whole card scrolls by ${x.scrollHeight - x.clientHeight}px`)
+        for (const e of x.querySelectorAll('*')) if (!e.closest('.ex-track, .forms-line') && B(e).width && (B(e).right > innerWidth + 1 || B(e).left < -1)) { m.push('wider than the screen'); break }
+        const pr = x.querySelector('.prompt'), st = pr && pr.nextElementSibling; if (st && B(st).top < B(pr).bottom - 1) m.push('the question text is covered from below')
+        const dots = x.querySelector('.ex-dots'); if (dots && B(dots).top < B(x.querySelector('.ex-track')).bottom - 1) m.push('the dots cover the verse')
+        const ki = x.querySelector('.kicker'), ha = x.querySelector('.hero-ar'); if (ki && ha && B(ha).top < B(ki).bottom - 1) m.push('the word touches the label above it')
+        for (const e of x.querySelectorAll('.fit, .ex-track')) if (e.scrollHeight > e.clientHeight + 4 && e.clientHeight < 76) m.push(`only ${e.clientHeight}px left for the part that scrolls`)
+        const rb = f.querySelector('.retry-badge'); if (rb && B(rb).bottom > B(b).top + 1) m.push('the "Once more" badge covers the card')
+        for (const e of x.querySelectorAll('button')) if (B(e).height < 40 && B(e).height && !e.closest('.lang-chip, .verse, .examples, figcaption')) { m.push(`small tap target ${Math.round(B(e).height)}px ${e.className}`); break }
+        const kind = (x.className.match(/(\w+)-card/) || [0, x.querySelector('.match-opt') ? 'match' : x.querySelector('.build-slot') ? 'spell' : x.querySelector('input') ? 'type' : x.querySelector('.order-w') ? 'order' : x.querySelector('.gap') ? 'verse gap' : 'choice'])[1]
+        return { kind, m, text: x.innerText.slice(0, 50).replace(/\s+/g, ' ') }
+      })
+      if (!r) break
+      const k = `${size} ${r.kind}`; met[k] = (met[k] ?? 0) + 1
+      for (const m of r.m) { bad++; console.log(`${size} ${lang} lesson ${i} ${r.kind}: ${m} | ${r.text}`) }
+      if (out && (r.m.length || met[k] <= 2)) await p.screenshot({ path: path.join(out, `course-${size}-${lang}-${r.kind.replace(' ', '-')}-${i}-${n}${r.m.length ? '-BAD' : ''}.png`) })
+      // any answer will do; then straight to the next card
+      const on = await p.evaluate(async () => {
+        const f = document.querySelector('.feed-card[aria-hidden=false]'), feed = document.querySelector('.feed'), i = Math.round(feed.scrollTop / feed.clientHeight), wait = ms => new Promise(r => setTimeout(r, ms))
+        for (let q = 0; q < 60; q++) {
+          if (f.querySelector('.feed-verdict .btn, .swipe-hint')) { feed.scrollTo({ top: (i + 1) * feed.clientHeight, behavior: 'instant' }); await wait(120); return feed.scrollTop / feed.clientHeight > i + 0.9 }
+          if (f.querySelector('.match-opt')) { const a = [...f.querySelectorAll('.match-opt')], l = a.find((e, k) => k % 2 === 0 && !e.disabled), r = a.filter((e, k) => k % 2 && !e.disabled); l?.click(); await wait(20); r.length && r[q % r.length].click(); await wait(330); continue }
+          const inp = f.querySelector('input'); if (inp) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, 'zz'); inp.dispatchEvent(new Event('input', { bubbles: true })) }
+          f.querySelector('.opt:enabled, .tiles button:enabled, .order-w:enabled')?.click(); await wait(40); f.querySelector('.ex .btn.primary:enabled')?.click(); await wait(60)
+        }
+        return false
+      })
+      if (!on) break
+    }
+    await p.close()
+  }
+  await c.close()
+}
 let prayed = 0
 ;(async () => {
   const b = await chromium.launch()
-  const jobs = process.env.UI_ONLY === 'prayers' ? [] : Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t])).concat([['se', 'ml', 'light', true], ['iphone', 'en', 'dark', true]])
+  const only = process.env.UI_ONLY
+  const jobs = only && only !== 'walks' ? [] : Object.keys(SIZES).flatMap(s => [['en', 'dark'], ['ml', 'light']].map(([l, t]) => [s, l, t])).concat([['se', 'ml', 'light', true], ['iphone', 'en', 'dark', true]])
   const res = []
   for (let i = 0; i < jobs.length; i += 8) res.push(...await Promise.allSettled(jobs.slice(i, i + 8).map(j => run(b, ...j))))
-  const pr = process.env.UI_ONLY === 'walks' ? [] : await Promise.allSettled(Object.keys(SIZES).map(x => prayers(b, x)))
+  const pr = only && only !== 'prayers' ? [] : await Promise.allSettled(Object.keys(SIZES).map(x => prayers(b, x)))
   pr.forEach(r => { if (r.status === 'rejected') { bad++; console.log('prayers stopped:', r.reason.message.split('\n')[0]) } })
   if (pr.length) walked.push(`${prayed} prayer cards in both languages`)
   res.forEach((r, i) => { if (r.status === 'rejected') { bad++; console.log(jobs[i].join('-'), 'stopped:', r.reason.message.split('\n')[0]) } })
+  if (!only || only === 'course') {
+    const n = Object.values(JSON.parse(fs.readFileSync(path.join(__dirname, '../public/data/curriculum.json'), 'utf8'))).flatMap(u => u.lessons).length, N = 36
+    const todo = Array.from({ length: N }, (_, k) => [Math.floor((k * 17 % N) * n / N), k % 2 ? 'safari' : 'se', k % 4 < 2 ? 'ml' : 'en']), end = Date.now() + 75000
+    for (const r of await Promise.allSettled([1, 2, 3, 4].map(() => course(b, todo, end)))) if (r.status === 'rejected') { bad++; console.log('course stopped:', r.reason.message.split('\n')[0]) }
+    walked.push(`${N - todo.length} of ${N} places in the course: ${Object.entries(met).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  }
   await b.close()
   console.log(walked.join('\n'))
   console.log(bad ? `${bad} to look at` : 'No layout problems found')

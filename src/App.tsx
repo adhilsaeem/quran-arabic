@@ -7,7 +7,6 @@ import { setLessonQuiet } from './lib/audio'
 import { buildData, DataCtx, syncCourse, type Data } from './lib/DataContext'
 import { commit, commitWith, getState, useStore } from './lib/store'
 import { useTheme } from './lib/theme'
-import Adhkar from './pages/Adhkar'
 import Alphabet from './pages/Alphabet'
 import Credits from './pages/Credits'
 import Home from './pages/Home'
@@ -95,7 +94,7 @@ export default function App() {
                 <Route path="/words" element={<Words />} />
                 <Route path="/root/:root" element={<RootPage />} />
                 <Route path="/alphabet" element={<Alphabet />} />
-                <Route path="/adhkar/:time" element={<Adhkar />} />
+                <Route path="/adhkar/*" element={<Navigate to="/" replace />} />
                 <Route path="/me" element={<Profile />} />
                 <Route path="/credits" element={<Credits />} />
                 <Route path="*" element={<Home />} />

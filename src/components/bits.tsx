@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { canSpeak, speak, useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
+import { useAudioLoading, useLessonQuiet, playWord } from '../lib/audio'
 import { isMl, loadVerseMl, setLang, verseMl, type Word } from '../lib/data'
 import { commit } from '../lib/store'
 import { t } from '../lib/i18n'
@@ -36,26 +36,17 @@ export function Illustration({ word, size = 96 }: { word: Word; size?: number })
 
 const SpeakerIcon = () => <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" /></svg>
 
-export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'hasAudio'> & { form?: string }; big?: boolean; label?: string }) {
+/** A word's recitation; no button where there is no recording. */
+export function Speak({ word, big, label }: { word: Pick<Word, 'id' | 'en' | 'hasAudio'>; big?: boolean; label?: string }) {
   const loading = useAudioLoading() === `w:${word.id}`
   const quiet = useLessonQuiet()
-  // no recording: the device's Arabic voice reads the word (marked so it isn't taken for the reciter)
-  const voice = !word.hasAudio && !!word.form && canSpeak()
-  if ((!word.hasAudio && !voice) || quiet) return null
+  if (!word.hasAudio || quiet) return null
   return (
-    <button type="button" className={'speak' + (big ? ' big' : '') + (loading ? ' loading' : '') + (voice ? ' tts' : '')} aria-label={label ?? t('Listen: {w}', { w: word.en })} aria-busy={loading}
-      title={voice ? t("Your phone's voice (no recording)") : undefined}
-      onClick={e => { e.preventDefault(); e.stopPropagation(); if (voice) speak(word.form!); else playWord(word.id) }}>
+    <button type="button" className={'speak' + (big ? ' big' : '') + (loading ? ' loading' : '')} aria-label={label ?? t('Listen: {w}', { w: word.en })} aria-busy={loading}
+      onClick={e => { e.preventDefault(); e.stopPropagation(); playWord(word.id) }}>
       {loading ? <span className="spinner" /> : <SpeakerIcon />}
     </button>
   )
-}
-
-/** Plays Arabic text with the device's Arabic voice; hidden when the device has none. */
-export function SayIt({ text, big }: { text: string; big?: boolean }) {
-  const quiet = useLessonQuiet()
-  if (!canSpeak() || quiet) return null
-  return <button type="button" className={'speak' + (big ? ' big' : '')} aria-label={t('Listen')} title={t("Your phone's voice")} onClick={e => { e.preventDefault(); speak(text) }}><SpeakerIcon /></button>
 }
 
 export const Spinner = ({ label }: { label?: string }) => <div className="loading-block" role="status"><span className="spinner" /> {label ?? t('Loading…')}</div>

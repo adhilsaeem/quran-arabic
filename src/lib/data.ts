@@ -85,6 +85,9 @@ export async function loadVerseMl(ref: string) {
   return mlVerses.get(ref)
 }
 
+/** How these lines of a prayer can be recited whole: complete Quran verses, or a recording of every line. null: no audio. */
+export const recitation = (dua: Dua, lines: number[]): 'verse' | 'rec' | null => lines.every(i => dua.lines[i].verse) ? 'verse' : lines.every(i => dua.lines[i].rec) ? 'rec' : null
+
 // ---- the language of lessons: English, or Malayalam (verse translation + word meanings drafted for the app)
 export type Lang = 'en' | 'ml'
 /** public/data/ml.json (scripts/build-ml.mjs): word meanings by id, piece meanings by their English, senses by word id */

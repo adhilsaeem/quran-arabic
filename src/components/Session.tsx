@@ -18,7 +18,7 @@ import ReportButton from './ReportButton'
 
 export const PRAISE = [tk('Nice!'), tk('Correct!'), tk('Great job!'), tk('Excellent!'), tk('Well done!'), tk('Spot on!'), tk('Ma shā’ Allāh!')]
 type Entry = { item: Item; key: number; retry: boolean }
-export const isListening = (i: Item) => i.t === 'choice' && (i.kind === 'listen' || i.kind === 'hear-letter')
+export const isListening = (i: Item) => i.t === 'choice' && i.kind === 'listen'
 export type Outcome = Omit<SessionResult, 'lessonId' | 'passLessons'>
 
 /** Plays a list of items: teaching cards and exercises, with feedback, combos and a retry of every miss at the end. */

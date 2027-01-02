@@ -23,11 +23,11 @@ if (typeof window !== 'undefined') {
   addEventListener('pointerdown', unlock); addEventListener('keydown', unlock)
 }
 
-// "Audio off for this lesson": recitation, word clips and speech stop for the current lesson only.
+// "Audio off for this lesson": recitation and word clips stop for the current lesson only.
 // Effects (right/wrong chimes) are separate (src/lib/sound.ts) and keep playing.
 let quiet = false
 const qsubs = new Set<() => void>()
-export function setLessonQuiet(on: boolean) { quiet = on; if (on) { stopAudio(); globalThis.speechSynthesis?.cancel() } qsubs.forEach(f => f()) }
+export function setLessonQuiet(on: boolean) { quiet = on; if (on) { stopAudio() } qsubs.forEach(f => f()) }
 export const useLessonQuiet = () => useSyncExternalStore(f => (qsubs.add(f), () => qsubs.delete(f)), () => quiet)
 /** true when recitation should not play: the global mute, or audio switched off for this lesson */
 export const isMuted = () => getState().settings.muted || quiet
@@ -93,7 +93,6 @@ let current: AudioBufferSourceNode | null = null
 let seq = 0
 export function stopAudio() {
   seq++
-  try { if (speaking) { speaking = false; globalThis.speechSynthesis?.cancel() } } catch { /* no speech */ }
   try { current?.stop() } catch { /* already stopped */ }
   current = null
   setPlaying(null)
@@ -127,48 +126,37 @@ async function playUrl(url: string, key: string) {
 }
 
 export const playWord = (id: number) => { const p = clips.get(id); return p ? playUrl(CDN + p, `w:${id}`) : Promise.resolve() }
-/** A word's sound: its recitation clip when there is one, otherwise the device's Arabic voice reading `text`. */
-export function sayWord(id: number, text: string) {
-  if (clips.has(id)) return playWord(id)
-  if (isMuted()) return Promise.resolve()
-  stopAudio()
-  return speak(text)
-}
-/** true when a word with this id can make a sound at all (clip or device voice) */
-export const canSay = (id: number) => clips.has(id) || canSpeak()
 export const playVerse = (ref: string) => playUrl(verseUrl(ref), `v:${ref}`)
 
-/** Plays several clips in a row (word-by-word or verse-by-verse); onStep reports which one is playing.
- *  from/to: only that part of the clip; `join`: it goes on from the item before in the same recording, so the two are
- *  played in one breath. `fallback` is called instead when such a recording can't be loaded. */
-export type SeqItem = { key: string; url: string; from?: number; to?: number; join?: boolean; text?: undefined } | { key: string; text: string; url?: undefined }
-export async function playSequence(items: SeqItem[], onStep?: (i: number) => void, gapMs = 120, fallback?: () => void) {
+/** Plays recordings in a row (the verses or lines of a prayer); onStep reports which one is playing.
+ *  from/to: only that part of the recording; `join`: it goes on from the item before in the same recording, so the two
+ *  are played in one breath. `onFail` is called, and it stops, when one can't be loaded. */
+export type SeqItem = { key: string; url: string; from?: number; to?: number; join?: boolean }
+export async function playSequence(items: SeqItem[], onStep?: (i: number) => void, gapMs = 120, onFail?: () => void) {
   if (isMuted()) return
   stopAudio()
   const my = seq
   const first = items[0]?.key ?? null, timers: ReturnType<typeof setTimeout>[] = []
   setLoading(first)
   // start downloading everything, play in order as each is ready
-  items.forEach(it => it.url && fetchBytes(it.url).catch(() => {}))
+  items.forEach(it => fetchBytes(it.url).catch(() => {}))
   try {
     for (let i = 0; i < items.length; i++) {
       const it = items[i]
-      const b = it.url ? await buffer(it.url).catch(() => null) : null
+      const b = await buffer(it.url).catch(() => null)
       if (my !== seq || isMuted()) return
       if (i === 0) setLoading(null)
-      if (it.url && it.from !== undefined && !b && fallback) { fallback(); return }
-      if (it.url ? !b : !canSpeak()) continue
+      if (!b) { onFail?.(); return }
       onStep?.(i); setPlaying(it.key)
-      if (b && it.url && it.from !== undefined) {
+      if (it.from !== undefined) {
         let last = it
-        for (let n; (n = items[i + 1]) && n.url && n.join; i++) { // the lines that follow without a stop: only the highlight moves
+        for (let n; (n = items[i + 1]) && n.join; i++) { // the lines that follow without a stop: only the highlight moves
           const k = i + 1, key = n.key
           timers.push(setTimeout(() => { if (my === seq) { onStep?.(k); setPlaying(key) } }, (n.from! - it.from) * 1000))
           last = n
         }
         await playBuffer(b, it.from, last.to)
-      } else if (b) await playBuffer(b)
-      else await speak(it.text!)
+      } else await playBuffer(b)
       if (my !== seq) return
       await new Promise(r => setTimeout(r, gapMs))
     }
@@ -181,42 +169,3 @@ export async function playSequence(items: SeqItem[], onStep?: (i: number) => voi
 export const clipUrl = (path: string) => CDN + path
 /** any word clip by its full url (a word at a verse position) */
 export const playClip = (url: string) => playUrl(url, `c:${url}`)
-
-// ---- Arabic speech with the device's own voice: letters, and words that have no recording
-// (dua words outside the Quran, hadith words). Silent when the device has no Arabic voice.
-let speaking = false
-const synth = () => (typeof speechSynthesis === 'undefined' ? null : speechSynthesis)
-function arVoice() {
-  const ss = synth(); if (!ss) return null
-  return ss.getVoices().find(v => v.lang.toLowerCase().startsWith('ar')) ?? null
-}
-/** says nothing, in a tap: iPhone then lets words later in the same playback be spoken */
-export function wakeSpeech() {
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ar-SA'; synth()?.speak(u) } catch { /* no speech */ }
-}
-const ss0 = synth()
-if (ss0 && typeof window !== 'undefined') {
-  // iPhone: speech only works once it has been started by a tap, so say nothing on the first tap
-  // (later words in a playing dua are then allowed). The voice list is also often empty until then.
-  const wake = () => { wakeSpeech(); removeEventListener('pointerdown', wake) }
-  addEventListener('pointerdown', wake)
-}
-/** Arabic speech is possible: an Arabic voice is listed, or the list isn't loaded yet (iPhone), when the
- *  system picks its own Arabic voice from the language. */
-export const canSpeak = () => { const ss = synth(); return !!ss && (!!arVoice() || ss.getVoices().length === 0) }
-/** Speaks Arabic text; resolves when it has been said (or at once when it can't be). */
-export function speak(text: string): Promise<void> {
-  const ss = synth(); if (!ss || !canSpeak() || isMuted()) return Promise.resolve()
-  const v = arVoice()
-  ss.cancel()
-  return new Promise<void>(res => {
-    const u = new SpeechSynthesisUtterance(text); if (v) u.voice = v; u.lang = v?.lang ?? 'ar-SA'; u.rate = 0.8
-    const done = () => { speaking = false; clearTimeout(t); res() }
-    // some browsers never fire onend: give up after a generous wait
-    const t = setTimeout(done, 1500 + text.length * 250)
-    u.onend = done; u.onerror = done
-    speaking = true
-    // iPhone sometimes drops a speak() that comes right after cancel()
-    setTimeout(() => ss.speak(u), 30)
-  })
-}

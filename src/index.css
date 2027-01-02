@@ -66,7 +66,6 @@ main.focus { max-width:640px; padding:0 16px }
 .speak.big { width:56px; height:56px; font-size:28px }
 .speak:active { transform:scale(.94) }
 /* the device's voice, not the reciter: a dashed ring */
-.speak.tts { border:1.5px dashed color-mix(in srgb,currentColor 55%,transparent) }
 .spinner { width:1em; height:1em; border:3px solid currentColor; border-right-color:transparent; border-radius:50%; display:inline-block; animation:spin .7s linear infinite }
 .loading-block { display:flex; align-items:center; gap:10px; color:var(--muted) }
 @keyframes spin { to { transform:rotate(360deg) } }
@@ -260,7 +259,7 @@ select { flex:none; min-width:0 }
 .cal-d { aspect-ratio:1; border-radius:8px; background:var(--surface-2) } .cal-d.some { background:color-mix(in srgb,var(--gold-bright) 40%,var(--surface-2)) } .cal-d.met { background:var(--brand) }
 .cal-d.today { outline:2px solid var(--gold-bright); outline-offset:1px } .cal-d.future { opacity:.35 }
 .settings { display:flex; flex-direction:column; padding:6px 18px } .set-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; border-bottom:1px solid var(--line) } .set-row:last-child { border:0 }
-.set-row input[type=checkbox] { width:24px; height:24px; accent-color:var(--brand) }
+.set-row input[type=checkbox]:not(.switch) { width:24px; height:24px; accent-color:var(--brand) }
 
 /* review */
 .review-hero { text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px } .review-hero h2 { margin:0 }
@@ -416,7 +415,7 @@ button.tag { border:0; font:inherit; cursor:pointer }
 .set-end .btn { white-space:nowrap; padding-inline:12px }
 .lv-line { width:100%; display:flex; justify-content:space-between; font-size:14px; font-weight:600 }
 
-/* ---------- reminders & adhkar ---------- */
+/* ---------- reminders ---------- */
 .rem-label { display:flex; align-items:center; gap:10px }
 .rem-row input[type=time] { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink) }
 .rem-row input[type=time]:disabled { opacity:.4 }
@@ -425,11 +424,6 @@ button.tag { border:0; font:inherit; cursor:pointer }
 .remind-offer { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:var(--brand-soft); color:var(--brand); border-radius:14px; padding:6px 6px 6px 14px; font-weight:700 }
 .remind-offer > span { display:inline-flex; align-items:center; gap:6px; flex:1 }
 p.remind-offer { padding:10px 14px; font-weight:600 }
-.adhkar { display:flex; flex-direction:column; gap:14px }
-.adhkar h1 { display:flex; align-items:center; gap:10px; margin-bottom:0 } .adhkar h1 + p { margin-top:-8px }
-.adhkar-item { display:flex; flex-direction:column; gap:12px }
-.adhkar-item.done { opacity:.75 }
-.count-btn { font-weight:800 } .count-btn.done { background:var(--ok-soft, #dcfce7); color:var(--ok, #15803d); border-color:transparent }
 
 /* ======================================================================================================
    Design D: iOS-style surfaces (grouped cards on a grey ground), system font, a calm Islamic touch:
@@ -637,7 +631,7 @@ h1 { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.2 }
 .sq { width:30px; height:30px; border-radius:7px; color:#fff; display:grid; place-items:center; flex:none; font-size:18px }
 .g-foot { margin:8px 16px 16px }
 .settings.group { padding:0 } .settings .rem-row { justify-content:space-between }
-.settings .rem-row .rem-label { flex:1 } .settings .g-note { margin:4px 16px 8px } .settings .g-btn { margin:6px 16px 14px; align-self:flex-start; background:var(--tint-soft); color:var(--tint); min-height:40px; font-size:15px }
+.settings .rem-row .rem-label { flex:1 } .settings > p.g-note { margin:4px 16px 8px } .settings .g-btn { margin:6px 16px 14px; align-self:flex-start; background:var(--tint-soft); color:var(--tint); min-height:40px; font-size:15px }
 input.switch { -webkit-appearance:none; appearance:none; width:51px; height:31px; border-radius:16px; background:var(--fill); position:relative; flex:none; cursor:pointer; transition:background .2s; margin:0 }
 input.switch::after { content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:14px; background:#fff; box-shadow:0 2px 4px rgb(0 0 0 / .2); transition:transform .2s var(--ease) }
 input.switch:checked { background:var(--ok) } input.switch:checked::after { transform:translateX(20px) }
@@ -772,9 +766,6 @@ input.switch:disabled { opacity:.45 }
 [data-lang="ml"] .opt:not(:has(.ar)) { font-size:15.5px; line-height:1.45 }
 .opt > span { overflow-wrap:anywhere } [data-lang="ml"] .opt.long:not(:has(.ar)) { font-size:13px; padding-left:8px; padding-right:8px } /* one very long word */
 [data-lang="ml"] .cr-en b { font-size:15px; line-height:1.45 }
-/* in the feed a word card must fit one screen: a long example verse (often in Malayalam) scrolls inside its box */
-.feed-card .word-card .ex-track { max-height:max(120px, calc(100svh - 500px)) }
-.feed-card .word-card:has(.forms-line) .ex-track { max-height:max(96px, calc(100svh - 560px)) }
 @media (max-height:600px) { .word-card:has(.forms-line) .hero-ar { font-size:44px; line-height:1.3 } .word-card:has(.forms-line) .hero-in .meaning { font-size:28px; margin-bottom:4px } .word-card:has(.forms-line) .hero-in { padding-top:20px; gap:2px } }
 /* smallest phones: grammar, verse and question cards, which run longer in Malayalam */
 @media (max-height:600px) {
@@ -785,8 +776,7 @@ input.switch:disabled { opacity:.45 }
 }
 @media (max-width:350px) { .opt { padding-left:8px; padding-right:8px } .ar-options .optar { font-size:26px } }
 /* smallest phones: a form's card also has its pieces, so the word and the verse take less room */
-@media (max-height:600px) { .word-card:has(.parts) { gap:6px } .word-card:has(.parts) .hero-in { padding:18px 14px 10px; gap:0 } .word-card:has(.parts) .hero-ar { font-size:40px; line-height:1.35 } .word-card:has(.parts) .hero-in .meaning { font-size:20px; margin-bottom:4px } .word-card:has(.parts) .parts { padding:6px 10px; gap:2px } .word-card:has(.parts) .part { padding-top:0; padding-bottom:3px } .word-card:has(.parts) .part .ar { font-size:20px; line-height:1.5 } .word-card:has(.parts) .verse-box { padding:4px 12px 6px } .feed-card .word-card:has(.parts) .ex-track { max-height:106px } }
-.feed-card .word-card .ex-slide { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none }
+@media (max-height:600px) { .word-card:has(.parts) { gap:6px } .word-card:has(.parts) .hero-in { padding:18px 14px 10px; gap:0 } .word-card:has(.parts) .hero-ar { font-size:40px; line-height:1.35 } .word-card:has(.parts) .hero-in .meaning { font-size:20px; margin-bottom:4px } .word-card:has(.parts) .parts { padding:6px 10px; gap:2px } .word-card:has(.parts) .part { padding-top:0; padding-bottom:3px } .word-card:has(.parts) .part .ar { font-size:20px; line-height:1.5 } .word-card:has(.parts) .verse-box { padding:4px 12px 6px } }
 
 /* report a problem (flag in the lesson top bar → sheet) */
 .report-btn { color:var(--muted) } .report-btn:hover { color:var(--ink) }
@@ -841,14 +831,43 @@ input.switch:disabled { opacity:.45 }
 }
 
 /* a prayer card in the feed never outgrows the screen: title, play button and source stay, the lines scroll if they must */
-.feed-card:has(.dua-card) { padding-bottom:calc(60px + env(safe-area-inset-bottom)) }
-.feed-body:has(> .dua-card) { min-height:0; display:flex; flex-direction:column }
-.feed-body > .dua-card { min-height:0; display:flex; flex-direction:column; padding:16px 12px 12px; text-align:center }
-.feed-body > .dua-card > * { flex:none } .feed-body > .dua-card > .dua-scroll { flex:0 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none }
-.dua-scroll::-webkit-scrollbar { display:none }
-.dua-scroll { --up:0px; --down:0px; -webkit-mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent); mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent) }
-.dua-scroll.up { --up:28px } .dua-scroll.down { --down:28px }
+.feed-body > .dua-card { padding:16px 12px 12px; text-align:center }
 .feed-body .dua-scroll.long .dua-w { font-size:1.55rem } .feed-body .dua-scroll.long .dua-text { gap:2px } .dua-src { margin:4px 0 0 }
 .dua-card { text-align:center }
 @media (max-height:700px) { .feed-body > .dua-card { padding:10px 10px 8px } .feed-body .dua-head { gap:4px } .feed-body .dua-head h2 { font-size:19px } .feed-body .dua-head .speak.big { width:40px; height:40px; font-size:20px } .feed-body .dua-text { margin:4px 0 } .feed-body .dua-w { font-size:1.5rem } .feed-body .dua-line { padding:2px 6px 6px } .feed-body .dua-tr { font-size:14px } .feed-body .dua-en { font-size:15px } .feed-body .dua-src { margin-top:2px; font-size:12px } }
 .dua-w { min-height:40px }
+
+/* ---------- every card fits between the top bar and the arrow (also with Safari's bars showing) ----------
+   The card never outgrows the screen: one part of it gives way and scrolls inside (src/components/Fit.tsx; on a word card
+   the example verse), the rest stays in view. If even that isn't enough, the whole card scrolls. */
+.feed-body { min-height:0; display:flex; flex-direction:column }
+.feed-card:has(> .feed-body > :is(.card, .word-card)) { padding-bottom:calc(64px + env(safe-area-inset-bottom)) }
+.feed-card:has(> .retry-badge) { padding-top:calc(96px + env(safe-area-inset-top)) }
+.feed-body > * { min-height:0; flex:0 1 auto; overflow:hidden auto; scrollbar-width:none } .feed-body > *::-webkit-scrollbar { display:none }
+.feed-body > .card { display:flex; flex-direction:column }
+.feed-body > :is(.card, .word-card, .ex) > * { flex:none }
+/* (room for the tiles' shadows, which a scrolling box would cut) */
+.feed-body > .ex { margin:0 -16px; padding:2px 16px 8px }
+.fit { width:100%; --up:0px; --down:0px; -webkit-mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent); mask-image:linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent) }
+.fit.up { --up:28px } .fit.down { --down:28px }
+.rule-card .fit { display:flex; flex-direction:column; align-items:center; gap:10px } .rule-card .fit > * { flex:none }
+.feed-body > .card > .fit, .feed-card .gap-fit { flex:0 1 auto; min-height:110px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none } .fit::-webkit-scrollbar { display:none }
+.feed-card .ex > .stimulus:has(.gap-fit) { display:flex; flex-direction:column; flex:0 1 auto; min-height:130px }
+.feed-body > .word-card > .verse-box { flex:0 1 auto; min-height:104px; display:flex; flex-direction:column } .feed-card .verse-box > :not(.examples) { flex:none }
+.feed-card .verse-box > .examples { flex:0 1 auto; min-height:0; display:flex; flex-direction:column } .feed-card .ex-track { flex:0 1 auto; min-height:0 }
+.feed-card .ex-slide { overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:none; -webkit-mask-image:linear-gradient(#000 calc(100% - 14px), transparent); mask-image:linear-gradient(#000 calc(100% - 14px), transparent) }
+/* (the dots have their own line under the verse) */
+.feed-card .verse-box .ex-slide .example { padding-bottom:12px } .feed-card .verse-box > .examples:has(.ex-dots) { padding-bottom:8px } .feed-card .verse-box .ex-dots { bottom:0 }
+.type-form .type-input { flex-grow:99 } .type-form .btn { flex:1 0 auto }
+@media (max-height:700px) {
+  .feed-card .ex { gap:12px } .feed-card .ex > .stimulus { margin-top:-12px } .feed-card .ex > .prompt:has(+ .stimulus) { padding-bottom:4px }
+  .feed-card .hero-ar { margin-top:4px } .build-slot { min-height:76px } .tiles { gap:8px; margin:0 }
+  .word-card:has(.parts) .hero-in { padding-top:28px } .word-card:has(.parts) .hero-ar { font-size:50px; line-height:1.4 } .word-card:has(.parts) .parts { padding:8px 10px; gap:4px } .word-card:has(.parts) .part { padding-bottom:4px } .word-card:has(.parts) .part .ar { font-size:23px; line-height:1.5 }
+}
+@media (max-height:600px) { .word-card:has(.parts) .hero-in { padding-top:18px } .word-card:has(.parts) .hero-ar { font-size:40px; line-height:1.35 } .word-card:has(.parts) .part .ar { font-size:20px } .build-slot { min-height:54px } .build-slot > .ar.big { line-height:1.35 } }
+@media (max-height:600px) {
+  .feed-card .match { grid-auto-rows:auto; gap:7px; margin-top:0 } .feed-card .match .match-opt { min-height:50px; padding:4px 8px; font-size:15px; line-height:1.2 } .feed-card .match .optar { font-size:22px; line-height:1.5 }
+  [data-lang="ml"] .feed-card .match .match-opt { font-size:13.5px }
+  .feed-card .ex:is(:has(.match), :has(.build-slot)) { gap:9px } .feed-card .ex:is(:has(.match), :has(.build-slot)) > .prompt { font-size:18px; line-height:1.3; padding-top:10px; padding-bottom:10px }
+  .feed-card .ex:has(.build-slot) > .prompt::before { display:none } .feed-card .ex:has(.build-slot) > .prompt { padding-bottom:4px } .feed-card .ex:has(.build-slot) > .stimulus { margin-top:-9px; padding-bottom:10px }
+}

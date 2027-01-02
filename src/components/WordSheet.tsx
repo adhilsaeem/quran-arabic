@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { gloss, isBaseToken, isMl, isToken, partGloss, posLabel, translit, type VerseWord } from '../lib/data'
-import { canSpeak, clipUrl, playClip, speak } from '../lib/audio'
+import { clipUrl, playClip } from '../lib/audio'
 import { useData } from '../lib/DataContext'
 import { KNOWN_BOX } from '../lib/game'
 import { useStore } from '../lib/store'
@@ -56,9 +56,7 @@ export function WordSheet({ w, refKey, pos, onClose }: { w: VerseWord; refKey: s
         <div className="sheet-head">
           <Ar className="med">{w[0]}</Ar>
           <span className="ws-head">{w[3] && <i>{translit({ tr: w[3] })}</i>}{mlMain ? <><b className="ml" lang="ml">{mlMain}</b>{here && <small className="ws-here">{t('here: {w}', { w: here })}</small>}</> : <b>{here}</b>}</span>
-          {c > 0 && v > 0
-            ? <button type="button" className="speak" aria-label={t('Listen to this word')} onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>
-            : canSpeak() && <button type="button" className="speak tts" aria-label={t('Listen to this word')} title={t("Your phone's voice (no recording)")} onClick={() => speak(w[0])}><Icon name="soundOn" /></button>}
+          {c > 0 && v > 0 && <button type="button" className="speak" aria-label={t('Listen to this word')} onClick={() => playClip(clipUrl(`wbw/${pad(c)}_${pad(v)}_${pad(pos)}.mp3`))}><Icon name="soundOn" /></button>}
           <button className="icon-btn" onClick={onClose} aria-label={t('Close')} autoFocus><Icon name="close" /></button>
         </div>
         {parts && parts.length > 1 && <div className="parts ws-parts">

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { skel } from '../../scripts/skel.mjs'
-import { duaAsk, duaTitle, duaWhen, lineNote, lineText, setLang, type DuaData, type Form, type Root, type Unit, type Word } from './data'
+import { duaAsk, duaTitle, duaWhen, lineNote, lineText, recitation, setLang, type DuaData, type Form, type Root, type Unit, type Word } from './data'
 import { buildData, syncCourse, type Data } from './DataContext'
 import { buildLesson, isGraded, isReview, itemWords, type Item } from './exercises'
 import { awardDhikr, canListen, DAY, dayKey, fresh, migrate } from './game'
@@ -134,15 +134,20 @@ describe('word data', () => {
   })
   it('reads whole lines from a recording, each with its own part of it', () => {
     const withRec = d.duas.filter(x => x.lines.some(l => l.rec))
-    expect(withRec.length).toBeGreaterThanOrEqual(20)
+    expect(withRec.length).toBe(19)
     for (const x of withRec) {
       let end = 0
       for (const l of x.lines) if (l.rec) { const [n, a, b] = l.rec; expect(n, x.id).toBeGreaterThan(0); expect(a, x.id).toBeGreaterThanOrEqual(end - 0.1); expect(b - a, x.id).toBeGreaterThan(0.8); expect(b - a, x.id).toBeLessThan(8); end = b }
     }
     for (const id of ['istiftah', 'salawat', 'tashahhud', 'sayyid']) expect(d.duaById.get(id)!.lines.every(l => l.rec), id).toBe(true)
-    // the only duas where the phone's voice still reads a word
-    const spoken = d.duas.filter(x => !x.lines.every(l => l.verse) && x.lines.some(l => !l.rec && l.w.some(id => !d.byId.get(id)!.au))).map(x => x.id)
-    expect(spoken.sort()).toEqual(['adhan', 'amin', 'baraka', 'salam', 'salamreply', 'taslim'])
+    expect(withRec.every(x => x.lines.every(l => l.rec))).toBe(true)
+  })
+  it('has audio only for prayers read whole by one reciter', () => {
+    const whole = d.duas.filter(x => recitation(x, x.lines.map((_, i) => i)))
+    expect(whole.length).toBe(26)
+    for (const id of ['adhan', 'amin', 'salam', 'travel', 'tasbih', 'tasmi']) expect(whole.some(x => x.id === id), id).toBe(false)
+    // and each part of it that a lesson teaches
+    for (const x of whole) x.lines.forEach((_, i) => expect(recitation(x, [i]), x.id).not.toBeNull())
   })
   it('has a clip for words the Quran spells differently', () => {
     for (const f of ['مَجِيدٌ', 'آلِ', 'وَالْإِكْرَامِ', 'فَاغْفِرْ', 'وَالطَّيِّبَاتُ', 'الصَّلَاةِ', 'الصَّلَاةُ']) expect(d.duaPool.find(w => w.form === f)?.au, f).toMatch(/^wbw\//)

@@ -19,6 +19,7 @@ import Teach from './ex/Teach'
 import TypeIt from './ex/TypeIt'
 import Confetti from './game/Confetti'
 import { toast } from './game/Toast'
+import Fit from './Fit'
 import { Icon } from './Icon'
 import { VerseText } from './WordSheet'
 import { CorrectAnswer, isListening, PRAISE } from './Session'
@@ -234,9 +235,9 @@ function Ayah({ item }: { item: Extract<Item, { t: 'ayah' }> }) {
     <article className="card ayah-card">
       <div className="ayah-score"><b>{item.known}</b>/{all}</div>
       <p className="muted small">{item.hadith ? t('words of this hadith you know') : t('words of this ayah you know')}</p>
-      {item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
+      <Fit>{item.toks ? <VerseText words={item.toks} refKey={item.ref} cls={(_, k) => item.words[k]?.known ? 'known' : ''} />
         : <div className="ar verse" dir="rtl" lang="ar">{item.words.map((w, k) => <span key={k} className={w.known ? 'known' : ''}>{w.ar} </span>)}</div>}
-      <Trans en={item.en} vref={item.hadith ? undefined : item.ref} />
+      <Trans en={item.en} vref={item.hadith ? undefined : item.ref} /></Fit>
       <p className="ref">{item.hadith ? t('Hadith · an-Nawawī {n} · {src}', { n: item.hadith.n, src: item.hadith.src }) : t('Quran {ref}', { ref: item.ref })}</p>
     </article>
   )

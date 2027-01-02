@@ -7,18 +7,16 @@ export interface Card { box: number; due: number; seen: number; wrong: number; l
   /** taken as known (placement check, "I know this") and not reviewed yet: a miss starts it from the beginning */
   placed?: boolean }
 export interface LessonRec { crowns: number; best: number }
-/** Push reminders. Times are local "HH:MM"; null switches that reminder off. */
+/** Push reminders. The time is local "HH:MM". */
 export interface Reminders {
   on: boolean
-  practice: string | null
-  morning: string | null
-  evening: string | null
+  practice: string
   /** the one-time "Remind me every day" offer was shown */
   asked?: boolean
   /** local day the server was told the daily goal is met */
   goalSent?: string
 }
-export const defaultReminders = (): Reminders => ({ on: false, practice: '19:00', morning: '06:30', evening: '17:30' })
+export const defaultReminders = (): Reminders => ({ on: false, practice: '19:00' })
 
 export interface Settings {
   sound: boolean; haptics: boolean; readsArabic: boolean | null
@@ -75,6 +73,14 @@ export const fresh = (): State => ({
   settings: { sound: true, haptics: true, readsArabic: null, muted: false, reminders: defaultReminders(), theme: 'dark', lang: 'en' },
 })
 
+/** Saved reminder settings. Until January 2027 there were also adhkar reminders, and each could be switched off: those are
+ *  dropped, and a device that had only them has its reminders off now. */
+const reminders = (r?: Partial<Omit<Reminders, 'practice'>> & { practice?: string | null }): Reminders => {
+  const d = defaultReminders()
+  if (!r) return d
+  return { on: !!r.on && r.practice !== null, practice: r.practice ?? d.practice, ...(r.asked !== undefined && { asked: r.asked }), ...(r.goalSent !== undefined && { goalSent: r.goalSent }) }
+}
+
 /** Accepts anything found in storage (v1 MVP progress, v2, junk) and returns a valid v2 state. */
 export function migrate(raw: unknown): State {
   const s = fresh()
@@ -84,7 +90,7 @@ export function migrate(raw: unknown): State {
     const v = r as unknown as State
     // progress saved before the one-course layout is matched to it once the data has loaded;
     // progress saved before themes was shown light (Parchment), and stays so
-    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings, theme: v.settings?.theme ?? 'light', reminders: { ...s.settings.reminders, ...v.settings?.reminders } } }
+    return { ...s, ...v, course: v.course ?? 1, dhikr: { ...v.dhikr }, streak: { ...s.streak, ...v.streak }, stats: { ...s.stats, ...v.stats }, settings: { ...s.settings, ...v.settings, theme: v.settings?.theme ?? 'light', reminders: reminders(v.settings?.reminders) } }
   }
   // v1: { lessons: {id: score}, cards: {id: {box, due}} }
   const cards = (r.cards ?? {}) as Record<string, { box?: number; due?: number }>

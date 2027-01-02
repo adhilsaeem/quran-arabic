@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { due, localNow, message, parseHM, validTz, type Row } from '../src/schedule'
 
-const row = (r: Partial<Row> = {}): Row => ({ tz: 'Asia/Kolkata', practice: '19:00', morning: null, evening: null, goal_day: null, sent: {}, ...r })
+const row = (r: Partial<Row> = {}): Row => ({ tz: 'Asia/Kolkata', practice: '19:00', goal_day: null, sent: {}, ...r })
 // 19:05 in India (UTC+5:30) = 13:35 UTC
 const at = (iso: string) => new Date(iso)
 
@@ -23,9 +23,8 @@ describe('schedule', () => {
     expect(due(row({ sent: { practice: '2026-12-10' } }), at('2026-12-11T13:35:00Z'))).toEqual(['practice'])
   })
 
-  it('skips practice when today’s goal is met, but not adhkar', () => {
-    const r = row({ goal_day: '2026-12-11', evening: '19:00' })
-    expect(due(r, at('2026-12-11T13:35:00Z'))).toEqual(['evening'])
+  it('skips practice when today’s goal is met', () => {
+    expect(due(row({ goal_day: '2026-12-11' }), at('2026-12-11T13:35:00Z'))).toEqual([])
   })
 
   it('uses the local day across midnight', () => {
@@ -34,9 +33,9 @@ describe('schedule', () => {
     expect(due(r, at('2026-12-11T18:35:00Z'))).toEqual(['practice'])
   })
 
-  it('handles several kinds and switched-off ones', () => {
-    const r = row({ practice: null, morning: '06:30', evening: '06:30' })
-    expect(due(r, at('2026-12-11T01:00:00Z'))).toEqual(['morning', 'evening']) // 06:30 local
+  it('never sends the removed adhkar reminders, even to a device that still has them saved', () => {
+    const r = { ...row({ practice: null }), morning: '06:30', evening: '06:30' }
+    expect(due(r, at('2026-12-11T01:00:00Z'))).toEqual([]) // 06:30 local
   })
 
   it('validates input', () => {
@@ -47,9 +46,7 @@ describe('schedule', () => {
     expect(validTz('Mars/Base')).toBe(false)
   })
 
-  it('links each kind to the right page', () => {
+  it('opens practice', () => {
     expect(message('practice', '2026-12-11').url).toBe('#/play')
-    expect(message('morning', '2026-12-11').url).toBe('#/adhkar/morning')
-    expect(message('evening', '2026-12-11').tag).toBe('evening')
   })
 })

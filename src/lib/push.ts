@@ -40,7 +40,7 @@ async function subscription(create: boolean) {
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY!) })
 }
 
-const prefs = (r: Reminders) => ({ practice: r.practice, morning: r.morning, evening: r.evening })
+const prefs = (r: Reminders) => ({ practice: r.practice })
 
 /** Call from a tap: asks permission, subscribes and saves the times. Returns the resulting status. */
 export async function enableReminders(r: Reminders): Promise<PushStatus> {

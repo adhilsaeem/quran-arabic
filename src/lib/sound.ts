@@ -1,4 +1,4 @@
-// Feedback sounds made with WebAudio (no files to download), plus haptics and Arabic text-to-speech.
+// Feedback sounds made with WebAudio (no files to download), plus haptics.
 import { getCtx } from './audio'
 import { getState } from './store'
 
@@ -23,6 +23,3 @@ export function feedback(kind: keyof typeof SOUNDS) {
   try { if (sound && !muted) SOUNDS[kind]() } catch { /* audio blocked */ }
   try { if (haptics) navigator.vibrate?.(BUZZ[kind]) } catch { /* no vibration */ }
 }
-
-// Arabic speech lives in audio.ts (it joins word-by-word playback); re-exported for older imports
-export { canSpeak, speak } from './audio'

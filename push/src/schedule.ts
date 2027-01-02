@@ -1,13 +1,11 @@
 // Which reminders are due for one subscriber. Pure: no I/O, so it is unit-tested.
 
-export type Kind = 'practice' | 'morning' | 'evening'
-export const KINDS: Kind[] = ['practice', 'morning', 'evening']
+export type Kind = 'practice'
+export const KINDS: Kind[] = ['practice']
 
 export type Row = {
   tz: string
   practice: string | null // "HH:MM" local time, or null when off
-  morning: string | null
-  evening: string | null
   goal_day: string | null // local date (YYYY-MM-DD) the daily goal was met
   sent: Partial<Record<Kind, string>> // local date each kind was last sent
 }
@@ -54,7 +52,7 @@ export function due(row: Row, now: Date, windowMin = WINDOW_MIN): Kind[] {
     const t = parseHM(row[k])
     if (t === null) continue
     if (row.sent[k] === day) continue
-    if (k === 'practice' && row.goal_day === day) continue
+    if (row.goal_day === day) continue
     if (min >= t && min < t + windowMin) out.push(k)
   }
   return out
@@ -66,8 +64,6 @@ const MESSAGES: Record<Kind, { title: string; body: string }[]> = {
     { title: 'Keep your streak going', body: 'One short set is enough for today.' },
     { title: 'Your words are waiting', body: 'Review what you learned and meet a few new words.' },
   ],
-  morning: [{ title: 'Morning adhkar', body: 'Start the day with the remembrance of Allah.' }],
-  evening: [{ title: 'Evening adhkar', body: 'Take a moment for the evening remembrance.' }],
 }
 
 /** The notification for a kind; the day picks which practice message, so it varies day to day. */
@@ -75,5 +71,5 @@ export function message(kind: Kind, day: string) {
   const list = MESSAGES[kind]
   const n = Number(day.replaceAll('-', '')) % list.length
   const m = list[n]
-  return { ...m, tag: kind, url: kind === 'practice' ? '#/play' : `#/adhkar/${kind}` }
+  return { ...m, tag: kind, url: '#/play' }
 }

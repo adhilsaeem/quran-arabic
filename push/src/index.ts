@@ -1,5 +1,6 @@
 // Saʿy (Quran Arabic) reminders: stores Web Push subscriptions and sends the daily
-// practice and morning/evening adhkar reminders from a 15-minute cron.
+// practice reminder from a 15-minute cron. (The table's morning/evening columns are left from the adhkar reminders,
+// removed in January 2027: never read, cleared when a device saves its times.)
 import { buildPushPayload, type PushSubscription, type VapidKeys } from '@block65/webcrypto-web-push'
 import { due, KINDS, localNow, message, parseHM, validTz, type Kind, type Row } from './schedule'
 
@@ -11,7 +12,7 @@ export interface Env {
   VAPID_SUBJECT: string
 }
 
-type DbRow = { id: string; sub: string; tz: string; practice: string | null; morning: string | null; evening: string | null; goal_day: string | null; sent: string; fails: number }
+type DbRow = { id: string; sub: string; tz: string; practice: string | null; goal_day: string | null; sent: string; fails: number }
 
 const MAX_BODY = 4096
 const MAX_FAILS = 5
@@ -67,9 +68,9 @@ async function handle(req: Request, env: Env): Promise<Response> {
     const p = (b.prefs ?? {}) as Record<string, unknown>
     const sub = b.subscription
     await env.DB.prepare(
-      `INSERT INTO subs (id, sub, tz, practice, morning, evening, goal_day, sent, fails, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, '{}', 0, ?7)
-       ON CONFLICT(id) DO UPDATE SET sub = ?2, tz = ?3, practice = ?4, morning = ?5, evening = ?6, fails = 0, updated = ?7`,
-    ).bind(await idOf(sub.endpoint), JSON.stringify({ endpoint: sub.endpoint, expirationTime: null, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }), b.tz, hm(p.practice), hm(p.morning), hm(p.evening), Date.now()).run()
+      `INSERT INTO subs (id, sub, tz, practice, goal_day, sent, fails, updated) VALUES (?1, ?2, ?3, ?4, NULL, '{}', 0, ?5)
+       ON CONFLICT(id) DO UPDATE SET sub = ?2, tz = ?3, practice = ?4, morning = NULL, evening = NULL, fails = 0, updated = ?5`,
+    ).bind(await idOf(sub.endpoint), JSON.stringify({ endpoint: sub.endpoint, expirationTime: null, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }), b.tz, hm(p.practice), Date.now()).run()
     return json({ ok: true }, 200, h)
   }
 
@@ -103,7 +104,7 @@ export async function runSchedule(env: Env, now: Date, sender = send) {
   for (let offset = 0; ; offset += 500) {
     const { results } = await env.DB.prepare('SELECT * FROM subs ORDER BY id LIMIT 500 OFFSET ?1').bind(offset).all<DbRow>()
     for (const r of results) {
-      const row: Row = { tz: r.tz, practice: r.practice, morning: r.morning, evening: r.evening, goal_day: r.goal_day, sent: JSON.parse(r.sent || '{}') }
+      const row: Row = { tz: r.tz, practice: r.practice, goal_day: r.goal_day, sent: JSON.parse(r.sent || '{}') }
       const kinds: Kind[] = due(row, now)
       if (!kinds.length) continue
       const { day } = localNow(now, r.tz)

@@ -5,7 +5,6 @@ import type { Data } from './DataContext'
 import { canListen, dueIds, knownIds, type State } from './game'
 import { forms, LETTERS, letterLesson, letterOf, LONG, lookalikesOf, MARKS, type Letter } from './letters'
 import { lt, type Tx } from './i18n'
-import { canSpeak } from './sound'
 import { getState } from './store'
 
 export interface Opt { id: string; ar?: string; text?: Tx }
@@ -47,7 +46,7 @@ export function glossSpan(t: string, gl: string): [number, number] | null {
   if (!best || best.n < Math.ceil(want.length / 2)) return null
   return [tw[best.i].s, tw[best.j].e]
 }
-export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'hear-letter' | 'grammar' | 'sense'
+export type ChoiceKind = 'meaning' | 'reverse' | 'picture' | 'listen' | 'gap' | 'context' | 'letter-name' | 'name-letter' | 'spot' | 'shape' | 'syllable' | 'read' | 'grammar' | 'sense'
 export type Item =
   | { t: 'word'; word: Word }
   | { t: 'letter'; letter: Letter }
@@ -56,7 +55,7 @@ export type Item =
   | { t: 'rule'; grammar: Grammar; n: number }
   /** side by side: words with the same letters (مَا what / مَا not), or one word's meanings (ءَايَة sign / verse) */
   | { t: 'compare'; title: Tx; sub: Tx; rows: CompareRow[] }
-  | { t: 'choice'; rv?: boolean; kind: ChoiceKind; wid?: number; word?: Word; prompt: Tx; ar?: string; text?: Tx; img?: Word; audio?: number; tts?: string; verse?: VerseGap; options: Opt[]; answer: string }
+  | { t: 'choice'; rv?: boolean; kind: ChoiceKind; wid?: number; word?: Word; prompt: Tx; ar?: string; text?: Tx; img?: Word; audio?: number; verse?: VerseGap; options: Opt[]; answer: string }
   | { t: 'match'; prompt: Tx; pairs: { id: string; left: Opt; right: Opt }[]; wids: number[] }
   | { t: 'build'; rv?: boolean; wid: number; word: Word; tiles: string[]; answer: string }
   | { t: 'type'; rv?: boolean; wid: number; word: Word }
@@ -328,18 +327,16 @@ function buildLetters(d: Data, id: string): Item[] {
   const ll = letterLesson.get(id)!
   const ls = [...ll.letters].map(c => letterOf.get(c)!).filter(Boolean)
   const items: Item[] = []
-  const speakable = canSpeak()
   if (ll.kind === 'letters') {
     for (let i = 0; i < ls.length; i += 2) {
       const pair = ls.slice(i, i + 2)
       pair.forEach(l => items.push({ t: 'letter', letter: l }))
-      for (const l of pair) items.push({ t: 'choice', kind: 'letter-name', prompt: lt('What is this letter called?'), ar: l.ch, tts: l.ch, options: letterChoices(l, ls).map(nopt), answer: l.ch })
+      for (const l of pair) items.push({ t: 'choice', kind: 'letter-name', prompt: lt('What is this letter called?'), ar: l.ch, options: letterChoices(l, ls).map(nopt), answer: l.ch })
     }
     for (const l of shuffle(ls)) {
       items.push({ t: 'choice', kind: 'name-letter', prompt: lt('Which one is {name}?', { name: l.name }), text: lt(l.hint), options: letterChoices(l, ls).map(lopt), answer: l.ch })
       const w = wordStartingWith(d, l.ch)
       if (w) items.push({ t: 'choice', kind: 'spot', prompt: lt('Which letter does this word start with?'), ar: w.form, audio: w.id, options: letterChoices(l, ls).map(lopt), answer: l.ch })
-      if (speakable && listenOk) items.push({ t: 'choice', kind: 'hear-letter', prompt: lt('Tap the letter you hear'), tts: l.ch, options: letterChoices(l, ls).map(lopt), answer: l.ch })
     }
     items.push({ t: 'match', prompt: lt('Match each letter to its name'), wids: [], pairs: shuffle(ls).slice(0, 5).map(l => ({ id: l.ch, left: lopt(l), right: nopt(l) })) })
   } else if (ll.kind === 'forms') {
@@ -361,7 +358,7 @@ function buildLetters(d: Data, id: string): Item[] {
       const all = [...MARKS.slice(0, 4).map(m => ({ ar: l.ch + m.mark, tr: l.tr + m.v })), ...LONG.map(x => ({ ar: l.ch + x.after + x.ch, tr: l.tr + x.v }))]
       const target = long ? pick(all.slice(4)) : pick(all.slice(0, 4))
       const others = shuffle(all.filter(x => x.tr !== target.tr)).slice(0, 3)
-      return { t: 'choice' as const, kind: 'syllable' as const, prompt: lt('How is this read?'), ar: target.ar, tts: target.ar, options: shuffle([target, ...others]).map(x => ({ id: x.tr, text: () => x.tr })), answer: target.tr }
+      return { t: 'choice' as const, kind: 'syllable' as const, prompt: lt('How is this read?'), ar: target.ar, options: shuffle([target, ...others]).map(x => ({ id: x.tr, text: () => x.tr })), answer: target.tr }
     }
     for (const l of shuffle(ls)) items.push(syll(l))
     if (!long) {

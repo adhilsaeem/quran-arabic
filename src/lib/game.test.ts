@@ -7,6 +7,11 @@ import { addXp, applySession, coverage, DAY, dayKey, dueIds, fresh, gradeCard, k
 const at = (d: string) => Date.parse(d + 'T10:00')
 
 describe('migrate', () => {
+  it('drops the old adhkar reminders, and keeps the practice one', () => {
+    const r = (x: object) => migrate({ v: 2, settings: { reminders: x } }).settings.reminders
+    expect(r({ on: true, practice: '20:15', morning: '06:30', evening: null, asked: true })).toEqual({ on: true, practice: '20:15', asked: true })
+    expect(r({ on: true, practice: null, morning: '06:30', evening: '17:30' })).toEqual({ on: false, practice: '19:00' })
+  })
   it('turns v1 MVP progress into v2 and keeps the cards', () => {
     const s = migrate({ lessons: { u1l1: 80 }, cards: { 3: { box: 2, due: 5 }, 9: { box: 9, due: 1 } } })
     expect(s.v).toBe(2)
