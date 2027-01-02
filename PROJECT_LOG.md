@@ -35,7 +35,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Prayer cards: fit the screen, play every line, Malayalam
+### 2027-01-02 · `20b058a` Prayer cards: fit the screen, play every line, Malayalam
 - Reported with two screenshots: the ṣalawāt card ran off the screen (title and play button under the top bar, arrow on the text, large gaps, Arabic and English on opposite sides), and the Opening supplication didn't play every word.
 - Layout: centred, gaps removed, the card stays between the top bar and the arrow. All 63 prayer cards of the course checked on 3 phone sizes in both languages.
 - Audio: 65 prayer words had no recording and were left to the phone's voice, which often stays silent on iPhone. 20 prayers are now read whole by a reciter (hisnmuslim.com). Line times were found with an Arabic speech model that also confirmed the words, and cut at pauses; spoken headings (“Dua for entering the toilet: say…”) are left out. 7 words got Quran clips the spelling match had missed (مَجِيدٌ, آلِ, وَالْإِكْرَامِ…).
