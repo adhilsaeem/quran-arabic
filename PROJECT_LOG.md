@@ -35,7 +35,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Words repeat less; Settings lined up
+### 2027-01-02 · `534fb02` Words repeat less; Settings lined up
 - Reported by the owner: some words repeat too much. Causes: sets counted each form as a separate word, so one word with its forms could fill 9–12 of about 20 cards; the weak words that fill up a set were picked in the same order every time (up to 35% the same as the set before). Now see Status → Review. In simulated learners (1, 5 and 10 sets a day, 75–90% right) the most-shown family fell from 7–12 cards a set to 5–8, and no filler word returned in the next set; the number of words learned stayed the same or a little higher.
 - Settings: the reminder time, its note and the test button line up with the other labels; button text is centred when it wraps; “Daily goal” and “Make account” fit on one line on the smallest phone.
 - Tests: families in a set and from set to set; no question about a new word before its card.
