@@ -35,7 +35,7 @@ Live sites: https://quran-arabic.pages.dev/ (Cloudflare Pages; the only host: Sh
 
 ## History
 
-### 2027-01-02 · `HASH` Adhkar removed, big cards fit, only whole recitations
+### 2027-01-02 · `2ffd119` Adhkar removed, big cards fit, only whole recitations
 - Asked by the owner: the app is for learning Arabic only, so the morning/evening adhkar page and its two reminders are gone (the prayer lessons stay). Old links open Home; the server no longer sends them, also to devices that had them on; a device that had only those now has reminders off. The database columns stay, unused.
 - **Big cards were cut off** on iPhones with Safari's bars showing (390×664): 77 of 79 word cards went up to 17px under the top bar and 54px under the arrow; the layout check had only used the full screen height. Now one part of every card gives way and scrolls inside with a fade (`src/components/Fit.tsx`; on word cards the example verse). Also fixed: clipped letters in question titles, “NEW FORM” touching the Arabic, the swipe dots over the verse's reference, “Once more” over tall cards, the matching and spelling cards on the smallest phone, the Check button of typing questions, the squashed switch in Profile → Reminders.
 - **Audio:** Play only where a prayer is read whole by one reciter (26); joined word clips (27) and incomplete ones (6) have none. The phone's voice is removed everywhere, and with it the “tap the letter you hear” question.
