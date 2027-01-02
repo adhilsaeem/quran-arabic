@@ -193,6 +193,37 @@ describe('sets', () => {
     expect(set.mode).toBe('catch-up')
     expect(set.items.filter(isReview).length).toBeGreaterThanOrEqual(8)
   })
+  it('does not keep asking about one word and its forms, in a set or from set to set', async () => {
+    const s = fresh(); s.settings.readsArabic = true
+    const fam = (id: number) => d.canon(d.byId.get(id)!.of ?? id)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const t0 = Date.parse('2027-01-03T10:00')
+      let prev = new Set<number>(), early = 0, same = 0
+      for (let k = 0; k < 40; k++) { // five sets a day, everything right but every ninth question
+        vi.setSystemTime(t0 + Math.floor(k / 5) * DAY + (k % 5) * 6e5)
+        const set = await buildSet(d, s), asked: Record<number, number> = {}, words: Record<number, boolean> = {}
+        set.items.filter(isGraded).forEach((i, n) => {
+          for (const f of new Set(itemWords(i).map(fam))) asked[f] = (asked[f] ?? 0) + 1
+          for (const id of itemWords(i).map(d.canon)) words[id] = (words[id] ?? true) && n % 9 !== 4
+        })
+        if (!set.lessons.some(l => d.lessonById.get(l)?.lesson.kind === 'dua')) expect(Math.max(0, ...Object.values(asked)), `set ${k}`).toBeLessThanOrEqual(4)
+        const now = new Set(set.items.filter(isReview).flatMap(itemWords).map(d.canon).filter(id => s.cards[id].due > Date.now()))
+        for (const id of now) { early++; if (prev.has(id)) same++ }
+        prev = now
+        applySession(s, { answered: 10, correct: 9, bestCombo: 3, ms: 1, words, passLessons: set.lessons } as Parameters<typeof applySession>[1], d.cov)
+      }
+      expect(same, `${early} early reviews`).toBe(0)
+    } finally { vi.useRealTimers() }
+  })
+  it('never asks about a new word before its card', async () => {
+    for (let k = 0; k < 30; k++) {
+      const s = fresh(); s.settings.readsArabic = true
+      for (const w of d.words.slice(0, k * 8)) s.cards[w.id] = card(1 + k % 3, k % 2 ? YESTERDAY : Date.now() + DAY)
+      const { items, fresh: ids } = await buildSet(d, s)
+      for (const id of ids) { const c = items.findIndex(i => i.t === 'word' && i.word.id === id), q = items.findIndex(i => isGraded(i) && itemWords(i).includes(id)); if (c >= 0 && q >= 0) expect(c).toBeLessThan(q) }
+    }
+  })
   it('does not ask about the same word twice in a row when it can avoid it', () => {
     const w = (id: number) => ({ t: 'type', wid: id, word: { id } as Word } as Item)
     const out = spread([w(1), w(1), w(2), w(3)])

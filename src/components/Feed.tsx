@@ -144,7 +144,9 @@ export default function Feed({ d, onClose }: { d: Data; onClose: () => void }) {
     if (ok && n > 0 && n % 5 === 0) { feedback('combo'); setFlash(t('{n} in a row!', { n })); setTimeout(() => setFlash(null), 1300) }
     else feedback(ok ? 'right' : 'wrong')
     // a miss comes back once at the end of the set (at most a few, so a hard set doesn't drag on)
-    if (!ok && !c.retry && st.retries.length < MAX_RETRIES) setSets(ss => ss.map(x => x.n === c.set && x.retries.length < MAX_RETRIES ? { ...x, retries: [...x.retries, c.item] } : x))
+    // and only once for a word, however many of its questions were missed
+    const mine = itemWords(c.item), again = (x: FeedSet) => x.retries.length < MAX_RETRIES && !(mine.length === 1 && x.retries.some(r => itemWords(r).includes(mine[0])))
+    if (!ok && !c.retry && again(st)) setSets(ss => ss.map(x => x.n === c.set && again(x) ? { ...x, retries: [...x.retries, c.item] } : x))
     setAnswers(a => ({ ...a, [c.key]: ok }))
     if (ok) setTimeout(() => { if (box.current && Math.round(box.current.scrollTop / box.current.clientHeight) === i) go(i + 1) }, 900)
   }

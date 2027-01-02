@@ -5,7 +5,7 @@ import { bare, gloss, lessonReady, loadHadith, loadVerse, noteOf, senseGloss, se
 import type { Data } from './DataContext'
 import { buildGrammar, grammarById, grammarOfCat } from './grammar'
 import { boxOf, buildDua, buildLesson, byBox, exercise, familyCheck, hadithGap, isGraded, verseBit, itemWords, match, pick, senseCheck, setListen, shuffle, type CompareRow, type Item, type Kind } from './exercises'
-import { dayKey, dueIds, KNOWN_BOX, knownIds, PACE, paceOf, weakIds, type State } from './game'
+import { DAY, dayKey, dueIds, KNOWN_BOX, knownIds, PACE, paceOf, weakIds, type State } from './game'
 import { lt, t, tk } from './i18n'
 import { LETTERS_UNIT } from './letters'
 
@@ -15,6 +15,11 @@ export type Step =
   | { kind: 'grammar'; lesson: Lesson }
   | { kind: 'dua'; lesson: Lesson }
   | { kind: 'letters'; lesson: Lesson }
+
+/** A word and its forms are one family to the learner: وَٱللَّه and بِٱللَّه feel like ٱللَّه again. */
+const familyOf = (d: Data, id: number) => d.canon(d.byId.get(id)?.of ?? id)
+/** how often one family may be asked in a set (its teaching cards not counted) */
+const FAMILY_MAX = 3
 
 const introduced = (d: Data, s: State, id: number) => !!s.cards[d.canon(id)]
 
@@ -129,30 +134,42 @@ export async function buildSet(d: Data, s: State): Promise<PlaySet> {
     const ws = st.ids.map(id => d.byId.get(id)!).filter(Boolean)
     blocks.push(await wordBlock(d, s, ws, st.lesson, lessons)); fresh.push(...ws)
   }
-  const used = new Set([...fresh.map(w => d.canon(w.id)), ...blocks.flat().flatMap(itemWords).map(d.canon)])
+  const fam = (id: number) => familyOf(d, id)
+  // how often each family is asked in this set so far; reviews leave out the families it teaches
+  const asks = new Map<number, number>()
+  const count = (i: Item) => { if (isGraded(i)) for (const f of new Set(itemWords(i).map(fam))) asks.set(f, (asks.get(f) ?? 0) + 1) }
+  blocks.flat().forEach(count)
+  const used = new Set([...fresh.map(w => fam(w.id)), ...asks.keys()])
   const graded = blocks.flat().filter(isGraded).length
 
-  // reviews: due first, then weak words, so a set is never empty once something is learned
+  // reviews: due first, then weak words not seen for half a day (longest ago first, so it isn't the same few every
+  // set), one per family. With nothing new and nothing due, the words seen longest ago, so a set is never empty
   // (catch-up is for the backlog: always at least 8 of them, however big the new step)
   const room = Math.max(mode === 'catch-up' ? 8 : 4, size - graded - fresh.length)
-  const revIds = [...due, ...weakIds(s).filter(id => d.byId.has(id) && (s.cards[id]?.box ?? 0) <= 2)].filter(id => !used.has(id))
+  const seenLast = (a: number, b: number) => s.cards[a].last - s.cards[b].last
+  const rested = weakIds(s).filter(id => d.byId.has(id) && s.cards[id].box <= 2 && s.cards[id].last < Date.now() - DAY / 2).sort(seenLast)
+  const revIds: number[] = []
+  const take = (ids: number[]) => { for (const id of ids) if (revIds.length < room && !used.has(fam(id))) { used.add(fam(id)); revIds.push(id) } }
+  take(due); take(rested)
+  if (!blocks.length && !revIds.length) take(weakIds(s).filter(id => d.byId.has(id)).sort(seenLast))
   const rev: Item[] = []
-  for (const id of [...new Set(revIds)].slice(0, room)) {
+  for (const id of revIds) {
     const w = d.byId.get(id)!
     const it = await exercise(pick(byBox(boxOf(d, s, id))), w, [], d.poolFor(w))
     if (it.t === 'choice' || it.t === 'build' || it.t === 'type') it.rv = true
-    rev.push(it)
+    rev.push(it); count(it)
   }
 
-  // new words once more, a little harder, near the end
+  // new words once more, a little harder, near the end: one of each family, if it hasn't been asked enough
   // (a big set asks half of them; the matching round takes the others)
   const again: Item[] = []
-  const order = shuffle(fresh), asked = fresh.length >= PACE[3].words - 1 ? Math.ceil(fresh.length / 2) : fresh.length
-  for (const w of order.slice(0, asked)) again.push(await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.poolFor(w)))
+  const met = new Set<number>()
+  const order = shuffle(fresh).filter(w => { const f = fam(w.id), ok = !met.has(f) && (asks.get(f) ?? 0) < FAMILY_MAX; if (ok) met.add(f); return ok }), asked = order.length >= PACE[3].words - 1 ? Math.ceil(order.length / 2) : order.length
+  for (const w of order.slice(0, asked)) { const it = await exercise(pick<Kind>(['reverse', 'listen', 'gap']), w, fresh, d.poolFor(w)); again.push(it); count(it) }
 
   // a matching round when there are enough different words (a dua block has its own)
-  const pairWords = [...order.slice(asked), ...order.slice(0, asked), ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1)
-  const m = !lessons.length && pairWords.length >= 4 ? match(asked < fresh.length ? pairWords.slice(0, 6) : pairWords) : null
+  const pairWords = [...order.slice(asked), ...order.slice(0, asked), ...rev.flatMap(itemWords).map(id => d.byId.get(id)!).filter(Boolean)].filter(w => w.pos !== 'D' && bare(w.form).length > 1 && (asks.get(fam(w.id)) ?? 0) < FAMILY_MAX)
+  const m = !lessons.length && pairWords.length >= 4 ? match(asked < order.length ? pairWords.slice(0, 6) : pairWords) : null
   const items = interleave(blocks, rev, again, m)
   const setWords = [...fresh, ...rev.flatMap(itemWords).map(id => d.byId.get(id)!)].filter(Boolean)
   const ayah = await ayahCard(d, s, setWords)
@@ -168,7 +185,7 @@ export async function buildSet(d: Data, s: State): Promise<PlaySet> {
     if (g) items.push(g)
     if (ayah) items.push(ayah)
   }
-  return { items: spread(items), lessons, fresh: fresh.map(w => w.id), mode }
+  return { items: spread(items, fam), lessons, fresh: fresh.map(w => w.id), mode }
 }
 
 /**
@@ -201,6 +218,10 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
   }
   // side by side: look-alikes among these words (or already known), and words with several meanings
   const shown = new Set<number>(), sameShown = new Set<number>()
+  // a "what does it mean in this verse?" check takes the place of the word's own quick check, one per family
+  const sensed = new Set<number>()
+  const addCheck = (chk: Item | null) => { const id = chk && itemWords(chk)[0]; if (!chk || !id || sensed.has(familyOf(d, id))) return; sensed.add(familyOf(d, id)); checked.add(id); checks.push(chk) }
+  const checked = new Set<number>()
   for (const w of ws.filter(w => !w.of)) {
     const mates = (w.alike ?? []).map(id => d.byId.get(id)!).filter(m => m && (ws.includes(m) || introduced(d, s, m.id)) && !shown.has(m.id))
     if (mates.length && !shown.has(w.id)) {
@@ -209,7 +230,7 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
         ...(m.ex[0] ? { ctx: await verseBit(m.ex[0], t => t[1] === m.id), at: m.ex[0] } : {}) })))
       block.push({ t: 'compare', title: lt('Same letters, different words'), sub: lt('Look at the vowel marks, and at the verse around it.'), rows })
       const k = Math.floor(Math.random() * grp.length)
-      const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
+      addCheck(await senseCheck(grp[k], rows, k))
     }
     // the same meaning in other words: إِذَا / إِذْ / لَمَّا "when", each with when it is used
     const kin = (w.same ?? []).map(id => d.byId.get(id)!).filter(m => m && !sameShown.has(m.id) && (ws.includes(m) || introduced(d, s, m.id)))
@@ -218,16 +239,17 @@ async function wordBlock(d: Data, s: State, ws: Word[], lessonId: string, lesson
       const rows: CompareRow[] = grp.map(m => ({ ar: m.form, tr: translit(m), en: () => gloss(m), ...(m.note ? { note: () => noteOf(m)! } : {}), wid: m.id }))
       block.push({ t: 'compare', title: lt('Same meaning, different words'), sub: lt('Each one has its own use.'), rows })
       const k = Math.floor(Math.random() * grp.length)
-      const chk = await senseCheck(grp[k], rows, k); if (chk) checks.push(chk)
+      addCheck(await senseCheck(grp[k], rows, k))
     }
     if (w.senses?.length) {
       const rows: CompareRow[] = await Promise.all(w.senses.map(async (x, k) => ({ ar: x.f, en: () => senseGloss(w, k), ...(x.note ? { note: () => senseNote(w, k)! } : {}), ref: x.ref,
         ctx: await verseBit(x.ref, t => t[1] === w.id && bare(t[0]) === bare(x.f)) })))
       block.push({ t: 'compare', title: lt('One word, different meanings'), sub: lt('The verse tells you which one is meant.'), rows })
-      const chk = await senseCheck(w, rows, Math.floor(Math.random() * rows.length)); if (chk) checks.push(chk)
+      addCheck(await senseCheck(w, rows, Math.floor(Math.random() * rows.length)))
     }
   }
   for (const [i, w] of ws.entries()) {
+    if (checked.has(w.id)) continue
     if (w.of) {
       const family = [d.byId.get(w.of)!, ...(d.formsOf.get(w.of) ?? []).filter(f => ws.includes(f) || introduced(d, s, f.id))].filter(Boolean)
       block.push(familyCheck(w, family, d.poolFor(w)))
@@ -250,15 +272,16 @@ function interleave(blocks: Item[][], rev: Item[], again: Item[], m: Item | null
   return [...out, ...tail]
 }
 
-/** Avoids asking about the same word twice in a row by swapping with a later card when possible. */
-export function spread(items: Item[]): Item[] {
+/** Keeps questions about the same word (or family, by `fam`) at least two cards apart by swapping with a later question
+ *  when possible; a question never comes before the card that teaches its word. */
+export function spread(items: Item[], fam: (id: number) => number = id => id): Item[] {
   const out = [...items]
-  const ws = (i: Item) => new Set(i.t === 'word' ? [i.word.id] : itemWords(i))
+  const ws = (i: Item) => new Set((i.t === 'word' ? [i.word.id] : itemWords(i)).map(fam))
+  const near = (i: number, x: Item) => { const c = ws(x); return [1, 2].some(k => i >= k && isGraded(out[i - k]) && [...ws(out[i - k])].some(id => c.has(id))) }
+  const taughtAt = (x: Item) => Math.max(-1, ...itemWords(x).map(id => out.findIndex(y => y.t === 'word' && y.word.id === id)))
   for (let i = 1; i < out.length; i++) {
-    const prev = ws(out[i - 1]), cur = ws(out[i])
-    if (out[i - 1].t === 'word' || !isGraded(out[i])) continue // a teaching card is meant to be followed by its check
-    if (![...cur].some(id => prev.has(id))) continue
-    const j = out.findIndex((x, k) => k > i && isGraded(x) && ![...ws(x)].some(id => prev.has(id)))
+    if (!isGraded(out[i]) || !near(i, out[i])) continue
+    const j = out.findIndex((x, k) => k > i && isGraded(x) && taughtAt(x) < i && !near(i, x))
     if (j > 0) [out[i], out[j]] = [out[j], out[i]]
   }
   return out
